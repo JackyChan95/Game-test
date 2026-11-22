@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Lantern Spire</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
+<style>
+  /* One screen, game first: the canvas fills the frame at 16:9, controls sit under it on touch screens. */
+  :root {
+    --void: #07080f;
+    --frame: #12131f;
+    --ember: #ffb547;
+    --ash: #d8d0bf;
+    --dim: #8d8aa0;
+    --pad: rgba(216, 208, 191, 0.10);
+    --pad-on: rgba(255, 181, 71, 0.35);
+    --pixel: "Silkscreen", "Courier New", monospace;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--void); color: var(--ash); font-family: var(--pixel);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    box-sizing: border-box;
+  }
+  #stage { width: 100%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  canvas#game {
+    display: block; image-rendering: pixelated; image-rendering: crisp-edges;
+    width: min(100%, calc((100vh - 24px) * 16 / 9)); max-width: 1440px; aspect-ratio: 16 / 9; height: auto;
+    background: var(--frame); box-shadow: 0 0 0 1px #1d1f30, 0 20px 60px rgba(0, 0, 0, 0.6);
+    outline: none;
+  }
+  #touch { display: none; width: 100%; max-width: 900px; padding-block: 10px 14px; box-sizing: border-box; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  body.touching #touch { display: flex; }
+  body.touching canvas#game { width: min(100%, calc((100vh - 190px) * 16 / 9)); }
+  .cluster { display: grid; gap: 8px; }
+  .dpad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); }
+  .acts { grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(2, 52px); }
+  #touch button {
+    font: 10px var(--pixel); color: var(--ash); background: var(--pad); border: 1px solid rgba(216, 208, 191, 0.18);
+    border-radius: 10px; padding: 0; touch-action: none; -webkit-tap-highlight-color: transparent;
+  }
+  #touch button.on { background: var(--pad-on); border-color: var(--ember); color: #fff; }
+  #touch .jump { grid-column: 3; grid-row: 1 / span 2; color: var(--ember); }
+  #touch .pause { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 44px; height: 32px; }
+  @media (max-width: 420px) {
+    .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 46px); }
+    .acts { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 46px); }
+  }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game" width="480" height="270" tabindex="0" aria-label="Lantern Spire game screen"></canvas></div>
+<div id="touch" aria-hidden="true">
+  <div class="cluster dpad">
+    <span></span><button data-a="up">&#9650;</button><span></span>
+    <button data-a="left">&#9664;</button><button data-a="down">&#9660;</button><button data-a="right">&#9654;</button>
+  </div>
+  <div class="cluster acts">
+    <button data-a="parry">GUARD</button><button data-a="heal">MEND</button><button class="jump" data-a="jump">JUMP</button>
+    <button data-a="attack">HIT</button><button data-a="dash">DASH</button>
+  </div>
+  <button class="pause" data-a="pause">II</button>
+</div>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

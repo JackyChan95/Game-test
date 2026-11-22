@@ -3,6 +3,8 @@
 A short, turn-based lane strategy game for one player against a simple AI.
 Built with Expo (SDK 58), React Native and TypeScript.
 
+This repo also holds **[Lantern Spire](lantern-spire/README.md)**, a separate browser platformer. Open `lantern-spire/index.html` to play it.
+
 ## Run it
 
 ```bash
