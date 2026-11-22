@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Macro Model</title>
+<style>
+  :root { --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --rule:#e4e3df; --accent:#2a78d6; --warn-bg:#fff7e6; --warn-rule:#eda100; --card:#f4f3f0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--surface); color:var(--ink); font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  h2 { font-size:21px; margin:40px 0 8px; padding-top:16px; border-top:1px solid var(--rule); }
+  h3 { font-size:17px; margin:26px 0 6px; }
+  p, li { max-width:85ch; }
+  .sub, .note { color:var(--ink2); }
+  .note { font-size:13px; }
+  img { width:100%; height:auto; display:block; margin:8px 0 4px; }
+  .scroll { overflow-x:auto; margin:8px 0 16px; }
+  table.tbl { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; min-width:100%; }
+  .tbl th, .tbl td { padding:5px 9px; border-bottom:1px solid var(--rule); text-align:left; vertical-align:top; }
+  .tbl th { color:var(--ink2); font-weight:600; background:var(--card); }
+  nav { display:flex; flex-wrap:wrap; gap:6px 14px; margin:8px 0; }
+  nav a { color:var(--accent); text-decoration:none; white-space:nowrap; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px 24px; }
+  .brief { border:1px solid var(--rule); border-radius:8px; padding:4px 16px 12px; margin:18px 0; }
+  .brief h3 { margin-top:14px; }
+  .tag { font-size:12px; color:var(--ink2); border:1px solid var(--rule); border-radius:10px; padding:1px 8px; margin-left:6px; font-weight:400; }
+  .caveat { background:var(--warn-bg); border-left:4px solid var(--warn-rule); padding:10px 16px; margin:12px 0; }
+  details summary { cursor:pointer; color:var(--accent); margin:6px 0; }
+  code { background:#f0efec; padding:1px 4px; border-radius:3px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+<h1>World macro model: 12 economies, two layers</h1>
+<p class="sub">Run date {{ today }} · quarterly data from FRED, BIS, OECD, Taiwan's DGBAS and central bank · forecasts {{ horizon }} quarters ahead</p>
+<nav><a href="#read">How to read</a><a href="#board">Status board</a><a href="#global">How it comes together</a><a href="#countries">Country briefings</a><a href="#validation">Validation</a><a href="#decisions">Decisions &amp; trade-offs</a><a href="#data">Data &amp; caveats</a></nav>
+
+<h2 id="read">How to read this</h2>
+<div class="grid2">
+<div><h3>Layer 1 — each economy on its own</h3>
+<p>One Bayesian VAR per economy with four variables: <b>GDP growth</b>, <b>inflation</b>, the <b>policy rate</b> and the <b>currency</b>. It only sees that economy's own data. Use it to understand domestic dynamics, such as what happens when the central bank raises rates.</p></div>
+<div><h3>Layer 2 — how they come together</h3>
+<p>A small <b>global block</b> (US growth, US inflation, US policy rate, China growth) drives every other economy. Each economy's four variables respond to it, but cannot push back. Use it for repercussions: what a US slowdown or a China slowdown does to everyone else.</p></div>
+</div>
+<p class="note">Your five economies are the US, Canada, China, Taiwan and Korea. Added: Japan, the euro area and the UK (other major economies), and India, Brazil, Mexico and Indonesia (large emerging economies). The US and China form the global block, so they have no satellite model in layer 2.</p>
+
+<h2 id="board">World status board</h2>
+<img alt="World status board: HP and stats per economy" src="data:image/png;base64,{{ board_png }}">
+<p class="note">Stats: Growth (GDP y/y), Prices (distance of inflation from the reference rate: 2%; India 4%, Brazil and Mexico 3%, Indonesia 2.5%), Jobs (unemployment; n/a where no current quarterly series exists), Currency (size of the 1-year move vs the USD: smaller = more stable), Outlook (layer-1 GDP forecast 4 quarters ahead vs history). Each economy is ranked against its <b>own</b> history since 2000, so scores compare "good by its own standards", not levels across countries.</p>
+<h3>Four-quarter-ahead outlook, both layers</h3>
+<div class="scroll">{{ forecast_table|safe }}</div>
+
+<h2 id="global">How it comes together (layer 2)</h2>
+<p>Global block estimated on {{ global_sample }}. Ordering: the US moves first (it can affect China within a quarter), China second. Every other economy is a "small open economy" that responds to the block with the same and the previous quarter's values.</p>
+<img alt="Spillover heatmap" src="data:image/png;base64,{{ spill_png }}">
+<div class="scroll">{{ scen_table|safe }}</div>
+<p class="note">GDP level effect after 8 quarters, median [5th, 95th percentile]. Blue = GDP higher, orange = lower. The line charts below show the same shocks as effects on GDP <em>growth</em> (pp, y/y) quarter by quarter.</p>
+<div class="caveat"><b>Reading the US rate scenario.</b> The shock is scaled so the US policy rate peaks {{ "%.0f"|format(rate_peak * 100) }}bp higher. After two years GDP is lower in {{ rate_down|join(", ") }}, but <em>higher</em> in {{ rate_up|join(", ") }}. Higher GDP after a tightening reflects the known weakness of this kind of identification: historically the Fed raised rates when the world economy was strong. Treat this scenario as "what tends to accompany US tightening", not "what US tightening causes". The China and US growth scenarios are less affected by this problem.</div>
+{% for s, png in scen_pngs.items() %}
+<details{% if loop.first %} open{% endif %}><summary>{{ s }}: responses by economy</summary>
+<img alt="Scenario {{ s }}" src="data:image/png;base64,{{ png }}"></details>
+{% endfor %}
+
+<h2 id="countries">Country briefings</h2>
+<p>For each economy: strengths and weaknesses (status stats), outlook, the domestic policy lever (layer 1) and outside risks (layer 2). Dashed orange lines in the forecast charts are the layer-2 medians where available.</p>
+{% for b in briefings %}
+<div class="brief">
+<h3>{{ b.name }}<span class="tag">{{ b.group }}</span></h3>
+<img alt="{{ b.name }} health card" src="data:image/png;base64,{{ b.card }}">
+<div class="grid2">
+<div>
+<p><b>Strengths:</b> {{ b.strengths|join(", ") }}<br><b>Weaknesses:</b> {{ b.weaknesses|join(", ") }}</p>
+<p><b>Outlook:</b> {{ b.outlook }}</p>
+</div>
+<div>
+<p><b>Policy lever (layer 1):</b> {{ b.lever }}</p>
+<p><b>Outside risks (layer 2):</b>{% if b.risks and b.exposure %} {{ b.risks|join("; ") }}. Share of its GDP-growth swings explained by the global block: about {{ b.exposure }}.{% else %} it is part of the global block itself; see the scenario charts.{% endif %}</p>
+</div>
+</div>
+<img alt="{{ b.name }} forecasts" src="data:image/png;base64,{{ b.fan }}">
+<details><summary>Rate-shock responses and model details</summary>
+<img alt="{{ b.name }} response to a 100bp rate rise" src="data:image/png;base64,{{ b.irf }}">
+<p class="note">Sample {{ b.sample }} · lags {{ b.p }} (BIC) · forms: {{ b.forms }} (GDP growth is modelled as a gap from its trailing 5-year average). Responses to a +100bp policy-rate rise, 68%/90% bands.</p>
+</details>
+</div>
+{% endfor %}
+
+<h2 id="validation">Validation: does the global layer help?</h2>
+{% if has_bt %}
+<p>Expanding-window backtest from 2010: at every quarter both layers are re-estimated on data up to that point and forecast GDP growth and inflation. The country model beats the random walk in {{ bt.country_beats_rw }} of {{ bt.cells }} economy-variable-horizon cells. For the 10 satellite economies, the global layer beats the country model in {{ bt.global_beats_country }} of {{ bt.sat_cells }} cells.</p>
+<img alt="Backtest: RMSE relative to random walk" src="data:image/png;base64,{{ bt_png }}">
+<details><summary>Full backtest table</summary><div class="scroll">{{ bt_table|safe }}</div></details>
+<p class="note">Hit = share of forecasts that got the direction of change right. Lag orders and stationarity choices are fixed at their full-sample values, and data are today's revised vintage, so real-time accuracy would be somewhat worse.</p>
+{% else %}<p>Backtests skipped (<code>--no-backtest</code>).</p>{% endif %}
+
+<h2 id="decisions">Decisions, repercussions and trade-offs</h2>
+<h3>Layer 1 vs layer 2</h3>
+<div class="scroll"><table class="tbl">
+<tr><th></th><th>Layer 1: country models</th><th>Layer 2: global drivers + satellites</th></tr>
+<tr><td>Answers</td><td>How does this economy behave on its own? What does its central bank's lever do?</td><td>What happens to everyone when the US or China changes course?</td></tr>
+<tr><td>Strengths</td><td>Simple, transparent, uses each economy's full history; easy to compare side by side.</td><td>Captures repercussions; forecasts use information about the big two; exposure is measurable.</td></tr>
+<tr><td>Weaknesses</td><td>Blind to the outside world: a US recession only shows up after it has hit domestic data.</td><td>Assumes no feedback from smaller economies to the US/China; more parameters; inherits any error in the global block.</td></tr>
+<tr><td>When to trust it more</td><td>Domestic-driven economies and calm global periods.</td><td>Very open, trade-dependent economies (e.g. Mexico, Canada, Taiwan, Korea) and global shocks.</td></tr>
+</table></div>
+<h3>Modelling decisions</h3>
+<div class="scroll"><table class="tbl">
+<tr><th>Decision</th><th>Why</th><th>Repercussion</th><th>Strength</th><th>Weakness</th></tr>
+<tr><td>Quarterly frequency</td><td>GDP is quarterly everywhere; Taiwan's official data allow it</td><td>About 100–120 observations per economy</td><td>Real short-term dynamics, unlike annual data</td><td>No monthly nowcasting; revisions matter more</td></tr>
+<tr><td>GDP as % y/y growth</td><td>China's quarterly series only goes back to 1993 as y/y growth; matches y/y inflation</td><td>Global layer can start in the 1990s, which includes the 2008 crisis</td><td>Much stronger, better-measured spillovers than a 2011+ sample</td><td>Smoother; turning points show up later</td></tr>
+<tr><td>GDP growth as a gap from its trailing 5-year average</td><td>Trend growth has shifted (China ~10% → ~5%; Taiwan's recent surge)</td><td>Forecasts revert to recent trend, not the 1996–2026 average</td><td>Avoids e.g. a China rebound to ~8%; uses past data only</td><td>Slow to recognise a genuine new trend; a boom inflates the trend for 5 years</td></tr>
+<tr><td>US first, then China (Cholesky)</td><td>The US is the largest financial and demand driver</td><td>US shocks can move China within a quarter, not vice versa</td><td>Standard, transparent</td><td>Ordering is an assumption; a different order changes impact effects</td></tr>
+<tr><td>Small-open-economy satellites</td><td>Keeps layer 2 small enough to estimate</td><td>Korea or Canada can't affect the US/China in the model</td><td>Stable estimates, clear story</td><td>Misses euro-area/Japan feedback into the global economy</td></tr>
+<tr><td>Minnesota prior (λ = 0.2), shrinkage on global terms</td><td>Short samples and many parameters</td><td>Forecasts lean toward persistence unless the data say otherwise</td><td>Avoids overfitting; honest bands</td><td>Can understate real but weakly measured links</td></tr>
+<tr><td>Drop 2020 as dependent observations</td><td>Pandemic swings dwarf normal variation</td><td>Dynamics come from normal times</td><td>Avoids absurd post-COVID extrapolation</td><td>Model has no "pandemic mode"</td></tr>
+<tr><td>Recursive identification of rate shocks</td><td>Simple and widely used</td><td>Rate rises partly reflect booms</td><td>Easy to reproduce</td><td>Puzzles: GDP sometimes rises after "tightening"; not causal</td></tr>
+</table></div>
+
+<h2 id="data">Data &amp; caveats</h2>
+<details><summary>Every series used (verified at run time)</summary><div class="scroll">{{ meta_table|safe }}</div></details>
+<h3>Data notes</h3>
+<ul>{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>
+<div class="caveat"><ul>
+<li><b>Revisions:</b> all national accounts are revised; backtests use today's vintage.</li>
+<li><b>Policy rates that aren't the main tool:</b> China (quantity tools, the LPR, reserve requirements) and Japan (long periods at zero; quantity targeting) make policy-rate responses unreliable there.</li>
+<li><b>Structural breaks:</b> the 2008 crisis, the 2020 pandemic, the 2022–23 global tightening and China's growth slowdown all violate constant-parameter assumptions.</li>
+<li><b>Different statistical systems:</b> definitions of unemployment and CPI differ by country, which is one reason scores are ranked within each economy rather than across them.</li>
+<li><b>Bands</b> reflect model uncertainty only, not data revisions or breaks; treat them as minimum uncertainty.</li>
+<li>Scenario results describe historical associations in the data. They are not policy advice or causal estimates.</li>
+</ul></div>
+<p class="note">Generated by <code>python run.py</code> in <code>world-macro/</code>. Sources: FRED (Federal Reserve Bank of St. Louis), BIS, OECD, DGBAS and the Central Bank of the Republic of China (Taiwan).</p>
+</main>
+</body>
+</html>
