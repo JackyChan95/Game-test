@@ -357,6 +357,8 @@ export interface GameState {
   envelopesOpened: number;
   specialOrderSlips: number;
   freeEnvelopes: number;
+  /** Free bundles of 10 (Watercolor or better guaranteed) waiting at the Post. */
+  giftBundles: number;
 
   chapter: number; // highest chapter played
   chapterPlacement: Record<number, Placement>;

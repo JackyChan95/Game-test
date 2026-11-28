@@ -1,0 +1,143 @@
+import { evaluateSill, hasWholeDay, sillHints } from '../sill';
+import { loadArrangement, placeKeepsake, removeFromSill, saveArrangement } from '../windowsill';
+import { derive } from '../economy';
+import { newGame, own, sill } from './helpers';
+
+describe('windowsill synergies', () => {
+  it('sums Growth into Glow/s', () => {
+    const s = newGame();
+    s.plants = { lampLily: 10 };
+    sill(s, ['rows', 'coast-road']); // Sketch Growth-lean: 6% each
+    expect(evaluateSill(s).growth).toBeCloseTo(0.12);
+    expect(derive(s).glowPerSec).toBeCloseTo(16 * 1.12);
+  });
+
+  it('Harmony: 3 of a hue +10% Growth; 6 → +30% and +30 Charm', () => {
+    const s = newGame();
+    sill(s, ['gloves-on', 'thermos', 'flour-handprint']);
+    const h = evaluateSill(s).synergies.find((x) => x.kind === 'harmony');
+    expect(h).toMatchObject({ hue: 'dawn', full: false, growth: 0.1 });
+    sill(s, ['gloves-on', 'thermos', 'flour-handprint', 'special-delivery', 'return-post', 'grandmothers-recipe']);
+    const full = evaluateSill(s).synergies.find((x) => x.kind === 'harmony');
+    expect(full).toMatchObject({ full: true, growth: 0.3, charm: 30 });
+  });
+
+  it('A Whole Day: Dawn, Noon, Dusk, Night in order, gaps allowed', () => {
+    expect(hasWholeDay(['dawn', 'noon', 'dusk', 'night'])).toBe(true);
+    expect(hasWholeDay(['dawn', null, 'noon', 'dawn', 'dusk', 'night'])).toBe(true);
+    expect(hasWholeDay(['noon', 'dawn', 'dusk', 'night'])).toBe(false);
+    const s = newGame();
+    sill(s, ['gloves-on', 'rows', '211-stairs', 'ship-lights']);
+    expect(evaluateSill(s).synergies.some((x) => x.kind === 'wholeDay')).toBe(true);
+  });
+
+  it('Bonds at 2 and 4 keepsakes of one companion', () => {
+    const s = newGame();
+    s.plants = { lampLily: 1 };
+    sill(s, ['flour-handprint', 'bee-in-your-hair']);
+    expect(evaluateSill(s).bonds.ansel).toBe(1);
+    expect(derive(s).bonuses.petalMult).toBeCloseTo(1.15);
+    sill(s, ['flour-handprint', 'bee-in-your-hair', 'losers-table', 'last-place-again']);
+    expect(evaluateSill(s).bonds.ansel).toBe(2);
+    expect(derive(s).bonuses.tendMult).toBeCloseTo(1.4);
+    sill(s, ['thermos', 'ship-lights']);
+    expect(derive(s).bonuses.offlineCapHours).toBe(10);
+    expect(derive(s).bonuses.offlineEfficiency).toBeCloseTo(0.7);
+  });
+
+  it('Correspondence: both halves of a pair', () => {
+    const s = newGame();
+    sill(s, ['a-note-under-the-door', 'return-post']);
+    const c = evaluateSill(s).synergies.find((x) => x.kind === 'correspondence');
+    expect(c).toMatchObject({ growth: 0.2, charm: 20 });
+  });
+
+  it('counts matching-hue Charm ×1.5 and perHue knacks', () => {
+    const s = newGame();
+    // Ribbons: +4 Charm per *other* Dusk keepsake.
+    sill(s, ['second-place-ribbons', '211-stairs', 'last-place-again']);
+    const plain = evaluateSill(s);
+    expect(plain.knackCharm).toBe(8);
+    const dusk = evaluateSill(s, 'dusk');
+    expect(dusk.keepsakeCharm).toBeCloseTo(plain.keepsakeCharm * 1.5);
+  });
+
+  it('211 Stairs boosts the Growth of keepsakes on either side by 20%', () => {
+    const s = newGame();
+    sill(s, ['rows', '211-stairs', 'coast-road']);
+    const e = evaluateSill(s);
+    expect(e.slots[0]!.growth).toBeCloseTo(0.06 * 1.2);
+    expect(e.slots[2]!.growth).toBeCloseTo(0.06 * 1.2);
+    expect(e.slots[1]!.growth).toBeCloseTo(0.08);
+  });
+
+  it('knacks only count on the sill', () => {
+    const s = newGame();
+    s.plants = { lampLily: 10 };
+    own(s, ['borrowed-shears']);
+    const off = derive(s).glowPerSec;
+    sill(s, ['borrowed-shears']);
+    expect(derive(s).glowPerSec).toBeCloseTo(off * 1.5 * 1.12);
+  });
+
+  it('ignores locked slots', () => {
+    const s = newGame();
+    own(s, ['rows', 'coast-road', 'thermos', 'ship-lights']);
+    s.sill = ['rows', 'coast-road', 'thermos', 'ship-lights', null, null];
+    s.sillOpen = 3;
+    expect(evaluateSill(s).slots.filter(Boolean)).toHaveLength(3);
+  });
+});
+
+describe('readout hints', () => {
+  it('says what is one keepsake away', () => {
+    const s = newGame();
+    s.sillOpen = 6;
+    sill(s, ['gloves-on', 'thermos', null, null, null, null]);
+    s.sillOpen = 6;
+    const hints = sillHints(s);
+    expect(hints).toContainEqual({ kind: 'harmony', hue: 'dawn', full: false });
+    own(s, ['a-note-under-the-door']);
+    s.sill[2] = 'a-note-under-the-door';
+    expect(sillHints(s)).toContainEqual({ kind: 'correspondence', on: 'a-note-under-the-door', missing: 'return-post', owned: false });
+  });
+});
+
+describe('placing and arrangements', () => {
+  it('places, swaps and removes', () => {
+    const s = newGame();
+    own(s, ['rows', 'gloves-on']);
+    expect(placeKeepsake(s, 'rows', 0)).toBe(true);
+    expect(placeKeepsake(s, 'gloves-on', 1)).toBe(true);
+    expect(placeKeepsake(s, 'rows', 1)).toBe(true);
+    expect(s.sill.slice(0, 2)).toEqual(['gloves-on', 'rows']);
+    expect(placeKeepsake(s, 'rows', 4)).toBe(false); // locked slot
+    expect(removeFromSill(s, 0)).toBe(true);
+    expect(s.sill[0]).toBeNull();
+    expect(s.firsts['first-placed']).toBe(true);
+  });
+
+  it('saves up to three arrangements and loads them', () => {
+    const s = newGame();
+    own(s, ['rows', 'gloves-on', 'thermos']);
+    placeKeepsake(s, 'rows', 0);
+    saveArrangement(s, 0, 'Growing');
+    placeKeepsake(s, 'gloves-on', 0);
+    placeKeepsake(s, 'thermos', 1);
+    saveArrangement(s, 1, 'Fair night');
+    expect(saveArrangement(s, 3, 'Too many')).toBe(false);
+    loadArrangement(s, 0);
+    expect(s.sill.slice(0, 3)).toEqual(['rows', null, null]);
+  });
+
+  it('queues the epilogue the first time a pair completes', () => {
+    const s = newGame();
+    own(s, ['torn-out-page', 'a-page-back']);
+    placeKeepsake(s, 'torn-out-page', 0);
+    placeKeepsake(s, 'a-page-back', 1);
+    expect(s.pendingScenes).toContainEqual({ sceneId: 'epilogue-theo', kind: 'epilogue' });
+    removeFromSill(s, 1);
+    placeKeepsake(s, 'a-page-back', 2);
+    expect(s.pendingScenes.filter((p) => p.sceneId === 'epilogue-theo')).toHaveLength(1);
+  });
+});

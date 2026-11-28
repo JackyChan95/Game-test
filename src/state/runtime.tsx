@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native';
 import { BALANCE } from '../content/balance';
 import { startNewGame } from '../core/lifecycle';
 import { createNewGame } from '../core/state';
+import { checkDailyNotice, localDay } from '../core/post';
 import { loadSave, writeSave } from './persistence';
 import { useGame } from './store';
 
@@ -44,6 +45,12 @@ export function GameRuntime() {
       }, L.tickMs);
     };
 
+    const dailyCheck = () => {
+      if (!useGame.getState().hydrated) return;
+      const today = localDay(Date.now());
+      useGame.getState().act((s) => checkDailyNotice(s, today));
+    };
+
     (async () => {
       const now = Date.now();
       const saved = await loadSave(now);
@@ -59,9 +66,13 @@ export function GameRuntime() {
       }
       st.setHydrated();
       start();
+      dailyCheck();
     })();
 
-    const autosave = setInterval(saveNow, L.autosaveMs);
+    const autosave = setInterval(() => {
+      saveNow();
+      dailyCheck();
+    }, L.autosaveMs);
 
     const sub = AppState.addEventListener('change', (status) => {
       if (status === 'active') {
@@ -69,6 +80,7 @@ export function GameRuntime() {
         const now = Date.now();
         useGame.getState().away(now - useGame.getState().game.lastSeen, now);
         start();
+        dailyCheck();
       } else {
         stop();
         saveNow();

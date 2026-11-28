@@ -1,0 +1,92 @@
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BALANCE } from '../../content/balance';
+import { COMPANION_NAME } from '../../content/keepsakes';
+import { STR } from '../../content/strings';
+import type { Keepsake, OwnedKeepsake } from '../../core/types';
+import { CardFace } from '../art/CardFace';
+import { HueGlyph } from '../HueGlyph';
+import { C, F } from '../theme';
+
+interface Props {
+  k: Keepsake;
+  owned?: OwnedKeepsake | null;
+  width: number;
+  onPress?: () => void;
+  selected?: boolean;
+  /** Compact: no title (sill slots). */
+  compact?: boolean;
+  /** Hide story titles until earned (Pressbook silhouettes). */
+  hideStoryTitle?: boolean;
+}
+
+export const KeepsakeCard = memo(function KeepsakeCard({ k, owned, width, onPress, selected, compact, hideStoryTitle }: Props) {
+  const height = Math.round(width * 1.4);
+  const has = !!owned;
+  const stars = BALANCE.keepsakes.rarity[k.rarity].stars;
+  const title = !has && hideStoryTitle && k.source.kind === 'story' ? STR.keepsake.storyHidden : k.title;
+  const small = width < 90;
+  const label = has ? `${k.title}, ${STR.rarity[k.rarity]}, ${STR.hues[k.hue]}, ${STR.keepsake.levelShort(owned!.level)}` : title;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={label}
+      style={({ pressed }) => [{ width, height }, styles.wrap, selected && styles.selected, pressed && { opacity: 0.85 }]}
+    >
+      {has ? (
+        <CardFace k={k} width={width} height={height} />
+      ) : (
+        <View style={[styles.back, { width, height, borderRadius: width * 0.06 }]}>
+          <HueGlyph hue={k.hue} size={small ? 14 : 22} color={C.paperFaint} />
+        </View>
+      )}
+      <View style={[StyleSheet.absoluteFill, styles.overlay]} pointerEvents="none">
+        <View style={styles.topRow}>
+          <HueGlyph hue={k.hue} size={small ? 11 : 14} color={has ? C.ink : C.paperFaint} />
+          {has && owned!.fresh ? <View style={styles.dot} /> : null}
+        </View>
+        {!compact && (
+          <View style={[styles.bottom, { paddingHorizontal: width * 0.07, paddingBottom: width * 0.06 }]}>
+            <Text numberOfLines={2} style={[styles.title, { fontSize: small ? 11 : width > 160 ? 17 : 13, lineHeight: small ? 13 : width > 160 ? 21 : 16, color: has ? C.ink : C.paperDim }]}>
+              {title}
+            </Text>
+            {has && (
+              <Text numberOfLines={1} style={[styles.meta, { fontSize: small ? 9 : 11 }]}>
+                {k.rarity === 'postmarked' ? STR.keepsake.postmarked : STR.keepsake.rarityStars(stars)}
+                {'  '}
+                {STR.keepsake.levelShort(owned!.level)}
+                {owned!.stars > 0 ? `  ${'✿'.repeat(owned!.stars)}` : ''}
+              </Text>
+            )}
+            {!has && !small && (
+              <Text numberOfLines={1} style={[styles.meta, { color: C.paperFaint, fontSize: 11 }]}>
+                {COMPANION_NAME[k.companion]}
+              </Text>
+            )}
+          </View>
+        )}
+        {compact && has && (
+          <View style={styles.compactBottom}>
+            <Text style={styles.compactLevel}>{owned!.level}</Text>
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  wrap: { borderRadius: 8 },
+  selected: { shadowColor: C.glow, shadowOpacity: 0.8, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
+  back: { backgroundColor: C.dusk2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  overlay: { justifyContent: 'space-between' },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 5 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#B4553F' },
+  bottom: { gap: 2 },
+  title: { fontFamily: F.serifBold },
+  meta: { fontFamily: F.sansMedium, color: C.inkSoft, fontVariant: ['tabular-nums'] },
+  compactBottom: { alignItems: 'center', paddingBottom: 4 },
+  compactLevel: { fontFamily: F.sansBold, fontSize: 12, color: C.ink, fontVariant: ['tabular-nums'] },
+});

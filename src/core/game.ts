@@ -3,6 +3,8 @@ import { STR } from '../content/strings';
 import { addGlow } from './currency';
 import { derive, tend, type Derived } from './economy';
 import { enterEvent } from './league';
+import { levelUp } from './keepsakes';
+import { grantFirst } from './firsts';
 import { pushNotice } from './notices';
 import { nextRandom } from './rng';
 import { currentGoal, eventFor } from './seasons';
@@ -46,6 +48,13 @@ export function enterEventAction(state: GameState, now = 0) {
   const result = enterEvent(state, now);
   if (result) afterProgress(state);
   return result;
+}
+
+/** Spend Petals on a keepsake level. */
+export function levelUpAction(state: GameState, id: string): boolean {
+  const ok = levelUp(state, id);
+  if (ok) grantFirst(state, 'first-level');
+  return ok;
 }
 
 /** Checks that run after anything that can earn Glow. */

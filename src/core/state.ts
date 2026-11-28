@@ -53,6 +53,7 @@ export function createNewGame(now: number, seed?: number): GameState {
     envelopesOpened: 0,
     specialOrderSlips: 0,
     freeEnvelopes: 0,
+    giftBundles: 0,
 
     chapter: 0,
     chapterPlacement: {},

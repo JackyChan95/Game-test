@@ -1,0 +1,58 @@
+import type { CompanionId } from '../core/types';
+
+// The Daily Post: once per real day, a letter from Dilly with 100 Stamps and a
+// line of town news. Lines with minChapter wait until that chapter has played.
+
+export const DAILY_POST = {
+  greeting: 'Your post, as promised.',
+  news: [
+    { text: 'The ferry was eleven minutes late. The ferry is always eleven minutes late. Nobody knows why it keeps a timetable.' },
+    { text: "Mrs. Orme's hens have stopped laying again. She blames the fog. The hens blame Mrs. Orme." },
+    { text: 'The Brannigans weighed their gourd on the fish scale. The fish scale has been retired.' },
+    { text: 'Agathe Pell corrected the spelling on the chip shop menu. In red ink. On the window.' },
+    { text: 'Someone left a single mitten on the harbor wall. It has been placed, with ceremony, on a bollard. Claim it before it becomes a landmark.' },
+    { text: "Ansel's sourdough starter turned seven this week. There was a small party. The starter did not attend." },
+    { text: 'Mayor Kettering opened the new bench outside the Town Hall. It is the old bench, with a plaque.' },
+    { text: 'The Professor has counted the gulls on the breakwater. She says forty-one. The gulls dispute this.' },
+    { text: "Marlo's houseboat has a new teacup on the roof. Lamp Lily, by the look of it. The ferry passengers wave at it." },
+    { text: "Fog warning from the lighthouse: 'Fog by four.' It was fog by half past three. Theo has apologized to everyone individually." },
+    { text: 'The library has extended its hours to Thursday afternoons, on the condition that nobody talks on Thursday afternoons.' },
+    { text: 'Juniper was seen buying string at the hardware shop. A great deal of string. Nobody has dared ask.' },
+    { text: 'Low tide on Sunday is the lowest of the year. Bring boots, a bucket, and a reason to be out at six in the morning.' },
+    { text: "The chip shop is trying a new batter. Early reviews: 'crunchier', 'louder', 'why'." },
+    { text: 'A seal has been sleeping on the slipway. The children call it Gerald. The fishermen call it Mrs. Ferris, after an aunt.' },
+    { text: 'There is a lost cat called Biscuit. Biscuit is not lost. Biscuit is in the bakery, where Biscuit always is.' },
+    { text: "The church bell has been retuned. It now rings a quarter-tone flat, which the organist says is 'more honest'." },
+    { text: 'Cairn Head path is closed after the slip. Walk the long way, past the gorse, and say hello to the goats.' },
+    { text: "The school's spring play is 'The Lighthouse Keeper's Lunch'. Theo has been asked to consult. He is taking it very seriously." },
+    { text: "Somebody's kite is stuck on the weathervane. Three days now. It is doing a better job than the weathervane." },
+    { text: "The post van has a new tire. I'm only mentioning it because I fitted it myself, in the rain, and nobody said anything." },
+    { text: "Market day was busy. The honey sold out by ten. Ansel said it was the bees' best month and then looked sad about it." },
+    { text: "The tide tables are pinned up outside the harbormaster's. Two of them are upside down. This is deliberate, apparently." },
+    { text: 'Rain all week, then one perfect evening. The whole town went and stood on the harbor wall as if it had been arranged.' },
+    { text: 'The Town Hall clock is five minutes fast. The Mayor says it keeps everyone punctual. Everyone is now early and cross about it.' },
+    { text: 'The boats came in heavy this morning. The gulls came in heavier.' },
+    { text: "A letter arrived addressed only to 'The Glasshouse, Wickhaven'. It found you. Things usually do, here." },
+    { text: "The bakery window has been steamed up since Tuesday. Through it, faintly: cardamom." },
+    { text: "The Professor gave a talk at the library on luminous coastal flora. Seven came. Four stayed awake. One was Ansel, who asked about bees." },
+    { text: 'Snow on the hills, not on the harbor. The hills look very pleased with themselves.' },
+    { text: 'The harbor cat has had kittens in the lobster pots. The lobster men are pretending to be annoyed.' },
+    { minChapter: 3, text: "Theo's barometer has moved to his window. 'For the view,' he says. It is pointed at your glasshouse." },
+    { minChapter: 4, text: "They're still talking about the Fair at the chip shop. Mostly Juniper's lantern. Some yours." },
+    { minChapter: 6, text: "Juniper's lights stayed on until two last night. I only know because I was up sorting. Probably." },
+    { minChapter: 7, text: 'Theo was in the lamp room in daylight, measuring the old iron planter with a tape. Make of that what you will.' },
+    { minChapter: 9, text: "The librarian wants to borrow Wren's almanac. The answer, I assume, is no." },
+    { minChapter: 10, text: 'Ansel walked his hives down from Cairn Head in a wheelbarrow, one at a time, wrapped in quilts. Slowly. Beautifully.' },
+    { minChapter: 11, text: 'I posted it. That is all. I just wanted somebody to know I posted it.' },
+    { minChapter: 12, text: "Night 1 in the new logbook, and the light hasn't missed a night since." },
+    { minChapter: 12, text: 'Wren has taken up the bench outside the bakery. She tells anyone who sits down about the southern lights. It takes about an hour.' },
+  ] as { text: string; minChapter?: number }[],
+  signOff: ['— D.', 'Yours in haste, D.', '— Dilly, Post Office, Wickhaven', 'More tomorrow. — D.'],
+  /** A sweetheart changes the sign-off (Dilly) or adds a P.S. (everyone else). */
+  sweetheart: {
+    dilly: ['— D. x', 'Yours, and not in haste at all. D.', 'Saved you the good stamps. — D. x'],
+    theo: ['P.S. Theo says the barometer is rising. He asked me to tell you specifically.', 'P.S. Theo left a thermos on the counter with your name on it.'],
+    juniper: ['P.S. Juniper asked whether you had collected your post yet. Twice.', 'P.S. There is a note from Juniper in here. It says "Vents." That is all it says.'],
+    ansel: ['P.S. There is a bun in the box. Don\'t ask who from. (Ansel.)', 'P.S. Ansel says the bees miss you. He says it is the bees.'],
+  } as Partial<Record<CompanionId, string[]>>,
+};

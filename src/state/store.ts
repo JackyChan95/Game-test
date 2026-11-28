@@ -4,7 +4,8 @@ import { derive, type BuyMode, type Derived } from '../core/economy';
 import { tick } from '../core/game';
 import { applyOffline } from '../core/offline';
 import { createNewGame } from '../core/state';
-import type { EventResult, GameState } from '../core/types';
+import type { EventResult, GameState, PendingScene } from '../core/types';
+import type { PullResult } from '../core/post';
 
 // Core functions mutate a GameState; the store runs them inside immer so
 // React sees a fresh object each time and only changed slices re-render.
@@ -17,6 +18,10 @@ export interface GameStore {
   buyMode: BuyMode;
   /** The event result being shown (harbor walk). */
   results: EventResult | null;
+  /** Envelopes being revealed at the Post. */
+  reveal: PullResult[] | null;
+  /** A scene replayed from the Journal or a keepsake (queued scenes play from the save). */
+  replay: PendingScene | null;
   /** Run a core action against the game and return its result. */
   act: <T>(fn: (s: GameState) => T) => T;
   tick: (dtMs: number, now: number) => void;
@@ -25,6 +30,8 @@ export interface GameStore {
   setBuyMode: (m: BuyMode) => void;
   setHydrated: () => void;
   setResults: (r: EventResult | null) => void;
+  setReveal: (r: PullResult[] | null) => void;
+  setReplay: (p: PendingScene | null) => void;
 }
 
 const initial = createNewGame(Date.now());
@@ -35,6 +42,8 @@ export const useGame = create<GameStore>()((set, get) => ({
   hydrated: false,
   buyMode: 1,
   results: null,
+  reveal: null,
+  replay: null,
 
   act: <T,>(fn: (s: GameState) => T): T => {
     let result!: T;
@@ -66,6 +75,8 @@ export const useGame = create<GameStore>()((set, get) => ({
   setBuyMode: (buyMode) => set({ buyMode }),
   setHydrated: () => set({ hydrated: true }),
   setResults: (results) => set({ results }),
+  setReveal: (reveal) => set({ reveal }),
+  setReplay: (replay) => set({ replay }),
 }));
 
 /** Non-hook access for event handlers and the runtime. */
