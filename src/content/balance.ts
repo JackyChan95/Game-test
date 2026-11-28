@@ -24,13 +24,13 @@ export const BALANCE = {
     milestones: [25, 50, 100, 150, 200],
     milestoneMult: 2,
     /** Petals for each milestone, × petalYearScale^(Year−1). */
-    milestonePetals: [3, 5, 7, 10, 13],
+    milestonePetals: [3, 5, 7, 10, 13], // not in the spec; tuned
   },
 
   tending: {
     flat: 1,
     pctOfRate: 0.05,
-    petalChance: 0.018,
+    petalChance: 0.018, // spec start: 0.10
   },
 
   upgrades: {
@@ -50,10 +50,10 @@ export const BALANCE = {
 
   seasons: {
     /** Glow earned this Year to open each season's event. */
-    goals: [600e3, 20e6, 600e6, 16e9] as [number, number, number, number],
+    goals: [600e3, 20e6, 600e6, 16e9] as [number, number, number, number], // spec start: 30K, 1M, 30M, 800M
     perYear: 50,
     /** Goal growth into Year 2, Year 3, …; the last value repeats (Endless). Empty = perYear every Year. */
-    perYearList: [200, 60, 10] as number[],
+    perYearList: [200, 60, 10] as number[], // spec start: ×50 every Year (decaying schedule agreed)
   },
 
   events: {
@@ -66,26 +66,26 @@ export const BALANCE = {
     stamps: [600, 450, 350, 300, 250, 200, 175, 150],
     fairMult: 2,
     /** Petals by place, × petalYearScale^(Year−1). Fair pays double. */
-    petals: [40, 34, 30, 26, 23, 20, 18, 16],
+    petals: [40, 34, 30, 26, 23, 20, 18, 16], // spec: 'plus Petals' (amounts tuned)
     losersTablePetals: 10,
   },
 
   /** Petal rewards (events, milestones) grow each Year so the sill keeps levelling. */
-  petalYearScale: 3.8,
+  petalYearScale: 3.8, // not in the spec; tuned so levels reach ~6/12/18/25
 
   pebbles: {
-    base: 47.5,
+    base: 47.5, // spec start: 100
     /** Pebbles = base × log10(1 + Glow/s) × (1 + Charm / charmDivisor) × bonuses. */
     charmDivisor: 100,
     /** Keepsakes matching the event's hue count ×1.3 toward Charm. */
-    hueMatchCharm: 1.3,
+    hueMatchCharm: 1.3, // spec start: 1.5
   },
 
   keepsakes: {
     rarity: {
-      sketch: { growth: 0.04, charm: 11, maxLevel: 20, stars: 3 },
-      watercolor: { growth: 0.08, charm: 10, maxLevel: 30, stars: 4 },
-      gilded: { growth: 0.15, charm: 18, maxLevel: 40, stars: 5 },
+      sketch: { growth: 0.04, charm: 11, maxLevel: 20, stars: 3 }, // spec start: Charm 6
+      watercolor: { growth: 0.08, charm: 10, maxLevel: 30, stars: 4 }, // spec start: Charm 12
+      gilded: { growth: 0.15, charm: 18, maxLevel: 40, stars: 5 }, // spec start: Charm 22
       postmarked: { growth: 0.2, charm: 10, maxLevel: 40, stars: 0 },
     },
     lean: {
@@ -129,14 +129,14 @@ export const BALANCE = {
     hardPity: 50,
     featuredMult: 2,
     pairMult: 2,
-    specialOrderEvery: 60,
+    specialOrderEvery: 60, // spec start: 80
     dailyStamps: 100,
   },
 
   winterRest: {
-    seedsFactor: 12,
+    seedsFactor: 12, // spec start: 25
     /** Seeds = floor(factor × (earned ÷ Winter goal)^exponent). */
-    seedsExponent: 0.25,
+    seedsExponent: 0.25, // spec start: ½ (fourth root agreed)
     /** Every Seed ever earned: +2% Glow. */
     seedGlowPct: 0.02,
   },

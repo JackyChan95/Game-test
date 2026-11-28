@@ -27,7 +27,7 @@ export const CHAPTERS: Chapter[] = [
     trigger: { kind: 'seasonBegins', season: 'summer', minYear: 1 },
     rewards: [
       { kind: 'keepsake', id: 'night-10957' },
-      { kind: 'stamps', amount: 800 },
+      { kind: 'stamps', amount: 800 }, // tuned so Year 1 opens ~25 envelopes
     ],
     hint: 'Summer begins.',
   },

@@ -31,6 +31,8 @@ export interface BotConfig {
   maxWaitMs: number;
   /** Claim one Daily Post at the start of each Year (one play session per Year). */
   dailyPostPerYear: boolean;
+  /** Spend Stamps on envelopes (off proves the story never needs a pull). */
+  buyEnvelopes: boolean;
 }
 
 export const DEFAULT_BOT: BotConfig = {
@@ -41,6 +43,7 @@ export const DEFAULT_BOT: BotConfig = {
   checkEveryMs: 60_000,
   maxWaitMs: 30 * 60_000,
   dailyPostPerYear: true,
+  buyEnvelopes: true,
 };
 
 export interface EventLog {
@@ -394,7 +397,7 @@ export function botStep(s: GameState, mem: Memory, cfg: BotConfig, log: YearLog)
     log.giftEnvelopes += s.giftBundles * BALANCE.post.bundleSize + s.freeEnvelopes;
     openGifts(s);
   }
-  while (s.stamps >= BALANCE.post.bundleCost && canBuy(s, 10)) {
+  while (cfg.buyEnvelopes && s.stamps >= BALANCE.post.bundleCost && canBuy(s, 10)) {
     buyEnvelopes(s, 10);
     log.paidEnvelopes += 10;
   }
@@ -458,7 +461,8 @@ export function runBotYear(s: GameState, cfg: BotConfig = DEFAULT_BOT, maxMinute
   const limit = s.yearPlayMs + maxMinutes * 60_000;
   while (s.year === year && s.yearPlayMs < limit) {
     botStep(s, mem, cfg, log);
-    if (s.chapter >= 12 && s.fairDone) break;
+    // The story run ends at the Fair where Chapter 12 plays; Endless Years carry on to Winter Rest.
+    if (chapter0 < 12 && s.chapter >= 12 && s.fairDone) break;
     if (canWinterRest(s)) {
       if (s.stats.playMs - mem.restCheck >= 30_000) {
         mem.restCheck = s.stats.playMs;

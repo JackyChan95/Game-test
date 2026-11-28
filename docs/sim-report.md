@@ -46,4 +46,4 @@
 - PASS  About 35 paid envelopes in Year 3 (median 40)
 - PASS  About 35 paid envelopes in Year 4 (median 40)
 
-(200 seeds in 27 s)
+(200 seeds in 28 s)

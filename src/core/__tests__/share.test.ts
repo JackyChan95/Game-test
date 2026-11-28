@@ -44,6 +44,18 @@ describe('Visiting Growers', () => {
   });
 });
 
+describe('done means', () => {
+  it('Year 1 can be finished without opening any envelopes beyond the free delivery', () => {
+    const s = newGame(11);
+    startNewGame(s);
+    const log = runBotYear(s, { ...DEFAULT_BOT, buyEnvelopes: false }, 240, newMemory());
+    expect(log.paidEnvelopes).toBe(0);
+    expect(log.giftEnvelopes).toBe(10);
+    expect(log.events.find((e) => e.season === 'winter')).toBeDefined();
+    expect(s.chapter).toBeGreaterThanOrEqual(5); // Chapters 1-4 played, Year 2 begun
+  });
+});
+
 describe('sim bot', () => {
   it('plays a whole first Year to Winter Rest', () => {
     const s = newGame(3);
