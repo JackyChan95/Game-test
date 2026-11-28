@@ -47,7 +47,8 @@
     "web": "expo start --web",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "sim": "tsx scripts/sim.ts"
+    "sim": "tsx scripts/sim.ts",
+    "web:artifact": "expo export --platform web && node scripts/web-artifact.js dist web-artifact"
   },
   "private": true,
   "jest": {

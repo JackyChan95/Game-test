@@ -20,6 +20,11 @@ npm run sim                 # balance sim: 200 luck seeds across 4 workers (~30 
 npx tsx scripts/sim.ts --seeds 40 --markdown   # quicker, Markdown output
 ```
 
+To host the web build as a single page with its files beside it (for example as a claude.ai
+artifact), run `npm run web:artifact`. It exports to `dist/` and writes `web-artifact/`:
+`lantern-and-loam.html` plus `js/` and `assets/`. The page works from any address and saves to that
+browser's local storage. `scripts/web-artifact.js` explains what it rewrites.
+
 The debug screen (development builds only) is in Journal → Settings → Debug tools: add
 currencies, skip 1 m / 1 h / 8 h as time away, jump to any Year and season, set the chapter or Lamp
 Rose stage, grant keepsakes, replay any scene, and run one Year of the sim bot.

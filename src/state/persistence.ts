@@ -45,5 +45,9 @@ export async function writeSave(state: GameState, now: number): Promise<void> {
 }
 
 export async function clearSave(): Promise<void> {
-  await AsyncStorage.multiRemove([KEY, BACKUP_KEY]);
+  try {
+    await AsyncStorage.multiRemove([KEY, BACKUP_KEY]);
+  } catch {
+    // Storage unavailable: the fresh game is saved over it at the next write anyway.
+  }
 }
