@@ -39,6 +39,7 @@ export const STR = {
     locked: 'Not yet',
     owned: 'Owned',
     continue: 'Continue',
+    closeA11y: 'Close',
   },
 
   glasshouse: {
@@ -70,6 +71,8 @@ export const STR = {
 
   league: {
     title: 'The Lantern League',
+    titleEndless: 'The Coastal League',
+    endlessBlurb: "Saltmarsh, Gull's Reach and Port Ember have joined. They grow faster every Year than Wickhaven ever did.",
     yearEvent: (year: number, event: string) => `Year ${year} · ${event}`,
     locked: (goal: string, event: string) => `Reach ${goal} Glow this Year to open the ${event}.`,
     open: 'Open now. Enter whenever you are ready.',
@@ -276,6 +279,8 @@ export const STR = {
     full: 'In full bloom. It will light the way home on the night you win the Fair.',
     fullDone: 'The Lamp Rose burns in the lighthouse, and keeps burning.',
     effect: (glow: string, charm: number) => `${glow} Glow${charm ? `, +${charm} Charm` : ''} so far`,
+    bloomCharm: (x: number) => `In full bloom: Charm ×${x} at events.`,
+    stageDesc: (desc: string) => desc,
     ok: '✓',
     not: '·',
   },
@@ -340,6 +345,11 @@ export const STR = {
     bot: 'Sim bot',
     runYear: 'Run one Year of the sim bot',
     running: 'Running…',
+    yearDown: '−',
+    yearUp: '+',
+    yearDownA11y: 'One Year earlier',
+    yearUpA11y: 'One Year later',
+    skipLabels: ['1 m', '1 h', '8 h'],
     botResult: (minutes: string, place: string, seeds: number) => `Fair at minute ${minutes}, placed ${place}, ${seeds} Seeds.`,
     lamp: 'Lamp Rose',
     lampStage: (n: number) => `Set stage ${n}`,

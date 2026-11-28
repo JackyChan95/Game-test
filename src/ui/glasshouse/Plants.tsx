@@ -7,6 +7,7 @@ import { plantAvailable } from '../../core/seasons';
 import type { PlantDef } from '../../core/types';
 import { act, useGame } from '../../state/store';
 import { Button } from '../Button';
+import { PlantIcon } from '../art/PlantIcon';
 import { softTick, useFmt } from '../hooks';
 import { Body, Heading, Small } from '../Text';
 import { C, F, S } from '../theme';
@@ -47,6 +48,7 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
   const next = nextMilestone(owned);
   return (
     <View style={styles.row}>
+      <PlantIcon p={p} owned={owned} />
       <View style={styles.rowText}>
         <Body style={styles.name}>{p.name}</Body>
         <Small dim>
@@ -109,7 +111,7 @@ const styles = StyleSheet.create({
   section: { marginTop: 18, gap: 2 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   toggle: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, borderColor: C.line, padding: 2 },
-  toggleItem: { minWidth: 48, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 999, paddingHorizontal: 8 },
+  toggleItem: { minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, paddingHorizontal: 8 },
   toggleOn: { backgroundColor: C.paper },
   row: {
     flexDirection: 'row',

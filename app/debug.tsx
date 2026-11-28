@@ -75,11 +75,7 @@ export default function DebugScreen() {
 
       <Heading style={styles.h}>{STR.debug.time}</Heading>
       <View style={styles.row}>
-        {[
-          ['1 m', 60_000],
-          ['1 h', HOUR],
-          ['8 h', 8 * HOUR],
-        ].map(([label, ms]) => (
+        {[60_000, HOUR, 8 * HOUR].map((ms, i) => [STR.debug.skipLabels[i], ms] as const).map(([label, ms]) => (
           <Button
             key={label as string}
             small
@@ -95,9 +91,9 @@ export default function DebugScreen() {
 
       <Heading style={styles.h}>{STR.debug.jump}</Heading>
       <View style={styles.row}>
-        <Button small variant="ghost" label="−" accessibilityLabel="Year down" onPress={() => setYear((y) => Math.max(1, y - 1))} />
+        <Button small variant="ghost" label={STR.debug.yearDown} accessibilityLabel={STR.debug.yearDownA11y} onPress={() => setYear((y) => Math.max(1, y - 1))} />
         <Small style={styles.center}>{STR.debug.jumpTo(year, seasonLabels[season])}</Small>
-        <Button small variant="ghost" label="+" accessibilityLabel="Year up" onPress={() => setYear((y) => Math.min(9, y + 1))} />
+        <Button small variant="ghost" label={STR.debug.yearUp} accessibilityLabel={STR.debug.yearUpA11y} onPress={() => setYear((y) => Math.min(9, y + 1))} />
       </View>
       <Segmented options={SEASONS} value={season} onChange={setSeason} labels={seasonLabels} />
       <Button

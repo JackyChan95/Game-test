@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { PLANTS } from '../../content/plants';
 import { STR } from '../../content/strings';
 import { TWIG } from '../../content/twig';
@@ -37,6 +38,33 @@ function FloatText({ f, reduce, onDone }: { f: Float; reduce: boolean; onDone: (
     <Animated.Text pointerEvents="none" style={[styles.float, { left: f.x - 40, top: f.y - 12 }, style]}>
       {f.text}
     </Animated.Text>
+  );
+}
+
+/** A slow, soft breathing of the plants' light. Still when motion is reduced. */
+function BreathingGlow({ w, h, strength, reduce }: { w: number; h: number; strength: number; reduce: boolean }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    if (reduce) {
+      t.value = 0.5;
+      return;
+    }
+    t.value = withRepeat(withTiming(1, { duration: 4200, easing: Easing.inOut(Easing.sin) }), -1, true);
+  }, [reduce, t]);
+  const style = useAnimatedStyle(() => ({ opacity: 0.45 + 0.55 * t.value }));
+  if (strength <= 0) return null;
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
+      <Svg width={w} height={h}>
+        <Defs>
+          <RadialGradient id="breath" cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0" stopColor={C.glow} stopOpacity={Math.min(0.22, 0.05 + strength * 0.02)} />
+            <Stop offset="1" stopColor={C.glow} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Ellipse cx={w / 2} cy={h * 0.8} rx={w * 0.55} ry={h * 0.45} fill="url(#breath)" />
+      </Svg>
+    </Animated.View>
   );
 }
 
@@ -112,6 +140,7 @@ export function TendScene() {
             style={[styles.jar, { left: w * 0.86, top: H * 0.34, width: Math.max(44, w * 0.13), height: Math.max(44, H * 0.3) }]}
           />
         )}
+        {w > 0 && <BreathingGlow w={w} h={H} strength={brightness} reduce={reduce} />}
         {floats.map((fl) => (
           <FloatText key={fl.id} f={fl} reduce={reduce} onDone={done} />
         ))}

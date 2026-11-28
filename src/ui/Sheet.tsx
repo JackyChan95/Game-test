@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useReduceMotion } from './hooks';
+import { STR } from '../content/strings';
 import { C, S } from './theme';
 
 /**
@@ -28,7 +29,7 @@ export function Sheet({
   return (
     <Modal transparent animationType="none" visible onRequestClose={onClose} statusBarTranslucent>
       <Animated.View entering={reduce ? undefined : FadeIn.duration(250)} style={styles.scrim}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" disabled={!onClose} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={STR.common.closeA11y} disabled={!onClose} />
         <View style={[styles.card, paper ? styles.paper : styles.dusk, style]}>
           {scroll ? (
             <ScrollView contentContainerStyle={styles.inner} bounces={false}>

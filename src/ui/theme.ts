@@ -57,5 +57,5 @@ export const TYPE = {
   scene: { fontFamily: F.serif, fontSize: 19, lineHeight: 28 },
   body: { fontFamily: F.sans, fontSize: 16, lineHeight: 23 },
   label: { fontFamily: F.sansMedium, fontSize: 13, lineHeight: 18, letterSpacing: 1.2 },
-  small: { fontFamily: F.sans, fontSize: 14, lineHeight: 20 },
+  small: { fontFamily: F.sans, fontSize: 15, lineHeight: 21 },
 } as const;

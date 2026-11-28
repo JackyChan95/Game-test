@@ -96,7 +96,7 @@ export const LAMP_ROSE_STAGES: LampRoseStage[] = [
   {
     stage: 3, name: 'Lamp Rose', minYear: 4, minSeason: 'spring', keepsakes: 32,
     offeringGoalFraction: 0.25, glowPct: 0.5, charm: 0,
-    desc: 'Full bloom. Too bright to look at directly, too warm to look away from.',
+    desc: 'Full bloom. Too bright to look at directly, too warm to look away from. Doubles your Charm at events.',
   },
 ];
 

@@ -1,5 +1,8 @@
 import type { Banter } from '../core/types';
 
+/** Used in share codes when no names are set in Settings. */
+export const VISITOR_DEFAULTS = { name: 'A grower', glasshouse: 'a glasshouse' };
+
 /** Lines for visiting growers imported from share codes. */
 export const VISITOR_BANTER: Banter = {
   above: [

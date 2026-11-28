@@ -27,6 +27,7 @@ export default function LeagueScreen() {
   const earned = useGame((s) => s.game.glowThisYear);
   const goal = useGame((s) => currentGoal(s.game));
   const history = useGame((s) => s.game.eventHistory);
+  const endless = useGame((s) => s.game.endless);
   // Recompute the board only when something that changes it changes.
   const key = useGame((s) => {
     const g = s.game;
@@ -48,12 +49,13 @@ export default function LeagueScreen() {
   return (
     <Screen>
       <View style={styles.head}>
-        <Label>{STR.league.title}</Label>
+        <Label>{endless ? STR.league.titleEndless : STR.league.title}</Label>
         <View style={styles.titleRow}>
           <HueGlyph hue={ev.hue} size={22} />
           <Title>{ev.name}</Title>
         </View>
         <Small dim>{STR.league.yearEvent(year, STR.hues[ev.hue])}</Small>
+        {endless ? <Small dim style={styles.hint}>{STR.league.endlessBlurb}</Small> : null}
       </View>
 
       {fairDone ? (

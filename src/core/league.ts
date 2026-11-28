@@ -89,7 +89,7 @@ export function buildBoard(state: GameState, ev: EventDef = eventFor(state.seaso
   }));
   entries.push({
     id: PLAYER_ID,
-    name: state.settings.growerName || 'You',
+    name: state.settings.growerName,
     glasshouse: state.settings.glasshouseName,
     hue: ev.hue,
     pebbles: playerPebbles(state, ev, d),

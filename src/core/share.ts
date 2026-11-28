@@ -1,3 +1,4 @@
+import { VISITOR_DEFAULTS } from '../content/visitors';
 import { fromBase64, toBase64 } from './base64';
 import { grantFirst } from './firsts';
 import { bestFair } from './league';
@@ -21,8 +22,8 @@ export function makeShareCode(state: GameState): string | null {
   const best = bestFair(state);
   if (!best) return null;
   const payload: Payload = {
-    n: (state.settings.growerName || 'A grower').slice(0, 32),
-    g: (state.settings.glasshouseName || 'a glasshouse').slice(0, 40),
+    n: (state.settings.growerName || VISITOR_DEFAULTS.name).slice(0, 32),
+    g: (state.settings.glasshouseName || VISITOR_DEFAULTS.glasshouse).slice(0, 40),
     y: best.year,
     p: best.pebbles,
   };

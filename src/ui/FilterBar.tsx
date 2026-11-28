@@ -59,7 +59,7 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (f: F
 const styles = StyleSheet.create({
   row: { gap: 6, paddingVertical: 8 },
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     minWidth: 44,
     paddingHorizontal: 12,
     borderRadius: 999,

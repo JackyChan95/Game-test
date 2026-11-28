@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { LAMP_ROSE_STAGE_NAMES } from '../../content/almanac';
+import { BALANCE } from '../../content/balance';
 import { STR } from '../../content/strings';
 import { offeringAction } from '../../core/game';
 import { lampRoseCharm, lampRoseGlowPct, offeringStatus } from '../../core/lampRose';
@@ -30,6 +31,8 @@ export function LampRosePanel() {
       <Label>{STR.lampRose.title}</Label>
       <Body style={styles.stage}>{STR.lampRose.stage(LAMP_ROSE_STAGE_NAMES[stage])}</Body>
       {stage > 0 && <Small dim>{STR.lampRose.effect(formatPct(lampRoseGlowPct({ lampRose: stage })), lampRoseCharm({ lampRose: stage }))}</Small>}
+      {stage >= 3 && <Small style={styles.ok}>{STR.lampRose.bloomCharm(BALANCE.lampRose.fullBloomCharmMult)}</Small>}
+      {next && <Small dim style={styles.italic}>{STR.lampRose.stageDesc(next.desc)}</Small>}
       {next ? (
         <>
           <Small dim>{STR.lampRose.next(next.name)}</Small>

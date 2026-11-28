@@ -22,7 +22,7 @@ export function SillRow({ width, onSlot }: { width: number; onSlot: (slot: numbe
         {Array.from({ length: n }, (_, i) => {
           const id = sill[i];
           const locked = i >= open;
-          const k = id ? KEEPSAKE_BY_ID[id] : null;
+          const k = id && keepsakes[id] ? KEEPSAKE_BY_ID[id] : null;
           if (k && !locked) {
             return (
               <KeepsakeCard
