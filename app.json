@@ -41,7 +41,8 @@
           "backgroundColor": "#1E2433",
           "imageWidth": 160
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": false

@@ -27,6 +27,7 @@ import { Screen } from '../../src/ui/Screen';
 import { Sheet } from '../../src/ui/Sheet';
 import { Body, Heading, Label, SceneText, Small, Title } from '../../src/ui/Text';
 import { C, F } from '../../src/ui/theme';
+import { playSound } from '../../src/ui/sound';
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
@@ -86,7 +87,10 @@ export default function PostScreen() {
           <Body>{STR.post.daily}</Body>
           <Button
             label={STR.post.dailyOpen}
-            onPress={() => setLetter(act((s) => claimDailyPost(s, today)))}
+            onPress={() => {
+              setLetter(act((s) => claimDailyPost(s, today)));
+              playSound('kettle');
+            }}
             style={styles.left}
           />
         </View>

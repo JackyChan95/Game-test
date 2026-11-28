@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { STR } from '../content/strings';
+import { playSound } from './sound';
 import { formatDuration } from '../core/num';
 import { act, useGame } from '../state/store';
 import { Button } from './Button';
@@ -11,6 +13,10 @@ import { C, F } from './theme';
 export function OfflineNote({ blocked }: { blocked: boolean }) {
   const f = useFmt();
   const report = useGame((s) => s.game.offlineReport);
+  const showing = !!report && !blocked;
+  useEffect(() => {
+    if (showing) playSound('kettle');
+  }, [showing]);
   if (!report || blocked) return null;
   const lines = STR.offline[report.writer];
   const line = lines[Math.floor(report.awayMs / 60_000) % lines.length](f.n(report.glow));

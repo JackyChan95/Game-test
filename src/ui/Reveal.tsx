@@ -11,6 +11,7 @@ import { queueScene } from '../core/scenesQueue';
 import { act, useGame } from '../state/store';
 import { Button } from './Button';
 import { useReduceMotion } from './hooks';
+import { playSound } from './sound';
 import { KeepsakeCard } from './keepsakes/KeepsakeCard';
 import { Label, Small, Title } from './Text';
 import { C, F, S } from './theme';
@@ -39,6 +40,7 @@ function Envelope({ r, w, index, open, onOpen, reduce }: { r: PullResult; w: num
   useEffect(() => {
     if (!open || started.current) return;
     started.current = true;
+    if (r.rarity === 'gilded') playSound('chime');
     if (r.rarity === 'gilded' && !reduce) {
       // A Gilded warms slowly at the seal. Nothing louder.
       warm.value = withTiming(1, { duration: WARM_MS, easing: Easing.inOut(Easing.quad) });

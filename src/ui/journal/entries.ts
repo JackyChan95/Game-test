@@ -32,5 +32,6 @@ export function useJournalEntries(): JournalEntry[] {
   if (almanac) {
     entries.push({ href: '/journal/almanac', title: STR.journal.almanac, blurb: STR.journal.almanacBlurb, badge: STR.almanac.seeds(String(seeds)) });
   }
+  entries.push({ href: '/journal/settings', title: STR.journal.settings, blurb: STR.journal.settingsBlurb });
   return entries;
 }
