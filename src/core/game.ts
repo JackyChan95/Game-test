@@ -5,6 +5,9 @@ import { derive, tend, type Derived } from './economy';
 import { enterEvent } from './league';
 import { levelUp } from './keepsakes';
 import { checkChapters, checkUpset } from './story';
+import { winterRest } from './winter';
+import { buyAlmanac } from './almanac';
+import { makeOffering, offeringStatus } from './lampRose';
 import { grantFirst } from './firsts';
 import { pushNotice } from './notices';
 import { nextRandom } from './rng';
@@ -62,10 +65,49 @@ export function levelUpAction(state: GameState, id: string): boolean {
   return ok;
 }
 
+/** Put the glasshouse to bed: a new Year begins. Returns the Seeds gathered. */
+export function winterRestAction(state: GameState): number {
+  if (!(state.season === 'winter' && state.fairDone)) return 0;
+  const seeds = winterRest(state);
+  checkChapters(state);
+  return seeds;
+}
+
+export function buyAlmanacAction(state: GameState, id: string): boolean {
+  const ok = buyAlmanac(state, id);
+  if (ok) {
+    grantFirst(state, 'first-almanac');
+    afterProgress(state);
+  }
+  return ok;
+}
+
+/** Give Glow to the twig in the jar. */
+export function offeringAction(state: GameState): boolean {
+  const ok = makeOffering(state);
+  if (ok) {
+    grantFirst(state, 'first-offering');
+    checkChapters(state);
+  }
+  return ok;
+}
+
 /** Checks that run after anything that can earn Glow. */
 export function afterProgress(state: GameState): void {
   checkGoal(state);
   checkChapters(state);
+  checkTwigNotice(state);
+}
+
+/** A quiet notice, once per stage, when the twig is ready for an offering. */
+function checkTwigNotice(state: GameState): void {
+  if (!state.features.lampRose) return;
+  const st = offeringStatus(state);
+  if (!st.ready || !st.stage) return;
+  const key = `twigNotice:${st.stage.stage}`;
+  if (state.flags[key]) return;
+  state.flags[key] = '1';
+  pushNotice(state, STR.notices.twig);
 }
 
 export function checkGoal(state: GameState): void {

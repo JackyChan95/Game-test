@@ -52,3 +52,12 @@ export function offeringStatus(state: GameState): OfferingStatus {
   const affordable = state.glow >= cost;
   return { stage, trackOpen, timeOk, keepsakesOk, owned, cost, affordable, ready: trackOpen && timeOk && keepsakesOk && affordable };
 }
+
+/** Give Glow to the twig. Requirements: Year (and season), unique keepsakes, and the offering. */
+export function makeOffering(state: GameState): boolean {
+  const st = offeringStatus(state);
+  if (!st.ready || !st.stage) return false;
+  state.glow -= st.cost;
+  state.lampRose = st.stage.stage;
+  return true;
+}

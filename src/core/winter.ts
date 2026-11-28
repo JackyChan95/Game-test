@@ -1,0 +1,52 @@
+import { BALANCE } from '../content/balance';
+import { almanacTotal } from './almanac';
+import { grantFirst } from './firsts';
+import { seasonGoal } from './seasons';
+import type { GameState } from './types';
+
+export function canWinterRest(state: GameState): boolean {
+  return state.season === 'winter' && state.fairDone;
+}
+
+/** Seeds = floor(25 × √(Glow earned this Year ÷ this Year's Winter goal)). */
+export function seedsForRest(state: GameState): number {
+  const goal = seasonGoal(state, state.year, 'winter');
+  if (goal <= 0) return 0;
+  return Math.floor(BALANCE.winterRest.seedsFactor * Math.sqrt(Math.max(0, state.glowThisYear) / goal));
+}
+
+/** Unfloored, for the sim's "Seeds per minute peaks" rule. */
+export function seedsRaw(state: GameState): number {
+  const goal = seasonGoal(state, state.year, 'winter');
+  return BALANCE.winterRest.seedsFactor * Math.sqrt(Math.max(0, state.glowThisYear) / goal);
+}
+
+/**
+ * Put the glasshouse to bed. Resets Glow, plants, upgrades and the season;
+ * keeps keepsakes, Petals, Stamps, Seeds, the Almanac, story progress and the
+ * Lamp Rose. Returns the Seeds gathered.
+ */
+export function winterRest(state: GameState): number {
+  if (!canWinterRest(state)) return 0;
+  const seeds = seedsForRest(state);
+  state.seeds += seeds;
+  state.seedsLifetime += seeds;
+
+  state.year += 1;
+  state.season = 'spring';
+  state.fairDone = false;
+  state.goalReached = false;
+  state.seasonPlayMs = 0;
+  state.yearPlayMs = 0;
+  state.glow = BALANCE.start.glow;
+  state.glowThisYear = 0;
+  state.plants = {};
+  state.milestones = {};
+  state.upgrades = {};
+  state.autoTendCarry = 0;
+  const moss = almanacTotal(state, 'mossyStart');
+  if (moss > 0) state.plants.glowmoss = moss;
+
+  grantFirst(state, 'first-rest');
+  return seeds;
+}

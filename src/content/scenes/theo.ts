@@ -94,4 +94,17 @@ export const THEO_SCENES: Scene[] = [
       },
     ),
   ]),
+
+  scene('k-the-empty-lamp-room', 'The Empty Lamp Room', 'night', [
+    n('You climb to the lamp room alone the evening after the storm log.'),
+    n('The iron frame in the middle of the floor looks different now that you know what it is. Not a lamp housing. A bed.'),
+    n('There is still soil in the corners, dried to dust. You press a fingertip into it.'),
+    n("Theo comes up behind you with two mugs and doesn't say anything for a while."),
+    say('theo', 'My father used to talk to it. I thought he was talking to himself. I thought he was lonely.'),
+    say('theo', "He wasn't lonely. He was talking to her."),
+    n("He sets a mug on the edge of the planter, the way you'd set one down for a guest."),
+    say('theo', "I'm going to clean the frame. Oil the bolts. In case."),
+    say('you', 'In case of what?'),
+    say('theo', "I've kept a lighthouse with no light for thirty years. I'm allowed one \"in case.\""),
+  ]),
 ];

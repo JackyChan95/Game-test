@@ -95,4 +95,17 @@ export const ANSEL_SCENES: Scene[] = [
       },
     ),
   ]),
+
+  scene('k-winter-bees', 'Winter Bees', 'night', [
+    n("The first night the bees spend in the glasshouse, you can't sleep for the sound."),
+    n('Not loud. A low, warm hum, like a kettle that never quite boils.'),
+    n('You go down in your coat at two in the morning and find Ansel already there, sitting on an upturned crate by the hives.'),
+    say('ansel', "I couldn't sleep either. I keep thinking they'll hate it."),
+    say('ansel', 'Listen to them, though. That\'s the happy note. They only make that one in summer.'),
+    n('A single bee drifts up to the jam jar, circles the glowing leaf twice, and settles on the rim.'),
+    say('ansel', "She's checking whether it's a flower."),
+    say('you', 'Is it?'),
+    say('ansel', "It's something better. She knows. Bees always know."),
+    n('You sit there until dawn, the two of you and four hives and one small leaf, keeping each other warm.'),
+  ]),
 ];

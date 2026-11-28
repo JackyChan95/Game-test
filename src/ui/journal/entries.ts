@@ -13,7 +13,9 @@ export interface JournalEntry {
 export function useJournalEntries(): JournalEntry[] {
   const owned = useGame((s) => Object.keys(s.game.keepsakes).length);
   const chapter = useGame((s) => s.game.chapter);
-  return [
+  const almanac = useGame((s) => !!s.game.features.almanac);
+  const seeds = useGame((s) => s.game.seeds);
+  const entries: JournalEntry[] = [
     {
       href: '/journal/chapters',
       title: STR.journal.chapters,
@@ -27,4 +29,8 @@ export function useJournalEntries(): JournalEntry[] {
       badge: STR.pressbook.count(owned, KEEPSAKES.length),
     },
   ];
+  if (almanac) {
+    entries.push({ href: '/journal/almanac', title: STR.journal.almanac, blurb: STR.journal.almanacBlurb, badge: STR.almanac.seeds(String(seeds)) });
+  }
+  return entries;
 }

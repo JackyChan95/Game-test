@@ -236,6 +236,50 @@ export const STR = {
     },
   },
 
+  winterRest: {
+    title: 'Winter Rest',
+    blurb: 'Put the glasshouse to bed: let everything go to seed, keep the seeds, and start again in spring.',
+    keeps: 'You keep your keepsakes, Petals, Stamps, Seeds, the Almanac, the story and the twig. Glow, plants and upgrades start over.',
+    seeds: (n: number) => `You'll gather ${n} Heirloom ${n === 1 ? 'Seed' : 'Seeds'}.`,
+    seedRule: 'Every Seed ever earned: +2% Glow, for good. Spend them in the Almanac.',
+    waiting: 'Staying longer gathers more Seeds. There is no hurry.',
+    button: 'Put the glasshouse to bed',
+    confirm: (year: number) => `Start Year ${year}? Your plants go to seed tonight.`,
+    yes: 'Put it to bed',
+    no: 'Not yet',
+    locked: 'Winter Rest comes after the Lantern Fair.',
+    done: (n: number, year: number) => `Year ${year} begins. You gathered ${n} Seeds.`,
+  },
+
+  almanac: {
+    title: "Wren's Almanac",
+    blurb: 'Thirty years of notes. Each branch reads top to bottom.',
+    seeds: (n: string) => `${n} Seeds to spend`,
+    lifetime: (n: string, pct: string) => `${n} Seeds ever earned: ${pct} Glow`,
+    rank: (r: number, of: number) => (of > 1 ? `Rank ${r} of ${of}` : ''),
+    cost: (n: number) => `${n} ${n === 1 ? 'Seed' : 'Seeds'}`,
+    learn: (n: number) => `Learn · ${n} ${n === 1 ? 'Seed' : 'Seeds'}`,
+    owned: 'Learned',
+    locked: 'Learn the one above first',
+    closedLamp: 'These pages are still glued shut.',
+    closed: "You haven't found the almanac yet.",
+  },
+
+  lampRose: {
+    title: 'The twig in the jar',
+    stage: (name: string) => name,
+    next: (name: string) => `Next: ${name}`,
+    needsYear: (year: number, season: string) => `Year ${year}${season ? `, ${season}` : ''} or later`,
+    needsKeepsakes: (have: number, want: number) => `${have} / ${want} different keepsakes`,
+    offering: (cost: string) => `An offering of ${cost} Glow`,
+    offer: (cost: string) => `Make the offering · ${cost}`,
+    full: 'In full bloom. It will light the way home on the night you win the Fair.',
+    fullDone: 'The Lamp Rose burns in the lighthouse, and keeps burning.',
+    effect: (glow: string, charm: number) => `${glow} Glow${charm ? `, +${charm} Charm` : ''} so far`,
+    ok: '✓',
+    not: '·',
+  },
+
   pressbook: {
     title: 'Pressbook',
     count: (n: number, total: number) => `${n} of ${total} pressed`,
@@ -244,6 +288,8 @@ export const STR = {
 
   journal: {
     title: 'Journal',
+    almanac: "Wren's Almanac",
+    almanacBlurb: 'Spend Heirloom Seeds on what Wren learned.',
     chapters: 'Chapters',
     chaptersBlurb: 'The story so far. Every chapter can be read again.',
     pressbook: 'Pressbook',
@@ -295,6 +341,7 @@ export const STR = {
     first: (title: string, stamps: number) => `${title}. +${stamps} Stamps.`,
     goalReached: (eventName: string) => `The ${eventName} is open.`,
     dailyPost: 'Dilly left something at the door.',
+    twig: 'The twig in the jar looks thirsty.',
     saved: 'Saved.',
     imported: 'Save loaded.',
     importFailed: "That code didn't take. Check it was copied whole.",

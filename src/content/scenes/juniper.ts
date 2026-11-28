@@ -94,4 +94,17 @@ export const JUNIPER_SCENES: Scene[] = [
       },
     ),
   ]),
+
+  scene('k-the-dead-twig', 'The Dead Twig', 'night', [
+    n("Juniper's kitchen, late at night. She asked you in for tea and then forgot to make it."),
+    n('On the windowsill is a jam jar with a twig in it, grey and dry and very straight, as if it died standing to attention.'),
+    say('juniper', 'Eleven years. People tell me to throw it out. I tell them to mind their own windowsills.'),
+    say('juniper', 'I used to check it every morning. In case.'),
+    say('you', 'Do you still?'),
+    say('juniper', 'Not every morning.'),
+    n('Which means yes.'),
+    n('She turns the jar a quarter-turn toward the window, exactly the way she turns your pots.'),
+    say('juniper', "It isn't about the twig. She trusted me with it. Throwing it out would mean she was wrong."),
+    n("Then she remembers the tea, and makes it, and doesn't mention the jar again. But she leaves the light on over the windowsill when you go."),
+  ]),
 ];
