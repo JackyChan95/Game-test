@@ -196,10 +196,11 @@ describe('featured companion and pair weighting', () => {
 });
 
 describe('special orders', () => {
-  it('every 80 envelopes earns a slip for any unowned pool Gilded', () => {
+  it('every N envelopes (balance.post.specialOrderEvery) earns a slip for any unowned pool Gilded', () => {
     const s = newGame(5);
     s.chapter = 3;
-    openMany(s, 79, false);
+    const every = BALANCE.post.specialOrderEvery;
+    openMany(s, every - 1, false);
     expect(s.specialOrderSlips).toBe(0);
     openMany(s, 1, false);
     expect(s.specialOrderSlips).toBe(1);

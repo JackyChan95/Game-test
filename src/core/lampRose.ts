@@ -2,7 +2,7 @@ import { BALANCE } from '../content/balance';
 import { LAMP_ROSE_STAGES } from '../content/almanac';
 import { almanacTotal } from './almanac';
 import { uniqueOwned } from './keepsakes';
-import { currentGoal, isAtOrAfter } from './seasons';
+import { isAtOrAfter, seasonGoal } from './seasons';
 import type { GameState, LampRoseStage } from './types';
 
 /** Cumulative Glow bonus (fraction) from every stage reached. */
@@ -22,9 +22,11 @@ export function nextLampStage(state: GameState): LampRoseStage | null {
   return LAMP_ROSE_STAGES.find((s) => s.stage === state.lampRose + 1) ?? null;
 }
 
+/** A fraction of this Year's goal for the stage's earliest season, so it never jumps later in the Year. */
 export function offeringCost(state: GameState, stage: LampRoseStage): number {
   const discount = almanacTotal(state, 'offeringDiscount') / 100;
-  const raw = Math.max(BALANCE.lampRose.offeringFloor, currentGoal(state) * stage.offeringGoalFraction);
+  const goal = seasonGoal(state, state.year, stage.minSeason);
+  const raw = Math.max(BALANCE.lampRose.offeringFloor, goal * stage.offeringGoalFraction);
   return Math.floor(raw * (1 - discount));
 }
 

@@ -477,6 +477,11 @@ export function runBotYear(s: GameState, cfg: BotConfig = DEFAULT_BOT, maxMinute
     }
   }
   if (log.restMinute === null) {
+    // The run ended at the finale: open what the Year's Stamps still pay for, as a player would.
+    while (s.stamps >= BALANCE.post.bundleCost && canBuy(s, 10)) {
+      buyEnvelopes(s, 10);
+      log.paidEnvelopes += 10;
+    }
     log.uniqueAtEnd = Object.keys(s.keepsakes).length;
     log.sillLevel = avgSillLevel(s, mem.growthSill);
   }

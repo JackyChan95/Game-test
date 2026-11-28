@@ -219,7 +219,10 @@ async function main() {
   console.log(`\n(${runs.length} seeds in ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// Only run when executed directly (other scripts import runSeed).
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

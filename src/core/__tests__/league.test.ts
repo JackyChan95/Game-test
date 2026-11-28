@@ -22,6 +22,13 @@ describe('rival scores', () => {
   it('grow 1.55 per Year, Juniper 1.7', () => {
     expect(rivalScore(RIVAL_BY_ID.agathe, 2, fair)).toBe(Math.floor(780 * 1.55));
     expect(rivalScore(RIVAL_BY_ID.juniper, 3, fair)).toBe(Math.floor(1650 * 1.7 * 1.7));
+    expect(rivalScore(RIVAL_BY_ID.juniper, 4, fair)).toBe(Math.floor(1650 * Math.pow(1.7, 3)));
+  });
+
+  it('Wickhaven rivals peak after Year 4 so a late player can still win; coastal rivals keep growing', () => {
+    const peak = BALANCE.events.rivalPeakYear;
+    expect(rivalScore(RIVAL_BY_ID.juniper, peak + 2, fair)).toBe(rivalScore(RIVAL_BY_ID.juniper, peak, fair));
+    expect(rivalScore(RIVAL_BY_ID.saltmarsh, peak + 2, fair)).toBeGreaterThan(rivalScore(RIVAL_BY_ID.saltmarsh, peak, fair));
   });
 
   it('scale by event and get ×1.2 only at a Show matching their hue', () => {

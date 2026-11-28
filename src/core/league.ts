@@ -50,7 +50,8 @@ export function playerPebbles(state: GameState, ev: EventDef, d?: Derived): numb
 /** Year-1 Fair score × growth^(Year − 1) × event scale, ×1.2 at a Show matching their hue. */
 export function rivalScore(r: Rival, year: number, ev: EventDef): number {
   const hue = !ev.isFair && r.hue === ev.hue ? BALANCE.events.rivalHueMatch : 1;
-  return Math.floor(r.fairScoreY1 * Math.pow(r.growthPerYear, year - 1) * ev.scale * hue);
+  const y = r.coastal || r.visiting ? year : Math.min(year, BALANCE.events.rivalPeakYear);
+  return Math.floor(r.fairScoreY1 * Math.pow(r.growthPerYear, y - 1) * ev.scale * hue);
 }
 
 export function visitorAsRival(v: GameState['visitors'][number]): Rival {

@@ -24,13 +24,13 @@ export const BALANCE = {
     milestones: [25, 50, 100, 150, 200],
     milestoneMult: 2,
     /** Petals for each milestone, × petalYearScale^(Year−1). */
-    milestonePetals: [2, 3, 4, 6, 8],
+    milestonePetals: [3, 5, 7, 10, 13],
   },
 
   tending: {
     flat: 1,
     pctOfRate: 0.05,
-    petalChance: 0.03,
+    petalChance: 0.018,
   },
 
   upgrades: {
@@ -57,13 +57,16 @@ export const BALANCE = {
   },
 
   events: {
+    /** Wickhaven rivals stop improving after this Year, so a player who misses
+     *  the Year 4 win can still catch up (no fail states). Coastal rivals keep growing. */
+    rivalPeakYear: 4,
     scale: { spring: 0.3, summer: 0.5, autumn: 0.75, winter: 1 } as Record<SeasonId, number>,
     /** Rivals score ×1.2 at a Show whose hue matches theirs (not at the Fair). */
     rivalHueMatch: 1.2,
     stamps: [600, 450, 350, 300, 250, 200, 175, 150],
     fairMult: 2,
     /** Petals by place, × petalYearScale^(Year−1). Fair pays double. */
-    petals: [24, 20, 18, 16, 14, 12, 11, 10],
+    petals: [40, 34, 30, 26, 23, 20, 18, 16],
     losersTablePetals: 10,
   },
 
@@ -71,7 +74,7 @@ export const BALANCE = {
   petalYearScale: 3.8,
 
   pebbles: {
-    base: 50,
+    base: 47.5,
     /** Pebbles = base × log10(1 + Glow/s) × (1 + Charm / charmDivisor) × bonuses. */
     charmDivisor: 100,
     /** Keepsakes matching the event's hue count ×1.3 toward Charm. */
@@ -80,8 +83,8 @@ export const BALANCE = {
 
   keepsakes: {
     rarity: {
-      sketch: { growth: 0.04, charm: 10, maxLevel: 20, stars: 3 },
-      watercolor: { growth: 0.08, charm: 12, maxLevel: 30, stars: 4 },
+      sketch: { growth: 0.04, charm: 11, maxLevel: 20, stars: 3 },
+      watercolor: { growth: 0.08, charm: 10, maxLevel: 30, stars: 4 },
       gilded: { growth: 0.15, charm: 18, maxLevel: 40, stars: 5 },
       postmarked: { growth: 0.2, charm: 10, maxLevel: 40, stars: 0 },
     },
@@ -126,7 +129,7 @@ export const BALANCE = {
     hardPity: 50,
     featuredMult: 2,
     pairMult: 2,
-    specialOrderEvery: 80,
+    specialOrderEvery: 60,
     dailyStamps: 100,
   },
 

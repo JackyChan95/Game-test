@@ -245,7 +245,7 @@ export interface LampRoseStage {
   minYear: number;
   minSeason: SeasonId;
   keepsakes: number;
-  /** Offering as a fraction of the current Year's Spring goal. */
+  /** Offering as a fraction of this Year's goal for the stage's earliest season. */
   offeringGoalFraction: number;
   glowPct: number;
   charm: number;

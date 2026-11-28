@@ -90,7 +90,7 @@ export const LAMP_ROSE_STAGES: LampRoseStage[] = [
   },
   {
     stage: 2, name: 'Bud', minYear: 3, minSeason: 'autumn', keepsakes: 28,
-    offeringGoalFraction: 0.25, glowPct: 0.25, charm: 120,
+    offeringGoalFraction: 0.25, glowPct: 0.25, charm: 155,
     desc: 'A bud, closed tight, warm as a cup of tea.',
   },
   {
