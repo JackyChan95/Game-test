@@ -1,0 +1,55 @@
+import { BALANCE } from '../content/balance';
+import { STR } from '../content/strings';
+import { addGlow } from './currency';
+import { derive, tend, type Derived } from './economy';
+import { pushNotice } from './notices';
+import { nextRandom } from './rng';
+import { currentGoal, eventFor } from './seasons';
+import type { GameState } from './types';
+
+// The top of the core: the UI and the sim drive the game through this module.
+// Lower modules never import it, so there are no import cycles.
+
+/**
+ * Advance active play by dtMs (the UI calls this every 100 ms with the
+ * measured delta). Returns the derived numbers used for this tick.
+ */
+export function tick(state: GameState, dtMs: number): Derived {
+  const d = derive(state);
+  const dt = Math.min(Math.max(0, dtMs), BALANCE.loop.maxTickMs);
+  if (dt <= 0) return d;
+  addGlow(state, d.glowPerSec * (dt / 1000));
+  if (d.bonuses.autoTendPerSec > 0) {
+    state.autoTendCarry += d.bonuses.autoTendPerSec * (dt / 1000);
+    while (state.autoTendCarry >= 1 - 1e-9) {
+      state.autoTendCarry -= 1;
+      tend(state, nextRandom(state), d, true);
+    }
+  }
+  state.seasonPlayMs += dt;
+  state.yearPlayMs += dt;
+  state.stats.playMs += dt;
+  afterProgress(state);
+  return d;
+}
+
+/** Player taps the glasshouse. */
+export function tendAction(state: GameState): ReturnType<typeof tend> {
+  const r = tend(state, nextRandom(state));
+  afterProgress(state);
+  return r;
+}
+
+/** Checks that run after anything that can earn Glow. */
+export function afterProgress(state: GameState): void {
+  checkGoal(state);
+}
+
+export function checkGoal(state: GameState): void {
+  if (state.goalReached) return;
+  if (state.season === 'winter' && state.fairDone) return;
+  if (state.glowThisYear >= currentGoal(state)) {
+    state.goalReached = true;
+    pushNotice(state, STR.notices.goalReached(eventFor(state.season).name));
+  }
+}

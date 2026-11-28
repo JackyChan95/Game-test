@@ -1,0 +1,112 @@
+import type { PlantDef } from '../core/types';
+
+export const PLANTS: PlantDef[] = [
+  {
+    id: 'glowmoss',
+    name: 'Glowmoss',
+    baseCost: 12,
+    rate: 0.2,
+    availableFrom: { year: 1, season: 'spring' },
+    flavor: 'Grows on anything that stays still long enough. Including, once, a sleeping cat.',
+    art: { form: 'moss', glow: '#CFE7A6', leaf: '#5E7A55' },
+  },
+  {
+    id: 'lampLily',
+    name: 'Lamp Lily',
+    baseCost: 130,
+    rate: 1.6,
+    availableFrom: { year: 1, season: 'spring' },
+    flavor: 'Holds its light in a cupped petal, like someone shielding a match from the wind.',
+    art: { form: 'lily', glow: '#F4E3B0', leaf: '#5B7A63' },
+  },
+  {
+    id: 'emberFern',
+    name: 'Ember Fern',
+    baseCost: 1400,
+    rate: 12,
+    availableFrom: { year: 1, season: 'spring' },
+    flavor: 'Warm to the touch on the coldest mornings. The moss grows toward it.',
+    art: { form: 'fern', glow: '#F2B58A', leaf: '#6A6B4E' },
+  },
+  {
+    id: 'moonmelon',
+    name: 'Moonmelon',
+    baseCost: 16e3,
+    rate: 100,
+    availableFrom: { year: 1, season: 'summer' },
+    flavor: 'Ripens a little more each night, and glows brightest just before it is ready.',
+    art: { form: 'melon', glow: '#DCE6F2', leaf: '#557064' },
+  },
+  {
+    id: 'lanternGourd',
+    name: 'Lantern Gourd',
+    baseCost: 180e3,
+    rate: 750,
+    availableFrom: { year: 1, season: 'summer' },
+    flavor: 'Hollowed out after the harvest, it makes the lantern. Before that, it is the lantern.',
+    art: { form: 'gourd', glow: '#F0C67A', leaf: '#5F6F4A' },
+  },
+  {
+    id: 'starthistle',
+    name: 'Starthistle',
+    baseCost: 2.1e6,
+    rate: 5500,
+    availableFrom: { year: 1, season: 'autumn' },
+    flavor: 'Prickly, proud and very bright. Juniper grows a row of it along her fence.',
+    art: { form: 'thistle', glow: '#D8C8F0', leaf: '#56635A' },
+  },
+  {
+    id: 'tidepoolOrchid',
+    name: 'Tidepool Orchid',
+    baseCost: 26e6,
+    rate: 42e3,
+    availableFrom: { year: 1, season: 'winter' },
+    flavor: 'Needs salt in its water and patience in its keeper. Blooms in the darkest week.',
+    art: { form: 'orchid', glow: '#A9D8E0', leaf: '#4D6A6A' },
+  },
+  {
+    id: 'auroraWillow',
+    name: 'Aurora Willow',
+    baseCost: 350e6,
+    rate: 340e3,
+    availableFrom: { year: 2, season: 'spring' },
+    flavor: 'Wren brought the cutting back from the far north. Its light moves when nothing else does.',
+    art: { form: 'willow', glow: '#B9E3C9', leaf: '#4F6656' },
+  },
+  // Endless placeholder tiers (9 and up). Names are stand-ins until a content drop.
+  {
+    id: 'saltglassReed',
+    name: 'Saltglass Reed',
+    baseCost: 4.55e9,
+    rate: 2.72e6,
+    availableFrom: { year: 5, season: 'spring' },
+    endless: true,
+    flavor: 'From the Saltmarsh beds. Placeholder tier: a proper write-up is on its way by post.',
+    art: { form: 'reed', glow: '#E6E1C8', leaf: '#5C6A55' },
+  },
+  {
+    id: 'fogbell',
+    name: 'Fogbell',
+    baseCost: 5.92e10,
+    rate: 2.18e7,
+    availableFrom: { year: 5, season: 'spring' },
+    endless: true,
+    flavor: "Rings, very faintly, when the fog comes in. Placeholder tier from Gull's Reach.",
+    art: { form: 'bell', glow: '#C9D6EC', leaf: '#556273' },
+  },
+  {
+    id: 'emberKelp',
+    name: 'Ember Kelp',
+    baseCost: 7.69e11,
+    rate: 1.74e8,
+    availableFrom: { year: 5, season: 'spring' },
+    endless: true,
+    flavor: 'Grown in barrels of seawater at Port Ember. Placeholder tier.',
+    art: { form: 'kelp', glow: '#F1B89A', leaf: '#5A5E4A' },
+  },
+];
+
+export const PLANT_BY_ID: Record<string, PlantDef> = Object.fromEntries(PLANTS.map((p) => [p.id, p]));
+
+/** The eight story-era plants (tiers 1–8). */
+export const CORE_PLANTS = PLANTS.filter((p) => !p.endless);
