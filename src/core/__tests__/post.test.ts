@@ -1,3 +1,4 @@
+import { BALANCE } from '../../content/balance';
 import { KEEPSAKE_BY_ID, KEEPSAKES, PULLABLE } from '../../content/keepsakes';
 import { levelCost, levelUp, grantKeepsake, keepsakeStats, statMultiplier, uniqueOwned, poolKeepsakes } from '../keepsakes';
 import {
@@ -49,26 +50,30 @@ describe('keepsake data', () => {
 });
 
 describe('keepsake stats', () => {
-  it('base by rarity and lean', () => {
+  it('base by rarity and lean (Growth-lean ×1.5 / ×0.5, Charm-lean the reverse)', () => {
+    const R = BALANCE.keepsakes.rarity;
     const g = keepsakeStats(KEEPSAKE_BY_ID['return-post'], 1, 0); // Gilded, Growth-lean
-    expect(g.growth).toBeCloseTo(0.225);
-    expect(g.charm).toBeCloseTo(11);
+    expect(g.growth).toBeCloseTo(R.gilded.growth * 1.5);
+    expect(g.charm).toBeCloseTo(R.gilded.charm * 0.5);
     const c = keepsakeStats(KEEPSAKE_BY_ID['gloves-on'], 1, 0); // Sketch, Charm-lean
-    expect(c.growth).toBeCloseTo(0.02);
-    expect(c.charm).toBeCloseTo(9);
+    expect(c.growth).toBeCloseTo(R.sketch.growth * 0.5);
+    expect(c.charm).toBeCloseTo(R.sketch.charm * 1.5);
     const b = keepsakeStats(KEEPSAKE_BY_ID['211-stairs'], 1, 0); // Watercolor, Balanced
-    expect(b.growth).toBeCloseTo(0.08);
-    expect(b.charm).toBeCloseTo(12);
+    expect(b.growth).toBeCloseTo(R.watercolor.growth);
+    expect(b.charm).toBeCloseTo(R.watercolor.charm);
     const p = keepsakeStats(KEEPSAKE_BY_ID['free-to-a-good-grower'], 1, 0); // Postmarked, Growth-lean
-    expect(p.growth).toBeCloseTo(0.3);
-    expect(p.charm).toBeCloseTo(5);
+    expect(p.growth).toBeCloseTo(R.postmarked.growth * 1.5);
+    expect(p.charm).toBeCloseTo(R.postmarked.charm * 0.5);
+    // Spec ordering holds: rarer means stronger Growth.
+    expect(R.sketch.growth < R.watercolor.growth && R.watercolor.growth < R.gilded.growth).toBe(true);
   });
 
   it('+10% of base per level, +15% per bloom star', () => {
     expect(statMultiplier(1, 0)).toBe(1);
     expect(statMultiplier(11, 0)).toBeCloseTo(2);
     expect(statMultiplier(1, 5)).toBeCloseTo(1.75);
-    expect(keepsakeStats(KEEPSAKE_BY_ID['gloves-on'], 6, 2).charm).toBeCloseTo(9 * (1 + 0.5 + 0.3));
+    const base = BALANCE.keepsakes.rarity.sketch.charm * 1.5;
+    expect(keepsakeStats(KEEPSAKE_BY_ID['gloves-on'], 6, 2).charm).toBeCloseTo(base * (1 + 0.5 + 0.3));
   });
 
   it('level cost = ceil(5 × 1.22^(level − 1)), with Pressing Paper −15%', () => {

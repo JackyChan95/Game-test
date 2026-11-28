@@ -1,3 +1,4 @@
+import { BALANCE } from '../../content/balance';
 import { evaluateSill, hasWholeDay, sillHints } from '../sill';
 import { loadArrangement, placeKeepsake, removeFromSill, saveArrangement } from '../windowsill';
 import { derive } from '../economy';
@@ -52,14 +53,14 @@ describe('windowsill synergies', () => {
     expect(c).toMatchObject({ growth: 0.2, charm: 20 });
   });
 
-  it('counts matching-hue Charm ×1.5 and perHue knacks', () => {
+  it('counts matching-hue Charm (×hueMatchCharm) and perHue knacks', () => {
     const s = newGame();
     // Ribbons: +4 Charm per *other* Dusk keepsake.
     sill(s, ['second-place-ribbons', '211-stairs', 'last-place-again']);
     const plain = evaluateSill(s);
     expect(plain.knackCharm).toBe(8);
     const dusk = evaluateSill(s, 'dusk');
-    expect(dusk.keepsakeCharm).toBeCloseTo(plain.keepsakeCharm * 1.5);
+    expect(dusk.keepsakeCharm).toBeCloseTo(plain.keepsakeCharm * BALANCE.pebbles.hueMatchCharm);
   });
 
   it('211 Stairs boosts the Growth of keepsakes on either side by 20%', () => {

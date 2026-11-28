@@ -8,17 +8,17 @@ export function canWinterRest(state: GameState): boolean {
   return state.season === 'winter' && state.fairDone;
 }
 
-/** Seeds = floor(25 × √(Glow earned this Year ÷ this Year's Winter goal)). */
+/** Seeds = floor(25 × (Glow earned this Year ÷ this Year's Winter goal)^exponent). The spec's exponent is ½. */
 export function seedsForRest(state: GameState): number {
   const goal = seasonGoal(state, state.year, 'winter');
   if (goal <= 0) return 0;
-  return Math.floor(BALANCE.winterRest.seedsFactor * Math.sqrt(Math.max(0, state.glowThisYear) / goal));
+  return Math.floor(BALANCE.winterRest.seedsFactor * Math.pow(Math.max(0, state.glowThisYear) / goal, BALANCE.winterRest.seedsExponent));
 }
 
 /** Unfloored, for the sim's "Seeds per minute peaks" rule. */
 export function seedsRaw(state: GameState): number {
   const goal = seasonGoal(state, state.year, 'winter');
-  return BALANCE.winterRest.seedsFactor * Math.sqrt(Math.max(0, state.glowThisYear) / goal);
+  return BALANCE.winterRest.seedsFactor * Math.pow(Math.max(0, state.glowThisYear) / goal, BALANCE.winterRest.seedsExponent);
 }
 
 /**

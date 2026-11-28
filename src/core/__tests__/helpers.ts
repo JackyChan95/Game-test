@@ -1,4 +1,5 @@
 import { createNewGame } from '../state';
+import { currentGoal } from '../seasons';
 import type { GameState } from '../types';
 
 export const T0 = Date.UTC(2026, 10, 28, 12, 0, 0);
@@ -10,6 +11,11 @@ export function newGame(seed = 1234): GameState {
 /** Put keepsakes in the collection (level 1, no stars unless given). */
 export function own(state: GameState, ids: string[], level = 1, stars = 0): void {
   for (const id of ids) state.keepsakes[id] = { level, stars, n: Object.keys(state.keepsakes).length + 1 };
+}
+
+/** Put this Year's Glow earned exactly at the current season's goal (times a factor). */
+export function reachGoal(state: GameState, factor = 1): void {
+  state.glowThisYear = currentGoal(state) * factor;
 }
 
 /** Own and place keepsakes on the sill, left to right, opening slots as needed. */

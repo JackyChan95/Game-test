@@ -1,9 +1,11 @@
+import { BALANCE } from '../../content/balance';
+import { LAMP_ROSE_STAGES } from '../../content/almanac';
 import { RIVAL_BY_ID, RIVALS } from '../../content/rivals';
 import { EVENT_BY_ID } from '../../content/events';
 import { derive } from '../economy';
 import { enterEventAction, tick } from '../game';
 import { banterFor, buildBoard, canEnter, pebbleBreakdown, playerPebbles, projection, rivalScore } from '../league';
-import { newGame, sill } from './helpers';
+import { newGame, reachGoal, sill } from './helpers';
 
 const fair = EVENT_BY_ID['lantern-fair'];
 const spring = EVENT_BY_ID['spring-show'];
@@ -32,15 +34,27 @@ describe('rival scores', () => {
 });
 
 describe('player Pebbles', () => {
-  it('= floor(100 × log10(1 + Glow/s) × (1 + Charm/100) × bonuses)', () => {
+  it('= floor(base × log10(1 + Glow/s) × (1 + Charm/divisor) × bonuses)', () => {
+    const { base: K, charmDivisor: D, hueMatchCharm: H } = BALANCE.pebbles;
     const s = newGame();
     s.plants = { lampLily: 10 }; // 16 Glow/s
-    expect(playerPebbles(s, spring)).toBe(Math.floor(100 * Math.log10(17)));
-    // A Dawn Sketch, Charm-lean: 6 × 1.5 = 9 Charm, ×1.5 at a Dawn event.
+    expect(playerPebbles(s, spring)).toBe(Math.floor(K * Math.log10(17)));
+    // A Dawn Sketch, Charm-lean (×1.5), and ×hueMatch at a Dawn event.
     sill(s, ['gloves-on']);
     const gps = derive(s).glowPerSec;
-    expect(playerPebbles(s, spring)).toBe(Math.floor(100 * Math.log10(1 + gps) * (1 + 13.5 / 100)));
-    expect(playerPebbles(s, fair)).toBe(Math.floor(100 * Math.log10(1 + gps) * (1 + 9 / 100)));
+    const c = BALANCE.keepsakes.rarity.sketch.charm * 1.5;
+    expect(playerPebbles(s, spring)).toBe(Math.floor(K * Math.log10(1 + gps) * (1 + (c * H) / D)));
+    expect(playerPebbles(s, fair)).toBe(Math.floor(K * Math.log10(1 + gps) * (1 + c / D)));
+  });
+
+  it('the full-bloom Lamp Rose multiplies Charm at events', () => {
+    const s = newGame();
+    s.plants = { lampLily: 10 };
+    sill(s, ['gloves-on']);
+    s.lampRose = 2;
+    const bud = pebbleBreakdown(s, fair).charm;
+    s.lampRose = 3;
+    expect(pebbleBreakdown(s, fair).charm).toBeCloseTo(bud * BALANCE.lampRose.fullBloomCharmMult);
   });
 
   it("adds Juniper's Bond and eventPebbles knacks as bonuses", () => {
@@ -57,7 +71,7 @@ describe('player Pebbles', () => {
     s.plants = { lampLily: 10 };
     const before = pebbleBreakdown(s, fair).charm;
     s.lampRose = 2;
-    expect(pebbleBreakdown(s, fair).charm).toBe(before + 25);
+    expect(pebbleBreakdown(s, fair).charm).toBe(before + LAMP_ROSE_STAGES[1].charm);
   });
 });
 
@@ -76,7 +90,7 @@ describe('League board and entering', () => {
       const s = newGame(seed);
       s.plants = { lampLily: 20 + seed * 7, emberFern: seed * 5 };
       sill(s, ['gloves-on', 'rows', 'coast-road'].slice(0, seed % 3 + 1));
-      s.glowThisYear = 30e3;
+      reachGoal(s);
       tick(s, 100);
       const p = projection(s);
       const r = enterEventAction(s)!;
@@ -91,7 +105,7 @@ describe('League board and entering', () => {
     s.plants = { lampLily: 10 };
     expect(canEnter(s)).toBe(false);
     expect(enterEventAction(s)).toBeNull();
-    s.glowThisYear = 30e3;
+    reachGoal(s);
     tick(s, 100);
     expect(canEnter(s)).toBe(true);
     const r = enterEventAction(s)!;
@@ -104,7 +118,7 @@ describe('League board and entering', () => {
   it('a waiting player opens the next event straight away if already past its goal', () => {
     const s = newGame();
     s.plants = { lampLily: 10 };
-    s.glowThisYear = 2e6; // past Summer's 1M too
+    s.glowThisYear = BALANCE.seasons.goals[1] * 2; // past Summer's goal too
     tick(s, 100);
     enterEventAction(s);
     expect(s.season).toBe('summer');
@@ -115,7 +129,7 @@ describe('League board and entering', () => {
     const s = newGame();
     s.season = 'winter';
     s.plants = { lampLily: 10 };
-    s.glowThisYear = 900e6;
+    reachGoal(s);
     tick(s, 100);
     const r = enterEventAction(s)!;
     expect(r.eventId).toBe('lantern-fair');
@@ -127,13 +141,15 @@ describe('League board and entering', () => {
   it('every place pays Stamps (Fair double) and Petals; last place gets cake', () => {
     const s = newGame();
     s.plants = { glowmoss: 1 }; // tiny: last place
-    s.glowThisYear = 30e3;
+    reachGoal(s);
     tick(s, 100);
     const r = enterEventAction(s)!;
     expect(r.place).toBe(8);
-    expect(r.stamps).toBe(150 + 0); // no Stamp bonuses
+    const lastStamps = BALANCE.events.stamps[BALANCE.events.stamps.length - 1];
+    expect(r.stamps).toBe(lastStamps); // no Stamp bonuses
     expect(r.losersTable).toBe(true);
-    expect(r.petals).toBe(10 + 10);
+    const ep = BALANCE.events.petals;
+    expect(r.petals).toBe(ep[ep.length - 1] + BALANCE.events.losersTablePetals);
     expect(r.above?.rivalId).toBeDefined();
     expect(r.below).toBeUndefined();
   });
@@ -142,18 +158,19 @@ describe('League board and entering', () => {
     const s = newGame();
     s.season = 'winter';
     s.plants = { glowmoss: 1 };
-    s.glowThisYear = 900e6;
+    reachGoal(s);
     tick(s, 100);
     const r = enterEventAction(s)!;
-    expect(r.stamps).toBe(300);
+    const st = BALANCE.events.stamps;
+    expect(r.stamps).toBe(st[st.length - 1] * BALANCE.events.fairMult);
   });
 
   it('marks beating Juniper', () => {
     const s = newGame();
     s.season = 'winter';
     s.plants = { auroraWillow: 1000 };
-    sill(s, ['the-dead-twig', 'cocoa-no-comment', 'ship-lights']);
-    s.glowThisYear = 900e6;
+    sill(s, ['the-dead-twig', 'cocoa-no-comment', 'ship-lights', 'losers-table', 'night-10957', 'torn-out-page'], 40, 5);
+    reachGoal(s);
     tick(s, 100);
     const r = enterEventAction(s)!;
     expect(r.place).toBe(1);

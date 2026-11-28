@@ -9,7 +9,9 @@ import { lampRoseCharm, lampRoseGlowPct, offeringCost, offeringStatus } from '..
 import { startNewGame } from '../lifecycle';
 import { seasonGoal } from '../seasons';
 import { canWinterRest, seedsForRest } from '../winter';
-import { newGame, own, sill } from './helpers';
+import { BALANCE } from '../../content/balance';
+import { LAMP_ROSE_STAGES } from '../../content/almanac';
+import { newGame, own, reachGoal, sill } from './helpers';
 
 describe('Winter Rest', () => {
   it('only after the Fair', () => {
@@ -20,16 +22,20 @@ describe('Winter Rest', () => {
     expect(canWinterRest(s)).toBe(true);
   });
 
-  it('Seeds = floor(25 × √(earned ÷ Winter goal))', () => {
+  it('Seeds = floor(factor × (earned ÷ Winter goal)^exponent)', () => {
+    const { seedsFactor: F, seedsExponent: E } = BALANCE.winterRest;
     const s = newGame();
     s.season = 'winter';
     s.fairDone = true;
-    s.glowThisYear = 800e6;
-    expect(seedsForRest(s)).toBe(25);
-    s.glowThisYear = 4 * 800e6;
-    expect(seedsForRest(s)).toBe(50);
-    s.glowThisYear = 2 * 800e6;
-    expect(seedsForRest(s)).toBe(Math.floor(25 * Math.SQRT2));
+    const goal = BALANCE.seasons.goals[3];
+    s.glowThisYear = goal;
+    expect(seedsForRest(s)).toBe(F);
+    s.glowThisYear = 16 * goal;
+    expect(seedsForRest(s)).toBe(Math.floor(F * Math.pow(16, E)));
+    s.glowThisYear = 2 * goal;
+    expect(seedsForRest(s)).toBe(Math.floor(F * Math.pow(2, E)));
+    // More Glow always means at least as many Seeds, with diminishing returns.
+    expect(seedsForRest({ ...s, glowThisYear: 100 * goal })).toBeLessThan(100 * F);
   });
 
   it('resets Glow, plants, upgrades and season; keeps the rest', () => {
@@ -38,7 +44,7 @@ describe('Winter Rest', () => {
     s.chapter = 4;
     s.season = 'winter';
     s.fairDone = true;
-    s.glowThisYear = 800e6;
+    reachGoal(s);
     s.glow = 5e8;
     s.plants = { glowmoss: 100, tidepoolOrchid: 10 };
     s.upgrades = { 'panes-1': true };
@@ -46,7 +52,8 @@ describe('Winter Rest', () => {
     s.stamps = 123;
     own(s, ['rows']);
     const seeds = winterRestAction(s);
-    expect(seeds).toBe(25);
+    const F = BALANCE.winterRest.seedsFactor;
+    expect(seeds).toBe(F);
     expect(s.year).toBe(2);
     expect(s.season).toBe('spring');
     expect(s.plants).toEqual({});
@@ -54,8 +61,8 @@ describe('Winter Rest', () => {
     expect(s.glowThisYear).toBe(0);
     expect(s.petals).toBe(77);
     expect(s.keepsakes.rows).toBeDefined();
-    expect(s.seeds).toBe(25);
-    expect(s.seedsLifetime).toBe(25);
+    expect(s.seeds).toBe(F);
+    expect(s.seedsLifetime).toBe(F);
     // Chapter 5 plays as Year 2 begins.
     expect(s.chapter).toBe(5);
     expect(s.sillOpen).toBe(6);
@@ -106,7 +113,7 @@ describe('Almanac', () => {
     s.fairDone = true;
     winterRestAction(s);
     expect(s.plants.glowmoss).toBe(10);
-    s.glowThisYear = 2e6;
+    reachGoal(s);
     tick(s, 100);
     const r = enterEventAction(s)!;
     expect(r.envelopes).toBe(1);
@@ -115,13 +122,13 @@ describe('Almanac', () => {
 });
 
 describe('Lamp Rose', () => {
-  it('effects are cumulative: +10%, +25% & +25 Charm, +50%', () => {
+  it('effects are cumulative: +10%, +25% & Bud Charm, +50%', () => {
     expect(lampRoseGlowPct({ lampRose: 0 })).toBe(0);
     expect(lampRoseGlowPct({ lampRose: 1 })).toBeCloseTo(0.1);
     expect(lampRoseGlowPct({ lampRose: 2 })).toBeCloseTo(0.35);
     expect(lampRoseGlowPct({ lampRose: 3 })).toBeCloseTo(0.85);
-    expect(lampRoseCharm({ lampRose: 2 })).toBe(25);
-    expect(lampRoseCharm({ lampRose: 3 })).toBe(25);
+    expect(lampRoseCharm({ lampRose: 2 })).toBe(LAMP_ROSE_STAGES[1].charm);
+    expect(lampRoseCharm({ lampRose: 3 })).toBe(LAMP_ROSE_STAGES[1].charm);
   });
 
   it('needs the track, the Year (and season), the keepsakes and the offering', () => {

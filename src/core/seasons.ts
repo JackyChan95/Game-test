@@ -15,9 +15,18 @@ export function isAtOrAfter(year: number, season: SeasonId, minYear: number, min
 
 /** Glow earned this Year needed to open a season's event. */
 export function seasonGoal(state: Pick<GameState, 'almanac'>, year: number, season: SeasonId): number {
-  const base = BALANCE.seasons.goals[seasonIndex(season)] * Math.pow(BALANCE.seasons.perYear, year - 1);
+  const base = BALANCE.seasons.goals[seasonIndex(season)] * yearGoalFactor(year);
   const discount = almanacTotal(state, 'goalDiscount') / 100;
   return base * (1 - discount);
+}
+
+/** Product of the per-Year goal growth up to this Year. */
+export function yearGoalFactor(year: number): number {
+  const list = BALANCE.seasons.perYearList;
+  if (!list.length) return Math.pow(BALANCE.seasons.perYear, year - 1);
+  let f = 1;
+  for (let y = 2; y <= year; y++) f *= list[Math.min(y - 2, list.length - 1)];
+  return f;
 }
 
 export function currentGoal(state: GameState): number {

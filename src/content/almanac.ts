@@ -81,6 +81,7 @@ export const ALMANAC: AlmanacNode[] = [
 export const ALMANAC_BY_ID: Record<string, AlmanacNode> = Object.fromEntries(ALMANAC.map((n) => [n.id, n]));
 
 // The Lamp Rose. Effects are cumulative: each stage adds to the ones before.
+// At full bloom the Rose also doubles your Charm at events (balance.lampRose).
 export const LAMP_ROSE_STAGES: LampRoseStage[] = [
   {
     stage: 1, name: 'First Leaf', minYear: 3, minSeason: 'spring', keepsakes: 24,
@@ -89,7 +90,7 @@ export const LAMP_ROSE_STAGES: LampRoseStage[] = [
   },
   {
     stage: 2, name: 'Bud', minYear: 3, minSeason: 'autumn', keepsakes: 28,
-    offeringGoalFraction: 0.25, glowPct: 0.25, charm: 25,
+    offeringGoalFraction: 0.25, glowPct: 0.25, charm: 120,
     desc: 'A bud, closed tight, warm as a cup of tea.',
   },
   {

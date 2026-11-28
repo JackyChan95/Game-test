@@ -7,7 +7,7 @@ import { advance, allLines, choose, currentBeat, isDone, skip, startScene, type 
 import { finishScene } from '../scenesQueue';
 import { applyFlag, checkChapters } from '../story';
 import type { Beat, Scene } from '../types';
-import { newGame, sill } from './helpers';
+import { newGame, reachGoal, sill } from './helpers';
 
 const ctx = (over: Partial<SceneContext> = {}): SceneContext => ({ flags: {}, ...over });
 
@@ -103,7 +103,7 @@ describe('chapters', () => {
   it('Chapter 2 plays at the Spring goal; Chapter 3 when Summer begins', () => {
     const s = newGame();
     startNewGame(s);
-    s.plants = { emberFern: 50 };
+    s.plants = { emberFern: 150 };
     while (!s.goalReached) tick(s, 1000);
     expect(s.chapter).toBe(2);
     expect(s.sillOpen).toBe(4);
@@ -121,8 +121,8 @@ describe('chapters', () => {
     s.chapter = 3;
     s.season = 'winter';
     s.plants = { auroraWillow: 2000 };
-    sill(s, ['cocoa-no-comment', 'ship-lights', 'losers-table'], 20);
-    s.glowThisYear = 9e8;
+    sill(s, ['cocoa-no-comment', 'ship-lights', 'losers-table', 'the-dead-twig'], 40, 5);
+    reachGoal(s);
     tick(s, 100);
     const r = enterEventAction(s)!;
     expect(r.place).toBe(1);
@@ -147,7 +147,7 @@ describe('chapters', () => {
     s.year = 2;
     s.season = 'summer';
     s.plants = { auroraWillow: 100 };
-    s.glowThisYear = 6e7;
+    reachGoal(s);
     tick(s, 100);
     enterEventAction(s);
     expect(s.chapter).toBe(6);

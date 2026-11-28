@@ -30,7 +30,7 @@ export const BALANCE = {
   tending: {
     flat: 1,
     pctOfRate: 0.05,
-    petalChance: 0.1,
+    petalChance: 0.03,
   },
 
   upgrades: {
@@ -50,8 +50,10 @@ export const BALANCE = {
 
   seasons: {
     /** Glow earned this Year to open each season's event. */
-    goals: [30e3, 1e6, 30e6, 800e6] as [number, number, number, number],
+    goals: [600e3, 20e6, 600e6, 16e9] as [number, number, number, number],
     perYear: 50,
+    /** Goal growth into Year 2, Year 3, …; the last value repeats (Endless). Empty = perYear every Year. */
+    perYearList: [200, 60, 10] as number[],
   },
 
   events: {
@@ -66,19 +68,21 @@ export const BALANCE = {
   },
 
   /** Petal rewards (events, milestones) grow each Year so the sill keeps levelling. */
-  petalYearScale: 3,
+  petalYearScale: 3.8,
 
   pebbles: {
-    base: 100,
-    /** Keepsakes matching the event's hue count ×1.5 toward Charm. */
-    hueMatchCharm: 1.5,
+    base: 50,
+    /** Pebbles = base × log10(1 + Glow/s) × (1 + Charm / charmDivisor) × bonuses. */
+    charmDivisor: 100,
+    /** Keepsakes matching the event's hue count ×1.3 toward Charm. */
+    hueMatchCharm: 1.3,
   },
 
   keepsakes: {
     rarity: {
-      sketch: { growth: 0.04, charm: 6, maxLevel: 20, stars: 3 },
+      sketch: { growth: 0.04, charm: 10, maxLevel: 20, stars: 3 },
       watercolor: { growth: 0.08, charm: 12, maxLevel: 30, stars: 4 },
-      gilded: { growth: 0.15, charm: 22, maxLevel: 40, stars: 5 },
+      gilded: { growth: 0.15, charm: 18, maxLevel: 40, stars: 5 },
       postmarked: { growth: 0.2, charm: 10, maxLevel: 40, stars: 0 },
     },
     lean: {
@@ -127,7 +131,9 @@ export const BALANCE = {
   },
 
   winterRest: {
-    seedsFactor: 25,
+    seedsFactor: 12,
+    /** Seeds = floor(factor × (earned ÷ Winter goal)^exponent). */
+    seedsExponent: 0.25,
     /** Every Seed ever earned: +2% Glow. */
     seedGlowPct: 0.02,
   },
@@ -141,6 +147,8 @@ export const BALANCE = {
   lampRose: {
     /** Offerings are a fraction of the current season's goal. */
     offeringFloor: 1e6,
+    /** At full bloom the Rose doubles your Charm at events (and gives +50% Glow). */
+    fullBloomCharmMult: 2,
   },
 
   endless: {

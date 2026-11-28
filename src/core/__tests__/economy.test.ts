@@ -18,7 +18,7 @@ import {
 } from '../economy';
 import { tick, tendAction } from '../game';
 import { applyOffline, previewOffline } from '../offline';
-import { plantAvailable, seasonGoal } from '../seasons';
+import { plantAvailable, seasonGoal, yearGoalFactor } from '../seasons';
 import { newGame, sill } from './helpers';
 
 const moss = PLANT_BY_ID.glowmoss;
@@ -136,27 +136,39 @@ describe('seasonal plant gating', () => {
 });
 
 describe('season goals', () => {
-  it('30K → 1M → 30M → 800M, ×50 per Year', () => {
+  it('Year 1 goals from balance, growing by the per-Year schedule', () => {
     const s = newGame();
-    expect(seasonGoal(s, 1, 'spring')).toBe(30e3);
-    expect(seasonGoal(s, 1, 'summer')).toBe(1e6);
-    expect(seasonGoal(s, 1, 'autumn')).toBe(30e6);
-    expect(seasonGoal(s, 1, 'winter')).toBe(800e6);
-    expect(seasonGoal(s, 2, 'spring')).toBe(1.5e6);
-    expect(seasonGoal(s, 3, 'winter')).toBe(800e6 * 2500);
+    const [sp, su, au, wi] = BALANCE.seasons.goals;
+    expect(seasonGoal(s, 1, 'spring')).toBe(sp);
+    expect(seasonGoal(s, 1, 'summer')).toBe(su);
+    expect(seasonGoal(s, 1, 'autumn')).toBe(au);
+    expect(seasonGoal(s, 1, 'winter')).toBe(wi);
+    expect(seasonGoal(s, 2, 'spring')).toBe(sp * yearGoalFactor(2));
+    expect(seasonGoal(s, 3, 'winter')).toBe(wi * yearGoalFactor(3));
+    // Goals always rise season to season and Year to Year.
+    expect(sp < su && su < au && au < wi).toBe(true);
+    expect(yearGoalFactor(2)).toBeGreaterThan(1);
+    expect(yearGoalFactor(5)).toBeGreaterThan(yearGoalFactor(4));
+  });
+
+  it('the per-Year schedule repeats its last value (Endless)', () => {
+    const list = BALANCE.seasons.perYearList;
+    if (!list.length) return;
+    const last = list[list.length - 1];
+    expect(yearGoalFactor(list.length + 3) / yearGoalFactor(list.length + 2)).toBeCloseTo(last);
   });
 
   it('Early Thaw takes 15% off', () => {
     const s = newGame();
     s.almanac['early-thaw'] = 1;
-    expect(seasonGoal(s, 1, 'spring')).toBeCloseTo(30e3 * 0.85);
+    expect(seasonGoal(s, 1, 'spring')).toBeCloseTo(BALANCE.seasons.goals[0] * 0.85);
   });
 
   it('reaching the goal opens the event once', () => {
     const s = newGame();
-    s.plants = { emberFern: 100 };
+    s.plants = { emberFern: 150 };
     while (!s.goalReached) tick(s, 1000);
-    expect(s.glowThisYear).toBeGreaterThanOrEqual(30e3);
+    expect(s.glowThisYear).toBeGreaterThanOrEqual(BALANCE.seasons.goals[0]);
     expect(s.notices.some((n) => n.text.includes('Spring Show'))).toBe(true);
   });
 });
@@ -166,32 +178,34 @@ describe('tending', () => {
     const s = newGame();
     s.plants = { lampLily: 10 }; // 16/s
     const d = derive(s);
-    expect(tendGain(d)).toBeCloseTo(1 + 0.05 * 16);
+    expect(tendGain(d)).toBeCloseTo(1 + BALANCE.tending.pctOfRate * 16);
     const before = s.glow;
     tend(s, 0.99, d);
     expect(s.glow - before).toBeCloseTo(1.8);
   });
 
-  it('has a 10% chance of a Petal', () => {
+  it('has a chance of a Petal (balance.tending.petalChance)', () => {
     const s = newGame();
-    tend(s, 0.05);
+    tend(s, BALANCE.tending.petalChance / 2);
     expect(s.petals).toBe(1);
-    tend(s, 0.5);
+    tend(s, BALANCE.tending.petalChance * 1.5);
     expect(s.petals).toBe(1);
   });
 
-  it('a roughly 10% petal rate over many taps', () => {
+  it('matches the Petal chance over many taps', () => {
     const s = newGame();
-    for (let i = 0; i < 5000; i++) tendAction(s);
-    expect(s.petals / 5000).toBeGreaterThan(0.08);
-    expect(s.petals / 5000).toBeLessThan(0.12);
+    const n = 20000;
+    for (let i = 0; i < n; i++) tendAction(s);
+    const p = BALANCE.tending.petalChance;
+    expect(s.petals / n).toBeGreaterThan(p * 0.85);
+    expect(s.petals / n).toBeLessThan(p * 1.15);
   });
 
   it('the Copper Watering Can doubles it', () => {
     const s = newGame();
     s.plants = { lampLily: 10 };
     s.upgrades['watering-can'] = true;
-    expect(tendGain(derive(s))).toBeCloseTo((1 + 0.05 * 16) * 2);
+    expect(tendGain(derive(s))).toBeCloseTo((1 + BALANCE.tending.pctOfRate * 16) * 2);
   });
 
   it('the Rain Chain tends once a second', () => {

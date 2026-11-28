@@ -5,6 +5,7 @@ import { grantKeepsake } from './keepsakes';
 import { placementOf } from './league';
 import { checkCollectionFirsts } from './post';
 import { queueScene } from './scenesQueue';
+import { isAtOrAfter } from './seasons';
 import type { Chapter, EventResult, GameState, Reward } from './types';
 
 export interface StoryContext {
@@ -20,7 +21,11 @@ function triggerMet(state: GameState, ch: Chapter, ctx: StoryContext): boolean {
     case 'goalReached':
       return state.goalReached && state.season === t.season;
     case 'seasonBegins':
-      return state.year >= t.minYear && state.season === t.season && state.seasonPlayMs >= (t.delaySec ?? 0) * 1000;
+      // At or past that season; the delay only applies while still in it.
+      return (
+        isAtOrAfter(state.year, state.season, t.minYear, t.season) &&
+        (state.season !== t.season || state.seasonPlayMs >= (t.delaySec ?? 0) * 1000)
+      );
     case 'eventEntered':
       return !!ctx.event && ctx.event.season === t.season && ctx.event.year >= t.minYear;
     case 'yearBegins':
