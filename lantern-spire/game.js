@@ -4,7 +4,8 @@
   // ------------------------------------------------------------------
   // Tuning. Every number here was picked so the player can read and react.
   // ------------------------------------------------------------------
-  const T = 16, VW = 480, VH = 270;
+  const T = 16, VH = 270;
+  let VW = 480; // the view widens or narrows to match the screen's shape (see resize)
   const RUN = 135, ACC = 1500, DEC = 2000, AIR = 1100;
   const GRAV = 1150, JUMP = 365, JUMP_CUT = 110, MAX_FALL = 380;
   const WALL_SLIDE = 75, WJ_X = 165, WJ_Y = 335, WJ_LOCK = 0.13;
@@ -99,7 +100,7 @@
   // A thumb on the right half always presses whichever button is nearer, and sliding the
   // thumb from one to the other switches between them, so you never have to look down.
   const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0, active: false };
-  const STICK_R = 56;
+  const STICK_R = 44;
   function setupTouch() {
     if (!touchRoot) return;
     const base = document.getElementById('stick-base'), knob = document.getElementById('stick-knob');
@@ -113,7 +114,7 @@
     const setBtn = (name, on) => { touchHeld[name] = on; btns[name].classList.toggle('on', on); };
     const placeStick = () => {
       base.style.transform = `translate(${stick.ox - STICK_R}px, ${stick.oy - STICK_R}px)`;
-      knob.style.transform = `translate(${stick.ox + stick.x * STICK_R - 26}px, ${stick.oy + stick.y * STICK_R - 26}px)`;
+      knob.style.transform = `translate(${stick.ox + stick.x * STICK_R - 17}px, ${stick.oy + stick.y * STICK_R - 17}px)`;
     };
     const restStick = () => {
       const r = touchRoot.getBoundingClientRect();
@@ -174,6 +175,9 @@
     const pause = document.getElementById('btn-pause');
     pause.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); touchHeld.pause = true; });
     pause.addEventListener('pointerup', () => { touchHeld.pause = false; });
+    pause.addEventListener('pointercancel', () => { touchHeld.pause = false; });
+    // the first touch also asks for real full screen where the browser allows it
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') goFull(); }, { once: true });
     const show = () => { document.body.classList.add('touching'); device = 'touch'; requestAnimationFrame(restStick); };
     if (matchMedia('(pointer: coarse)').matches) show();
     addEventListener('touchstart', () => { if (!document.body.classList.contains('touching')) show(); }, { passive: true });
@@ -1001,7 +1005,7 @@
     const mw = W * T, mh = H * T;
     tx = mw <= VW ? (mw - VW) / 2 : clamp(tx, 0, mw - VW);
     ty = mh <= VH ? (mh - VH) / 2 : clamp(ty, 0, mh - VH);
-    if (L.boss && gateClosed) tx = (ARENA_L + ARENA_R) / 2 - VW / 2; // whole arena in view during the fight
+    if (L.boss && gateClosed) { tx = (ARENA_L + ARENA_R) / 2 - VW / 2; if (mw > VW) tx = clamp(tx, 0, mw - VW); } // whole arena in view during the fight
     return { x: tx, y: ty };
   }
 
@@ -1413,6 +1417,42 @@
   const lightCanvas = document.createElement('canvas');
   lightCanvas.width = VW; lightCanvas.height = VH;
   const lc = lightCanvas.getContext('2d');
+
+  // Full screen: fill the window. Height stays 270 game pixels; the width follows the window's shape
+  // (360 to 600), so wide phones see more of the level instead of black bars.
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    VW = Math.round(Math.max(360, Math.min(600, VH * w / h)));
+    if (cv.width !== VW) { cv.width = VW; lightCanvas.width = VW; }
+    cv.height = VH;
+    ctx.imageSmoothingEnabled = false;
+    const scale = Math.min(w / VW, h / VH);
+    cv.style.width = Math.floor(VW * scale) + 'px';
+    cv.style.height = Math.floor(VH * scale) + 'px';
+    if (L) buildBackground();
+    if (p) snapCamera();
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  function goFull() {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req || document.fullscreenElement || document.webkitFullscreenElement) return;
+    try {
+      const r = req.call(el, { navigationUI: 'hide' });
+      if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* ignore */ } }, () => {});
+    } catch (e) { /* not allowed here */ }
+  }
+  {
+    const fb = document.getElementById('btn-full');
+    const el = document.documentElement;
+    if (!(el.requestFullscreen || el.webkitRequestFullscreen) || document.fullscreenEnabled === false) document.body.classList.add('no-full');
+    if (fb) fb.addEventListener('click', (e) => { e.stopPropagation(); goFull(); cv.focus(); });
+    const onFs = () => { document.body.classList.toggle('is-full', !!(document.fullscreenElement || document.webkitFullscreenElement)); setTimeout(resize, 50); };
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitfullscreenchange', onFs);
+  }
   function drawLight(ox, oy) {
     lc.globalCompositeOperation = 'source-over';
     lc.clearRect(0, 0, VW, VH);

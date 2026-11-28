@@ -25,6 +25,12 @@ Pure parkour: you can run, jump and dash. There is no combat.
 appears under it. It follows your thumb if you drift too far, so it never runs out of travel. On the
 right, a thumb always presses whichever button is closer, and you can slide from JUMP onto DASH
 without lifting. The precision goes into the game, not into hitting buttons.
+The controls are drawn small and faint, and the stick only shows while your thumb is on it; the
+touch areas behind them stay large.
+
+**Full screen.** The game fills the window. Its view widens to match the screen's shape, so a wide
+phone held sideways shows more of the level instead of black bars. The first touch, or the `[ ]`
+button, asks the browser for true full screen where that's allowed.
 
 ## How it stays fair
 

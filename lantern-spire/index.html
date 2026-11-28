@@ -4,69 +4,60 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Lantern Spire</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
 <style>
-  /* One screen, game first: the canvas fills the frame at 16:9, controls sit under it on touch screens. */
+  /* Full screen: the canvas fills the window (the game widens its view to match), controls float on top, quiet. */
   :root {
     --void: #07080f;
-    --frame: #12131f;
-    --ember: #ffb547;
     --ash: #d8d0bf;
-    --dim: #8d8aa0;
-    --pad: rgba(216, 208, 191, 0.10);
-    --pad-on: rgba(255, 181, 71, 0.35);
+    --line: rgba(216, 208, 191, 0.16);
+    --line-on: rgba(216, 208, 191, 0.42);
+    --fill-on: rgba(216, 208, 191, 0.10);
     --pixel: "Silkscreen", "Courier New", monospace;
     color-scheme: dark;
   }
   html, body { height: 100%; }
   body {
     margin: 0; background: var(--void); color: var(--ash); font-family: var(--pixel);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
     overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    box-sizing: border-box;
   }
-  #stage { width: 100%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
-  canvas#game {
-    display: block; image-rendering: pixelated; image-rendering: crisp-edges;
-    width: min(100%, calc((100vh - 24px) * 16 / 9)); max-width: 1440px; aspect-ratio: 16 / 9; height: auto;
-    background: var(--frame); box-shadow: 0 0 0 1px #1d1f30, 0 20px 60px rgba(0, 0, 0, 0.6);
-    outline: none;
-  }
-  /* Touch: the whole screen is the controller. Left 45% = floating stick, right side = two big buttons. */
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp-edges; outline: none; background: var(--void); }
+
+  /* Touch: left ~45% of the screen is a floating stick, the right side presses the nearer button.
+     The touch areas are large; what you see is deliberately small and faint. */
   #touch { display: none; position: fixed; inset: 0; z-index: 5; touch-action: none; }
   body.touching #touch { display: block; }
   body.touching:not(.in-play) #touch { pointer-events: none; }
-  body.touching:not(.in-play) #touch .ctl { opacity: 0; pointer-events: none; }
-  body.touching #stage { padding-bottom: 230px; box-sizing: border-box; }
-  @media (orientation: landscape) { body.touching #stage { padding-bottom: 0; } }
-  body.touching canvas#game { width: min(100%, calc((100vh - 250px) * 16 / 9)); }
-  @media (orientation: landscape) { body.touching canvas#game { width: min(100%, calc((100vh - 16px) * 16 / 9)); } }
-  #touch .ctl { position: fixed; transition: opacity 0.2s; pointer-events: none; }
-  #stick-base, #stick-knob { left: 0; top: 0; border-radius: 50%; }
-  #stick-base { width: 112px; height: 112px; border: 2px solid rgba(216, 208, 191, 0.25); background: rgba(216, 208, 191, 0.06); }
-  #stick-base.on { border-color: rgba(159, 230, 255, 0.5); }
-  #stick-knob { width: 52px; height: 52px; background: rgba(216, 208, 191, 0.28); }
+  body.touching:not(.in-play) #touch .ctl { opacity: 0; }
+  #touch .ctl { position: fixed; pointer-events: none; transition: opacity 0.15s; }
+  #stick-base, #stick-knob { left: 0; top: 0; border-radius: 50%; opacity: 0; }
+  #stick-base { width: 88px; height: 88px; border: 1.5px solid var(--line); }
+  #stick-knob { width: 34px; height: 34px; background: rgba(216, 208, 191, 0.16); }
+  body.in-play #stick-base.on, body.in-play #stick-base.on + #stick-knob { opacity: 1; }
   .tbtn {
-    border-radius: 50%; display: grid; place-items: center; font: 12px var(--pixel); color: var(--ash);
-    background: var(--pad); border: 2px solid rgba(216, 208, 191, 0.22);
+    border-radius: 50%; display: grid; place-items: center; font: 8px var(--pixel); letter-spacing: 0.05em;
+    color: rgba(216, 208, 191, 0.38); border: 1.5px solid var(--line);
   }
-  .tbtn.on { background: var(--pad-on); border-color: var(--ember); color: #fff; }
-  #btn-jump { width: 128px; height: 128px; right: calc(24px + env(safe-area-inset-right, 0px)); bottom: calc(36px + env(safe-area-inset-bottom, 0px)); color: var(--ember); }
-  #btn-dash { width: 104px; height: 104px; right: calc(168px + env(safe-area-inset-right, 0px)); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-  #btn-dash.on { background: rgba(159, 230, 255, 0.3); border-color: #9fe6ff; }
-  #touch #btn-pause { position: fixed; pointer-events: auto; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px));
-    width: 48px; height: 40px; border-radius: 10px; font: 12px var(--pixel); color: var(--ash); background: var(--pad); border: 1px solid rgba(216, 208, 191, 0.2); }
+  .tbtn.on { border-color: var(--line-on); background: var(--fill-on); color: rgba(216, 208, 191, 0.7); }
+  #btn-jump { width: 64px; height: 64px; right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+  #btn-dash { width: 52px; height: 52px; right: calc(100px + env(safe-area-inset-right, 0px)); bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
   @media (orientation: portrait) {
-    #btn-dash { right: calc(36px + env(safe-area-inset-right, 0px)); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
+    #btn-dash { right: calc(28px + env(safe-area-inset-right, 0px)); bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
   }
-  @media (max-width: 380px) {
-    #btn-jump { width: 112px; height: 112px; right: 14px; }
-    #btn-dash { width: 96px; height: 96px; right: 22px; bottom: 166px; }
-  }
+  .corner { position: fixed; z-index: 6; top: calc(8px + env(safe-area-inset-top, 0px)); width: 34px; height: 28px; padding: 0;
+    border-radius: 7px; font: 10px var(--pixel); color: rgba(216, 208, 191, 0.5); background: transparent; border: 1px solid var(--line); }
+  #btn-pause { left: calc(50% + 4px); display: none; }
+  body.touching.in-play #btn-pause { display: block; }
+  #btn-full { left: calc(50% - 38px); }
+  body:not(.touching) #btn-full, body:not(.in-play) #btn-full { left: calc(50% - 17px); }
+  .no-full #btn-pause, .is-full #btn-pause { left: calc(50% - 17px); }
+  .is-full #btn-full, .no-full #btn-full { display: none; }
+  #rotate { display: none; position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 18px); text-align: center;
+    font: 9px var(--pixel); color: rgba(216, 208, 191, 0.45); pointer-events: none; padding-top: 34px; }
+  @media (orientation: portrait) { body.touching #rotate { display: block; } }
+  .corner:focus-visible { outline: 1px solid var(--ash); }
 </style>
 </head>
 <body>
@@ -76,8 +67,10 @@
   <div class="ctl" id="stick-knob"></div>
   <div class="ctl tbtn" id="btn-dash">DASH</div>
   <div class="ctl tbtn" id="btn-jump">JUMP</div>
-  <button class="ctl" id="btn-pause">II</button>
 </div>
+<button class="corner" id="btn-pause" aria-label="Pause">II</button>
+<button class="corner" id="btn-full" aria-label="Full screen">[ ]</button>
+<div id="rotate">Turn your phone sideways to fill the screen</div>
 <script src="levels.js"></script>
 <script src="game.js"></script>
 </body>
