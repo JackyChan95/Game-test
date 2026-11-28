@@ -4,7 +4,7 @@ import { derive, type BuyMode, type Derived } from '../core/economy';
 import { tick } from '../core/game';
 import { applyOffline } from '../core/offline';
 import { createNewGame } from '../core/state';
-import type { GameState } from '../core/types';
+import type { EventResult, GameState } from '../core/types';
 
 // Core functions mutate a GameState; the store runs them inside immer so
 // React sees a fresh object each time and only changed slices re-render.
@@ -15,6 +15,8 @@ export interface GameStore {
   derived: Derived;
   hydrated: boolean;
   buyMode: BuyMode;
+  /** The event result being shown (harbor walk). */
+  results: EventResult | null;
   /** Run a core action against the game and return its result. */
   act: <T>(fn: (s: GameState) => T) => T;
   tick: (dtMs: number, now: number) => void;
@@ -22,6 +24,7 @@ export interface GameStore {
   replace: (game: GameState) => void;
   setBuyMode: (m: BuyMode) => void;
   setHydrated: () => void;
+  setResults: (r: EventResult | null) => void;
 }
 
 const initial = createNewGame(Date.now());
@@ -31,6 +34,7 @@ export const useGame = create<GameStore>()((set, get) => ({
   derived: derive(initial),
   hydrated: false,
   buyMode: 1,
+  results: null,
 
   act: <T,>(fn: (s: GameState) => T): T => {
     let result!: T;
@@ -61,6 +65,7 @@ export const useGame = create<GameStore>()((set, get) => ({
   replace: (game) => set({ game, derived: derive(game) }),
   setBuyMode: (buyMode) => set({ buyMode }),
   setHydrated: () => set({ hydrated: true }),
+  setResults: (results) => set({ results }),
 }));
 
 /** Non-hook access for event handlers and the runtime. */

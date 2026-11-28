@@ -2,6 +2,7 @@ import { BALANCE } from '../content/balance';
 import { STR } from '../content/strings';
 import { addGlow } from './currency';
 import { derive, tend, type Derived } from './economy';
+import { enterEvent } from './league';
 import { pushNotice } from './notices';
 import { nextRandom } from './rng';
 import { currentGoal, eventFor } from './seasons';
@@ -38,6 +39,13 @@ export function tendAction(state: GameState): ReturnType<typeof tend> {
   const r = tend(state, nextRandom(state));
   afterProgress(state);
   return r;
+}
+
+/** Enter the current season's event (League tab). */
+export function enterEventAction(state: GameState, now = 0) {
+  const result = enterEvent(state, now);
+  if (result) afterProgress(state);
+  return result;
 }
 
 /** Checks that run after anything that can earn Glow. */

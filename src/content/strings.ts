@@ -67,6 +67,51 @@ export const STR = {
     plantLockedYear: (year: number) => `Arrives in Year ${year}`,
   },
 
+  league: {
+    title: 'The Lantern League',
+    yearEvent: (year: number, event: string) => `Year ${year} · ${event}`,
+    locked: (goal: string, event: string) => `Reach ${goal} Glow this Year to open the ${event}.`,
+    open: 'Open now. Enter whenever you are ready.',
+    fairDone: 'The Lantern Fair is over for this Year.',
+    enterNow: (pebbles: string, place: string) => `Enter now: ${pebbles} Pebbles, ${place}`,
+    projected: (pebbles: string, place: string) => `If you entered now: ${pebbles} Pebbles, ${place}`,
+    enter: 'Enter',
+    confirmShow: (event: string, next: string) => `Enter the ${event}? You'll move on to ${next} and its new plants.`,
+    confirmFair: 'Enter the Lantern Fair? You can stay in Winter as long as you like afterwards.',
+    confirmYes: 'Enter',
+    confirmNo: 'Not yet',
+    waitHint: 'Waiting earns more Pebbles. Moving on grows you faster.',
+    breakdown: (logPart: string, charm: string, bonus: string) => `Glow ${logPart} × Charm ${charm}${bonus}`,
+    board: 'The board',
+    you: 'You',
+    visiting: 'visiting',
+    coastal: 'coastal',
+    past: 'Past results',
+    pastRow: (year: number, event: string, place: string, pebbles: string) => `Year ${year} · ${event}: ${place}, ${pebbles} Pebbles`,
+    none: 'No results yet. The first Show opens in Spring.',
+    ordinal: (n: number) => {
+      const s = ['th', 'st', 'nd', 'rd'];
+      const v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    },
+  },
+
+  results: {
+    walk: 'The harbor walk',
+    lanternsLit: 'The lanterns are lit along the harbor wall.',
+    pebblesIn: 'Townsfolk walk the line and drop their pebbles in.',
+    youPlaced: (place: string, pebbles: string) => `You placed ${place} with ${pebbles} Pebbles.`,
+    aboveYou: (name: string) => `${name}, just above you`,
+    belowYou: (name: string) => `${name}, just below you`,
+    rewards: 'You take home',
+    stamps: (n: string) => `${n} Stamps`,
+    petals: (n: string) => `${n} Petals`,
+    envelopes: (n: number) => `${n} free ${n === 1 ? 'envelope' : 'envelopes'}`,
+    losersTable: "And a slice of honey cake from Ansel's losers' table.",
+    tapToSkip: 'Tap to skip',
+    continue: 'Walk home',
+  },
+
   notices: {
     petal: 'A petal fell.',
     milestone: (plant: string, count: number, petals: number) =>

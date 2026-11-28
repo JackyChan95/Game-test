@@ -154,7 +154,7 @@ export interface Rival {
   hue: Hue;
   fairScoreY1: number;
   growthPerYear: number;
-  banter: { default: Banter; byYear?: Partial<Record<1 | 2 | 3 | 4, Banter>> };
+  banter: { default: Banter; byYear?: Partial<Record<1 | 2 | 3 | 4, Banter>>; sweetheart?: Banter };
   /** Coastal League rivals only appear in Endless. */
   coastal?: boolean;
   /** Visiting growers imported from share codes. */
