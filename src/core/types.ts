@@ -95,7 +95,12 @@ export interface Keepsake {
 export type RivalId = string;
 export type Speaker = CompanionId | 'you' | 'narration' | 'note' | 'margot' | RivalId;
 export type Placement = 'win' | 'podium' | 'other';
-export type Condition = { sweetheart: CompanionId } | { placement: Placement } | { notSweetheart: true };
+export type Condition =
+  | { sweetheart: CompanionId }
+  | { placement: Placement }
+  | { notPlacement: Placement }
+  | { notSweetheart: true }
+  | { flag: string; value: string };
 
 export type Beat =
   | { kind: 'line'; who: Speaker; text: string; onlyIf?: Condition }

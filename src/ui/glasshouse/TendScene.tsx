@@ -59,6 +59,7 @@ export function TendScene() {
   const brightness = useGame((s) => Math.round(Math.log10(1 + s.derived.glowPerSec)));
   const lampRose = useGame((s) => s.game.lampRose);
   const chapter = useGame((s) => s.game.chapter);
+  const anyPlants = useGame((s) => Object.values(s.game.plants).some((n) => n > 0));
 
   const shown = PLANTS.filter((p) => plantAvailable(p, { year, season, endless }) || (owned[p.id] ?? 0) > 0);
   const H = Math.round(w * 0.58);
@@ -117,7 +118,7 @@ export function TendScene() {
       </View>
       <View style={styles.caption}>
         <Small dim style={styles.captionText}>
-          {twigLine ?? STR.glasshouse.tendHint}
+          {twigLine ?? (anyPlants ? STR.glasshouse.tendHint : STR.glasshouse.tutorial)}
         </Small>
       </View>
     </View>

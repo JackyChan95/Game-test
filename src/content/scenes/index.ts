@@ -1,11 +1,19 @@
 import type { Scene } from '../../core/types';
+import { ANSEL_SCENES } from './ansel';
+import { DILLY_SCENES } from './dilly';
+import { JUNIPER_SCENES } from './juniper';
+import { THEO_SCENES } from './theo';
+import { WREN_SCENES } from './wren';
+import { YEAR1_SCENES } from './year1';
 
 // Every scene in the game, by id. Chapters, keepsake moments, epilogues and
-// bonus scenes all live in this folder.
-const ALL: Scene[] = [];
+// bonus scenes all live in this folder; no story text lives in components.
+const ALL: Scene[] = [...YEAR1_SCENES, ...JUNIPER_SCENES, ...THEO_SCENES, ...DILLY_SCENES, ...ANSEL_SCENES, ...WREN_SCENES];
 
 export const SCENES: Record<string, Scene> = Object.fromEntries(ALL.map((s) => [s.id, s]));
 
 export function hasScene(id: string): boolean {
   return !!SCENES[id];
 }
+
+export const ALL_SCENES = ALL;

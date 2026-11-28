@@ -12,7 +12,14 @@ export interface JournalEntry {
 /** The Journal's pages, appearing as the story opens them. */
 export function useJournalEntries(): JournalEntry[] {
   const owned = useGame((s) => Object.keys(s.game.keepsakes).length);
+  const chapter = useGame((s) => s.game.chapter);
   return [
+    {
+      href: '/journal/chapters',
+      title: STR.journal.chapters,
+      blurb: STR.journal.chaptersBlurb,
+      badge: STR.chapters.locked(chapter),
+    },
     {
       href: '/journal/pressbook',
       title: STR.journal.pressbook,

@@ -4,6 +4,7 @@ import { addGlow } from './currency';
 import { derive, tend, type Derived } from './economy';
 import { enterEvent } from './league';
 import { levelUp } from './keepsakes';
+import { checkChapters, checkUpset } from './story';
 import { grantFirst } from './firsts';
 import { pushNotice } from './notices';
 import { nextRandom } from './rng';
@@ -46,7 +47,11 @@ export function tendAction(state: GameState): ReturnType<typeof tend> {
 /** Enter the current season's event (League tab). */
 export function enterEventAction(state: GameState, now = 0) {
   const result = enterEvent(state, now);
-  if (result) afterProgress(state);
+  if (result) {
+    checkChapters(state, { event: result });
+    checkUpset(state, result);
+    afterProgress(state);
+  }
   return result;
 }
 
@@ -60,6 +65,7 @@ export function levelUpAction(state: GameState, id: string): boolean {
 /** Checks that run after anything that can earn Glow. */
 export function afterProgress(state: GameState): void {
   checkGoal(state);
+  checkChapters(state);
 }
 
 export function checkGoal(state: GameState): void {

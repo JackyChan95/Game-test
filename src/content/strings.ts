@@ -49,6 +49,7 @@ export const STR = {
     goalDone: (eventName: string) => `The ${eventName} is open. Enter from the League whenever you're ready.`,
     fairDone: 'The Fair is over for this Year. Stay as long as you like.',
     tendHint: 'Tap the glasshouse to tend it.',
+    tutorial: 'Plant the moss first. The tin says START HERE.',
     tendA11y: 'Tend the glasshouse',
     twigA11y: 'The twig in the jam jar',
     plantsTitle: 'Plants',
@@ -243,8 +244,48 @@ export const STR = {
 
   journal: {
     title: 'Journal',
+    chapters: 'Chapters',
+    chaptersBlurb: 'The story so far. Every chapter can be read again.',
     pressbook: 'Pressbook',
     pressbookBlurb: 'Every keepsake, and every moment in them.',
+  },
+
+  story: {
+    tapHint: 'Tap to continue · hold to skip',
+    auto: 'Auto',
+    autoOn: 'Auto on',
+    skip: 'Skip',
+    chapter: (n: number) => `Chapter ${n}`,
+    bonus: 'A bonus scene',
+    received: 'Pressed into the windowsill',
+    continue: 'Continue',
+    close: 'Close',
+    reward: {
+      keepsake: (title: string) => `Keepsake: ${title}`,
+      postcard: (title: string) => `A postcard from Wren: ${title}`,
+      stamps: (n: string) => `${n} Stamps`,
+      petals: (n: string) => `${n} Petals`,
+      envelopes: (n: number) => `${n} envelopes waiting at the Post`,
+      sillSlot: (n: number) => `Windowsill slot ${n} opens`,
+      unlock: {
+        league: 'The Lantern League',
+        winterRest: 'Winter Rest: after the Fair, put the glasshouse to bed',
+        almanac: "Wren's almanac, in the Journal",
+        almanacLamp: "The almanac's back pages",
+        lampRose: 'The twig in the jar can grow now',
+        endless: 'Endless: the Coastal League',
+      } as Record<string, string>,
+    },
+  },
+
+  chapters: {
+    title: 'Chapters',
+    blurb: 'Every chapter so far, to read again.',
+    locked: (n: number) => `Chapter ${n}`,
+    replay: 'Read again',
+    bonus: 'Bonus scenes',
+    epilogues: 'Correspondence',
+    year: (y: number) => `Year ${y}`,
   },
 
   notices: {
