@@ -1,9 +1,9 @@
 # Lantern Spire
 
 A short, hard platformer about carrying a lantern to the top of a tower. It takes its tone from
-Dark Souls and Cuphead: every enemy has a tell, the boss has learnable patterns, and the punishment
-is fair. It borrows one idea from climbing games like Only Up (a tall vertical climb) but refuses
-the part that makes those games rage bait: you never lose minutes of progress to one slip.
+Dark Souls and Cuphead: every hazard has a tell, the boss has learnable patterns, and the punishment
+is fair. There is no fighting, only movement. It borrows one idea from climbing games like Only Up
+(a tall vertical climb) but refuses the part that makes those games rage bait: you never lose minutes of progress to one slip.
 
 Plain HTML5 canvas and JavaScript. No build step, no dependencies.
 
@@ -12,23 +12,26 @@ Plain HTML5 canvas and JavaScript. No build step, no dependencies.
 Open `index.html` in a browser. Or serve the folder: `npx serve lantern-spire` or
 `python3 -m http.server -d lantern-spire`.
 
+Pure parkour: you can run, jump and dash. There is no combat.
+
 | Action | Keyboard | Gamepad | Touch |
 |---|---|---|---|
-| Move | Arrows / WASD | Stick / D-pad | ◀ ▶ |
-| Jump (hold to go higher) | Space / Z | A | JUMP |
-| Strike (hold Up or Down to aim) | X / J | X | HIT |
-| Dash (8 directions, untouchable mid-dash) | C / K / Shift | RB / RT | DASH |
-| Deflect | V / L | LB / LT | GUARD |
-| Mend (hold, standing still) | F / Q | Y | MEND |
+| Move | Arrows / WASD | Stick / D-pad | Floating stick (left side) |
+| Jump (hold to go higher) | Space / Z | A / Y | JUMP |
+| Dash (aim in 8 directions; you can't be hurt mid-dash) | X / C / K / Shift | X / B / RB / RT | DASH |
 | Pause / Sound | Esc, P / M | Start | II |
+
+**Touch controls.** The screen is the controller. Put a thumb anywhere on the left side and the stick
+appears under it. It follows your thumb if you drift too far, so it never runs out of travel. On the
+right, a thumb always presses whichever button is closer, and you can slide from JUMP onto DASH
+without lifting. The precision goes into the game, not into hitting buttons.
 
 ## How it stays fair
 
-- **Every attack has a tell.** Spitters glow before they fire, wisps flare before they dive, crushers
+- **Every hazard has a tell.** Turrets glow before they fire, crushers
   shake before they drop, and the Bell Warden crouches, glows or flashes its eye before every move.
   Falling orbs in the boss fight show their column on the floor first.
-- **Colour and shape both carry meaning.** Gold orbs are ringed diamonds and can be deflected back at
-  whoever threw them. Red orbs are spiked balls and can only be dodged.
+- **Turrets keep a fixed beat.** They always fire left on the same rhythm, so you can learn the timing.
 - **Small hitbox, generous input.** Your hitbox is smaller than your sprite, spike hitboxes are inset,
   and jumps forgive late presses (coyote time) and early presses (input buffering).
 - **Short setbacks.** Spikes and long falls cost one flame and put you back on the last solid ground
@@ -36,23 +39,21 @@ Open `index.html` in a browser. Or serve the folder: `npx serve lantern-spire` o
   a second. Lanterns are close together.
 - **The Spire won't let you fall far.** A drop of more than 12 tiles counts as a fall, so one missed
   wall jump never costs the whole climb.
-- **No contact damage from an idle boss.** The Warden hurts you only while it is lunging or slamming,
-  and both attacks leave it open for a moment afterwards.
+- **No contact damage from an idle boss.** The Warden hurts you only while it is lunging or slamming.
 
 ## Systems
 
 - **Flames (health):** 3. Lanterns refill them.
-- **Flasks:** 2. Hold Mend for under a second to restore a flame. Lanterns refill flasks.
-- **Embers:** each successful deflect gives one; three refill a flask. A deflect also restores your dash.
-- **Pogo:** a downward strike on an enemy bounces you up and restores your dash.
+- **Dash:** one charge, shown by the blue square in the corner. Landing or sliding down a wall restores it.
 
 ## Chapters
 
 1. **The Outer Gate:** movement, dashing, wall climbing, cracked stone, and a low-ceiling dash gap.
-2. **The Drowned Cloister:** spitters and deflecting, moving ledges over spikes, fire chains, crushers.
-3. **The Spire:** a vertical climb with two wall-jump shafts, a rising ledge past a fire chain, and wisps.
-4. **The Belfry:** the Bell Warden, three phases. Lunges (jump over, dash through, or deflect it for a
-   stagger), leaping slams with shockwaves, tolls of falling orbs, and aimed volleys.
+2. **The Drowned Cloister:** turrets, moving ledges over spikes, fire chains, crushers.
+3. **The Spire:** a vertical climb with two wall-jump shafts, crumbling stone, and a rising ledge past a fire chain.
+4. **The Belfry:** the Bell Warden. You can't fight it. Reach 9 glowing bells while it lunges, slams
+   out shockwaves, drops orbs and fires volleys. Each bell appears away from you, and it gets
+   faster every three bells.
 
 Progress (unlocked chapters, best full-run time) is kept in the browser's local storage.
 

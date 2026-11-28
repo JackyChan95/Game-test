@@ -36,37 +36,47 @@
     background: var(--frame); box-shadow: 0 0 0 1px #1d1f30, 0 20px 60px rgba(0, 0, 0, 0.6);
     outline: none;
   }
-  #touch { display: none; width: 100%; max-width: 900px; padding-block: 10px 14px; box-sizing: border-box; justify-content: space-between; align-items: flex-end; gap: 12px; }
-  body.touching #touch { display: flex; }
-  body.touching canvas#game { width: min(100%, calc((100vh - 190px) * 16 / 9)); }
-  .cluster { display: grid; gap: 8px; }
-  .dpad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); }
-  .acts { grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(2, 52px); }
-  #touch button {
-    font: 10px var(--pixel); color: var(--ash); background: var(--pad); border: 1px solid rgba(216, 208, 191, 0.18);
-    border-radius: 10px; padding: 0; touch-action: none; -webkit-tap-highlight-color: transparent;
+  /* Touch: the whole screen is the controller. Left 45% = floating stick, right side = two big buttons. */
+  #touch { display: none; position: fixed; inset: 0; z-index: 5; touch-action: none; }
+  body.touching #touch { display: block; }
+  body.touching:not(.in-play) #touch { pointer-events: none; }
+  body.touching:not(.in-play) #touch .ctl { opacity: 0; pointer-events: none; }
+  body.touching #stage { padding-bottom: 230px; box-sizing: border-box; }
+  @media (orientation: landscape) { body.touching #stage { padding-bottom: 0; } }
+  body.touching canvas#game { width: min(100%, calc((100vh - 250px) * 16 / 9)); }
+  @media (orientation: landscape) { body.touching canvas#game { width: min(100%, calc((100vh - 16px) * 16 / 9)); } }
+  #touch .ctl { position: fixed; transition: opacity 0.2s; pointer-events: none; }
+  #stick-base, #stick-knob { left: 0; top: 0; border-radius: 50%; }
+  #stick-base { width: 112px; height: 112px; border: 2px solid rgba(216, 208, 191, 0.25); background: rgba(216, 208, 191, 0.06); }
+  #stick-base.on { border-color: rgba(159, 230, 255, 0.5); }
+  #stick-knob { width: 52px; height: 52px; background: rgba(216, 208, 191, 0.28); }
+  .tbtn {
+    border-radius: 50%; display: grid; place-items: center; font: 12px var(--pixel); color: var(--ash);
+    background: var(--pad); border: 2px solid rgba(216, 208, 191, 0.22);
   }
-  #touch button.on { background: var(--pad-on); border-color: var(--ember); color: #fff; }
-  #touch .jump { grid-column: 3; grid-row: 1 / span 2; color: var(--ember); }
-  #touch .pause { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 44px; height: 32px; }
-  @media (max-width: 420px) {
-    .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 46px); }
-    .acts { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 46px); }
+  .tbtn.on { background: var(--pad-on); border-color: var(--ember); color: #fff; }
+  #btn-jump { width: 128px; height: 128px; right: calc(24px + env(safe-area-inset-right, 0px)); bottom: calc(36px + env(safe-area-inset-bottom, 0px)); color: var(--ember); }
+  #btn-dash { width: 104px; height: 104px; right: calc(168px + env(safe-area-inset-right, 0px)); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  #btn-dash.on { background: rgba(159, 230, 255, 0.3); border-color: #9fe6ff; }
+  #touch #btn-pause { position: fixed; pointer-events: auto; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px));
+    width: 48px; height: 40px; border-radius: 10px; font: 12px var(--pixel); color: var(--ash); background: var(--pad); border: 1px solid rgba(216, 208, 191, 0.2); }
+  @media (orientation: portrait) {
+    #btn-dash { right: calc(36px + env(safe-area-inset-right, 0px)); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-width: 380px) {
+    #btn-jump { width: 112px; height: 112px; right: 14px; }
+    #btn-dash { width: 96px; height: 96px; right: 22px; bottom: 166px; }
   }
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="game" width="480" height="270" tabindex="0" aria-label="Lantern Spire game screen"></canvas></div>
 <div id="touch" aria-hidden="true">
-  <div class="cluster dpad">
-    <span></span><button data-a="up">&#9650;</button><span></span>
-    <button data-a="left">&#9664;</button><button data-a="down">&#9660;</button><button data-a="right">&#9654;</button>
-  </div>
-  <div class="cluster acts">
-    <button data-a="parry">GUARD</button><button data-a="heal">MEND</button><button class="jump" data-a="jump">JUMP</button>
-    <button data-a="attack">HIT</button><button data-a="dash">DASH</button>
-  </div>
-  <button class="pause" data-a="pause">II</button>
+  <div class="ctl" id="stick-base"></div>
+  <div class="ctl" id="stick-knob"></div>
+  <div class="ctl tbtn" id="btn-dash">DASH</div>
+  <div class="ctl tbtn" id="btn-jump">JUMP</div>
+  <button class="ctl" id="btn-pause">II</button>
 </div>
 <script src="levels.js"></script>
 <script src="game.js"></script>

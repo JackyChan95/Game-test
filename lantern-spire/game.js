@@ -10,8 +10,7 @@
   const WALL_SLIDE = 75, WJ_X = 165, WJ_Y = 335, WJ_LOCK = 0.13;
   const DASH = 330, DASH_T = 0.145, DASH_CD = 0.3;
   const COYOTE = 0.09, BUFFER = 0.12;
-  const PARRY_T = 0.16, PARRY_CD = 0.42;
-  const HEAL_T = 0.85, MAX_FLASKS = 2, MAX_HP = 3;
+  const MAX_HP = 3;
   const SAFE_FALL = 12 * T; // a drop longer than this sends you back to your last foothold
   const STEP = 1 / 120;
 
@@ -40,8 +39,8 @@
   // ------------------------------------------------------------------
   const BIND = {
     left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
-    jump: ['Space', 'KeyZ'], attack: ['KeyX', 'KeyJ'], dash: ['KeyC', 'KeyK', 'ShiftLeft', 'ShiftRight'],
-    parry: ['KeyV', 'KeyL'], heal: ['KeyF', 'KeyQ'], pause: ['Escape', 'KeyP'], confirm: ['Enter'], mute: ['KeyM'],
+    jump: ['Space', 'KeyZ'], dash: ['KeyX', 'KeyC', 'KeyK', 'ShiftLeft', 'ShiftRight'],
+    pause: ['Escape', 'KeyP'], confirm: ['Enter'], mute: ['KeyM'],
   };
   const ACTIONS = Object.keys(BIND);
   const keyHeld = {}, touchHeld = {}, padHeld = {};
@@ -70,7 +69,7 @@
       const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
       const map = {
         left: ax < -0.4 || b(14), right: ax > 0.4 || b(15), up: ay < -0.5 || b(12), down: ay > 0.5 || b(13),
-        jump: b(0), attack: b(2), dash: b(5) || b(7), parry: b(4) || b(6), heal: b(3), pause: b(9), confirm: b(0),
+        jump: b(0) || b(3), dash: b(2) || b(1) || b(5) || b(7), pause: b(9), confirm: b(0),
       };
       for (const a in map) if (map[a]) { padHeld[a] = true; device = 'gamepad'; }
     }
@@ -86,31 +85,107 @@
   }
 
   const LABEL = {
-    keyboard: { move: 'Arrow keys', left: 'Left', right: 'Right', jump: 'Space', attack: 'X', dash: 'C', parry: 'V', heal: 'F', down: 'Down' },
-    gamepad: { move: 'Stick', left: 'Left', right: 'Right', jump: 'A', attack: 'X', dash: 'RB', parry: 'LB', heal: 'Y', down: 'Down' },
-    touch: { move: 'the arrows', left: 'Left', right: 'Right', jump: 'JUMP', attack: 'HIT', dash: 'DASH', parry: 'GUARD', heal: 'MEND', down: 'Down' },
+    keyboard: { move: 'Arrow keys', left: 'Left', right: 'Right', jump: 'Space', dash: 'X', down: 'Down' },
+    gamepad: { move: 'Stick', left: 'Left', right: 'Right', jump: 'A', dash: 'X', down: 'Down' },
+    touch: { move: 'the left stick', left: 'Left', right: 'Right', jump: 'JUMP', dash: 'DASH', down: 'Down' },
   };
   function fmtHint(s) {
     const L = LABEL[device];
     return s.replace('{left} {right}', L.move).replace(/\{(\w+)\}/g, (_, k) => L[k] || k);
   }
 
-  // Touch buttons
   const touchRoot = document.getElementById('touch');
+  // Touch: a floating stick on the left half of the screen, two big buttons on the right.
+  // A thumb on the right half always presses whichever button is nearer, and sliding the
+  // thumb from one to the other switches between them, so you never have to look down.
+  const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0, active: false };
+  const STICK_R = 56;
   function setupTouch() {
     if (!touchRoot) return;
-    touchRoot.querySelectorAll('[data-a]').forEach((el) => {
-      const a = el.dataset.a;
-      const down = (e) => { e.preventDefault(); touchHeld[a] = true; device = 'touch'; el.classList.add('on'); audioUnlock(); };
-      const up = (e) => { e.preventDefault(); touchHeld[a] = false; el.classList.remove('on'); };
-      el.addEventListener('pointerdown', down);
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
-      el.addEventListener('pointerleave', up);
+    const base = document.getElementById('stick-base'), knob = document.getElementById('stick-knob');
+    const btns = { jump: document.getElementById('btn-jump'), dash: document.getElementById('btn-dash') };
+    const owners = {}; // pointerId -> 'stick' | 'jump' | 'dash'
+    const centre = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    const nearest = (x, y) => {
+      const j = centre(btns.jump), d = centre(btns.dash);
+      return Math.hypot(x - j.x, y - j.y) <= Math.hypot(x - d.x, y - d.y) ? 'jump' : 'dash';
+    };
+    const setBtn = (name, on) => { touchHeld[name] = on; btns[name].classList.toggle('on', on); };
+    const placeStick = () => {
+      base.style.transform = `translate(${stick.ox - STICK_R}px, ${stick.oy - STICK_R}px)`;
+      knob.style.transform = `translate(${stick.ox + stick.x * STICK_R - 26}px, ${stick.oy + stick.y * STICK_R - 26}px)`;
+    };
+    const restStick = () => {
+      const r = touchRoot.getBoundingClientRect();
+      stick.ox = r.left + 110; stick.oy = r.bottom - 120; stick.x = stick.y = 0;
+      placeStick();
+    };
+    const updStick = (cx, cy) => {
+      let dx = (cx - stick.ox) / STICK_R, dy = (cy - stick.oy) / STICK_R;
+      const m = Math.hypot(dx, dy);
+      if (m > 1) {
+        // let the stick follow a thumb that drifts too far, so it never runs out of travel
+        stick.ox += (dx / m) * (m - 1) * STICK_R; stick.oy += (dy / m) * (m - 1) * STICK_R;
+        dx /= m; dy /= m;
+      }
+      stick.x = dx; stick.y = dy;
+      const mag = Math.hypot(dx, dy);
+      touchHeld.left = dx < -0.3; touchHeld.right = dx > 0.3;
+      touchHeld.up = dy < -0.55 && mag > 0.4; touchHeld.down = dy > 0.55 && mag > 0.4;
+      placeStick();
+    };
+    // the stick owns everything left of the buttons (with a margin), up to 45% of the width
+    const split = () => Math.min(innerWidth * 0.45, btns.dash.getBoundingClientRect().left - 16, btns.jump.getBoundingClientRect().left - 16);
+    touchRoot.addEventListener('pointerdown', (e) => {
+      if (e.target.id === 'btn-pause') return;
+      e.preventDefault(); audioUnlock(); device = 'touch';
+      try { touchRoot.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      const sx = split();
+      if (e.clientX < sx && stick.id === null) {
+        stick.id = e.pointerId; stick.active = true; stick.ox = e.clientX; stick.oy = e.clientY;
+        owners[e.pointerId] = 'stick'; base.classList.add('on'); updStick(e.clientX, e.clientY);
+      } else if (e.clientX >= sx) {
+        const b = nearest(e.clientX, e.clientY);
+        owners[e.pointerId] = b; setBtn(b, true);
+      }
     });
-    const show = () => { document.body.classList.add('touching'); device = 'touch'; };
+    touchRoot.addEventListener('pointermove', (e) => {
+      const o = owners[e.pointerId];
+      if (!o) return;
+      e.preventDefault();
+      if (o === 'stick') updStick(e.clientX, e.clientY);
+      else {
+        const b = nearest(e.clientX, e.clientY);
+        if (b !== o) { setBtn(o, false); setBtn(b, true); owners[e.pointerId] = b; }
+      }
+    });
+    const end = (e) => {
+      const o = owners[e.pointerId];
+      if (!o) return;
+      delete owners[e.pointerId];
+      if (o === 'stick') {
+        stick.id = null; stick.active = false;
+        touchHeld.left = touchHeld.right = touchHeld.up = touchHeld.down = false;
+        base.classList.remove('on'); restStick();
+      } else if (!Object.values(owners).includes(o)) setBtn(o, false);
+    };
+    touchRoot.addEventListener('pointerup', end);
+    touchRoot.addEventListener('pointercancel', end);
+    const pause = document.getElementById('btn-pause');
+    pause.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); touchHeld.pause = true; });
+    pause.addEventListener('pointerup', () => { touchHeld.pause = false; });
+    const show = () => { document.body.classList.add('touching'); device = 'touch'; requestAnimationFrame(restStick); };
     if (matchMedia('(pointer: coarse)').matches) show();
-    addEventListener('touchstart', show, { passive: true, once: true });
+    addEventListener('touchstart', () => { if (!document.body.classList.contains('touching')) show(); }, { passive: true });
+    addEventListener('resize', () => { if (stick.id === null) restStick(); });
+  }
+  // Dash direction: the stick's angle snapped to 8 directions, or the keys/d-pad
+  function dashDir(inX, inY) {
+    if (stick.active && Math.hypot(stick.x, stick.y) > 0.35) {
+      const a = Math.round(Math.atan2(stick.y, stick.x) / (Math.PI / 4)) * (Math.PI / 4);
+      return { x: Math.round(Math.cos(a)), y: Math.round(Math.sin(a)) };
+    }
+    return { x: inX, y: inY };
   }
   setupTouch();
 
@@ -163,7 +238,6 @@
     slash: () => noise(0.07, 0.12, 4000),
     hit: () => { tone('square', 300, 90, 0.1, 0.1); noise(0.08, 0.15, 1500); },
     hurt: () => { tone('sawtooth', 200, 60, 0.3, 0.16); noise(0.2, 0.2, 800); },
-    parry: () => { tone('triangle', 1400, 1300, 0.35, 0.18); tone('sine', 2100, 2000, 0.25, 0.1); },
     whiff: () => tone('sine', 700, 500, 0.06, 0.04),
     shrine: () => { [392, 494, 587, 784].forEach((f, i) => tone('triangle', f, f, 0.5, 0.08, i * 0.09)); },
     heal: () => { tone('sine', 520, 1040, 0.3, 0.1); },
@@ -211,9 +285,9 @@
   let fade = 0, fadeTo = null; // fadeTo: function to run when the screen is black
   let banner = { text: '', sub: '', t: 0 };
   let toast = { text: '', t: 0 };
-  let run = { deaths: 0, time: 0, parries: 0 };
+  let run = { deaths: 0, time: 0 };
   let titleSel = 0, pauseSel = 0;
-  let time = 0, winT = 0;
+  let time = 0, winT = 0, lastMode = '';
 
   const isSolidCh = (c) => c === '#' ;
   function cell(tx, ty) {
@@ -262,9 +336,7 @@
     for (const s of spawns) {
       const px = s.x * T, py = s.y * T;
       switch (s.c) {
-        case 'c': enemies.push({ type: 'crawler', x: px + 2, y: py + 6, w: 12, h: 10, vx: -32, vy: 0, hp: 2, flash: 0, stun: 0 }); break;
-        case 'a': enemies.push({ type: 'spitter', x: px + 2, y: py + 2, w: 12, h: 14, hp: 2, flash: 0, t: 1.2, state: 'wait', face: -1, stun: 0 }); break;
-        case 'b': enemies.push({ type: 'wisp', x: px + 3, y: py + 3, w: 10, h: 10, hx: px + 3, hy: py + 3, hp: 1, flash: 0, t: 0, state: 'idle', vx: 0, vy: 0, stun: 0, ph: Math.random() * 6 }); break;
+        case 'a': enemies.push({ type: 'turret', x: px + 2, y: py + 2, w: 12, h: 14, t: 0.6, state: 'wait' }); break;
         case 'o': chains.push({ cx: px + 8, cy: py + 8, n: 4, a: 0, spd: 1.5 }); break;
         case 'O': chains.push({ cx: px + 8, cy: py + 8, n: 5, a: Math.PI, spd: -1.25 }); break;
         case 'T': crushers.push({ x: px, y: py, w: 2 * T, h: 2 * T, hy: py, state: 'idle', t: 0, vy: 0 }); break;
@@ -283,8 +355,7 @@
   function makePlayer(x, y) {
     return {
       x, y, w: 8, h: 13, vx: 0, vy: 0, face: 1, ground: false, plat: null, coyote: 0, jumpBuf: 0, jumping: false,
-      dashT: 0, dashCD: 0, canDash: true, dx: 0, dy: 0, inv: 0, hp: MAX_HP, flasks: MAX_FLASKS, embers: 0,
-      atkT: 0, atkCD: 0, atkDir: 'side', swing: 0, parryT: 0, parryCD: 0, healT: 0, wall: 0, wallLock: 0,
+      dashT: 0, dashCD: 0, dashBuf: 0, canDash: true, dx: 0, dy: 0, inv: 0, hp: MAX_HP, wall: 0, wallLock: 0,
       dropT: 0, safe: { x, y }, safeT: 0, peakY: y, dead: false, deadT: 0, trail: [], run: 0,
     };
   }
@@ -300,7 +371,6 @@
   function hurt(srcX, amount) {
     if (p.dead || p.inv > 0 || p.dashT > 0) return false;
     p.hp -= amount || 1;
-    p.healT = 0;
     sfx('hurt');
     shake = 6; stopT = 0.09; flashT = 0.12;
     burst(p.x + p.w / 2, p.y + p.h / 2, 14, COL.red, 120);
@@ -324,7 +394,6 @@
   function fallOut(kind) {
     if (p.dead) return;
     p.hp -= 1;
-    p.healT = 0;
     if (p.hp <= 0) { if (kind === 'spike') burst(p.x + 4, p.y + 6, 10, COL.red, 100); die(); return; }
     sfx(kind === 'spike' ? 'hurt' : 'fall');
     shake = 4;
@@ -348,42 +417,21 @@
     const inX = (held.right ? 1 : 0) - (held.left ? 1 : 0);
     const inY = (held.down ? 1 : 0) - (held.up ? 1 : 0);
     p.inv = Math.max(0, p.inv - dt);
-    p.dashCD -= dt; p.atkCD -= dt; p.parryCD -= dt; p.atkT -= dt; p.parryT -= dt; p.dropT -= dt;
-    p.coyote -= dt; p.jumpBuf -= dt;
+    p.dashCD -= dt; p.dropT -= dt; p.coyote -= dt; p.jumpBuf -= dt; p.dashBuf -= dt;
     if (pressed.jump) p.jumpBuf = BUFFER;
+    if (pressed.dash) p.dashBuf = BUFFER;
 
-    // Mend: hold still on the ground
-    if (held.heal && p.ground && p.flasks > 0 && p.hp < MAX_HP && !inX && p.dashT <= 0) {
-      p.healT += dt;
-      p.vx = 0;
-      if (Math.random() < 0.4) parts.push(spark(p.x + Math.random() * 8, p.y + 12, (Math.random() - 0.5) * 20, -40 - Math.random() * 40, COL.ember, 0.6));
-      if (p.healT >= HEAL_T) { p.hp++; p.flasks--; p.healT = 0; sfx('heal'); burst(p.x + 4, p.y + 6, 16, COL.ember, 70); }
-    } else p.healT = 0;
-    const healing = p.healT > 0;
-
-    // Dash
-    if (pressed.dash && p.canDash && p.dashCD <= 0 && !healing) {
-      let dx = inX, dy = inY;
+    // Dash (a slightly early press still counts once it's available)
+    if (p.dashBuf > 0 && p.canDash && p.dashCD <= 0) {
+      let { x: dx, y: dy } = dashDir(inX, inY);
       if (!dx && !dy) dx = p.face;
-      if (p.ground && dy > 0) dy = 0;
+      if (p.ground && dy > 0) { dy = 0; if (!dx) dx = p.face; }
       const n = Math.hypot(dx, dy);
       p.dx = dx / n; p.dy = dy / n;
-      p.dashT = DASH_T; p.dashCD = DASH_CD; p.canDash = false; p.jumping = false;
+      p.dashT = DASH_T; p.dashCD = DASH_CD; p.canDash = false; p.jumping = false; p.dashBuf = 0;
       if (dx) p.face = Math.sign(dx);
       sfx('dash');
       shake = Math.max(shake, 1.5);
-    }
-
-    // Attack
-    if (pressed.attack && p.atkCD <= 0 && !healing) {
-      p.atkT = 0.16; p.atkCD = 0.3; p.swing++;
-      p.atkDir = held.up ? 'up' : (held.down && !p.ground ? 'down' : 'side');
-      sfx('slash');
-    }
-    // Deflect
-    if (pressed.parry && p.parryCD <= 0 && !healing) {
-      p.parryT = PARRY_T; p.parryCD = PARRY_CD;
-      sfx('whiff');
     }
 
     // Wall contact
@@ -400,7 +448,7 @@
       if (p.dashT <= 0) { p.vx *= 0.55; if (p.vy < 0) p.vy *= 0.45; }
     } else {
       if (p.wallLock > 0) p.wallLock -= dt;
-      else if (!healing) {
+      else {
         const target = inX * RUN;
         const a = p.ground ? (inX ? ACC : DEC) : AIR;
         p.vx = approach(p.vx, target, a * dt);
@@ -416,7 +464,7 @@
       }
       p.vy = Math.min(p.vy, MAX_FALL);
 
-      if (p.jumpBuf > 0 && !healing) {
+      if (p.jumpBuf > 0) {
         const onOneWay = p.ground && standingOnOneWay();
         if (p.ground && held.down && onOneWay) {
           p.dropT = 0.22; p.jumpBuf = 0; p.ground = false; p.y += 1;
@@ -442,7 +490,6 @@
     if (p.ground) {
       p.coyote = COYOTE; p.peakY = p.y;
       if (p.dashT <= 0) p.canDash = true;
-      // remember safe footing
       p.safeT += dt;
       if (p.safeT > 0.12 && isSafeFooting()) p.safe = { x: p.x, y: p.y };
     } else {
@@ -457,7 +504,7 @@
     for (const tr of p.trail) tr.t -= dt;
     p.trail = p.trail.filter((t) => t.t > 0);
 
-    // Spikes
+    // Spikes (a dash carries you over them untouched)
     if (touchingSpikes(p.x + 1, p.y + 1, p.w - 2, p.h - 1) && p.dashT <= 0 && !p.dead) {
       fallOut('spike');
       return;
@@ -467,9 +514,9 @@
     for (const s of shrines) {
       if (Math.abs(p.x + 4 - (s.x + 8)) < 12 && Math.abs(p.y + 6 - (s.y + 8)) < 16) {
         const isNew = !checkpoint || checkpoint.sx !== s.x || checkpoint.sy !== s.y || checkpoint.level !== level;
-        if (isNew || p.hp < MAX_HP || p.flasks < MAX_FLASKS) {
+        if (isNew || p.hp < MAX_HP) {
           checkpoint = { x: s.x + 4, y: s.y + T - 13, sx: s.x, sy: s.y, level };
-          p.hp = MAX_HP; p.flasks = MAX_FLASKS;
+          p.hp = MAX_HP;
           if (isNew) { sfx('shrine'); showToast('LANTERN LIT'); burst(s.x + 8, s.y + 4, 24, COL.ember, 80); }
         }
       }
@@ -484,7 +531,7 @@
     // Boss gate
     if (L.boss && boss && boss.state === 'wait' && p.x > 11 * T) {
       gateClosed = true; boss.state = 'intro'; boss.t = 2.0; sfx('bell'); shake = 5;
-      banner = { text: 'THE BELL WARDEN', sub: 'keeper of the last toll', t: 3 };
+      banner = { text: 'THE BELL WARDEN', sub: 'reach the glowing bells', t: 3 };
     }
   }
 
@@ -593,99 +640,23 @@
     return false;
   }
 
-  function attackBox() {
-    const d = p.atkDir;
-    if (d === 'up') return { x: p.x - 6, y: p.y - 18, w: p.w + 12, h: 20 };
-    if (d === 'down') return { x: p.x - 6, y: p.y + p.h - 2, w: p.w + 12, h: 18 };
-    return p.face > 0 ? { x: p.x + p.w - 2, y: p.y - 3, w: 22, h: p.h + 4 } : { x: p.x - 20, y: p.y - 3, w: 22, h: p.h + 4 };
-  }
-
-  function pogo() {
-    p.vy = -300; p.jumping = false; p.canDash = true; p.atkT = 0;
-  }
-
-  function onParrySuccess(x, y) {
-    run.parries++;
-    sfx('parry');
-    stopT = 0.13; flashT = 0.08; shake = 3;
-    p.canDash = true; p.parryT = 0; p.parryCD = 0.1; p.inv = Math.max(p.inv, 0.25);
-    p.embers++;
-    if (p.embers >= 3) { p.embers = 0; if (p.flasks < MAX_FLASKS) { p.flasks++; showToast('FLASK RESTORED'); } }
-    burst(x, y, 18, COL.parry, 150);
-    burst(x, y, 8, '#ffffff', 90);
-  }
-
-  const parrying = () => p && !p.dead && p.parryT > 0;
-  function parryBox() { return { x: p.x - 7, y: p.y - 6, w: p.w + 14, h: p.h + 12 }; }
-
   // ------------------------------------------------------------------
   // Enemies and hazards
   // ------------------------------------------------------------------
   function updateEnemies(dt) {
     const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
-    const atk = p.atkT > 0 && !p.dead ? attackBox() : null;
+    // Turrets: fixed rhythm, fixed direction, a glow before every shot
     for (const e of enemies) {
-      e.flash -= dt; e.stun -= dt;
       const ecx = e.x + e.w / 2, ecy = e.y + e.h / 2;
-      if (e.type === 'crawler') {
-        if (e.stun <= 0) {
-          e.vy = Math.min(e.vy + GRAV * dt, MAX_FALL);
-          const nx = e.x + e.vx * dt;
-          const front = e.vx > 0 ? nx + e.w : nx;
-          const ftx = Math.floor(front / T), fty = Math.floor((e.y + e.h + 2) / T), my = Math.floor((e.y + e.h - 2) / T);
-          const blocked = solidAt(ftx, my) || '^v'.includes(cell(ftx, my)) || !(solidAt(ftx, fty) || cell(ftx, fty) === '=');
-          if (blocked) e.vx = -e.vx; else e.x = nx;
-          e.y += e.vy * dt;
-          if (rectSolid(e.x, e.y, e.w, e.h) || cell(Math.floor(ecx / T), Math.floor((e.y + e.h) / T)) === '=') {
-            e.y = Math.floor((e.y + e.h) / T) * T - e.h; e.vy = 0;
-          }
-        } else { e.x += e.kx * dt; e.kx *= 0.9; if (rectSolid(e.x, e.y, e.w, e.h)) { e.x -= e.kx * dt; e.kx = 0; } }
-      } else if (e.type === 'spitter') {
-        e.face = pcx < ecx ? -1 : 1;
-        const inRange = Math.abs(pcx - ecx) < 15 * T && Math.abs(pcy - ecy) < 8 * T && !p.dead;
-        e.t -= dt;
-        if (e.state === 'wait' && e.t <= 0 && inRange && e.stun <= 0) { e.state = 'tell'; e.t = 0.62; sfx('tell'); }
-        else if (e.state === 'tell' && e.t <= 0) {
-          const a = Math.atan2(pcy - ecy, pcx - ecx);
-          shots.push({ x: ecx, y: ecy - 2, vx: Math.cos(a) * 115, vy: Math.sin(a) * 115, r: 4, gold: true, mine: false, src: e, life: 6 });
-          sfx('shoot');
-          e.state = 'wait'; e.t = 1.9;
-        }
-      } else if (e.type === 'wisp') {
-        e.t -= dt; e.ph += dt * 3;
-        const d = Math.hypot(pcx - ecx, pcy - ecy);
-        if (e.stun > 0) { e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 0.92; e.vy *= 0.92; }
-        else if (e.state === 'idle') {
-          e.x += (e.hx - e.x) * dt * 2; e.y += (e.hy + Math.sin(e.ph) * 6 - e.y) * dt * 2;
-          if (d < 9 * T && !p.dead) { e.state = 'flare'; e.t = 0.55; sfx('tell'); }
-        } else if (e.state === 'flare') {
-          if (e.t <= 0) { const a = Math.atan2(pcy - ecy, pcx - ecx); e.vx = Math.cos(a) * 190; e.vy = Math.sin(a) * 190; e.state = 'dart'; e.t = 0.6; }
-        } else if (e.state === 'dart') {
-          e.x += e.vx * dt; e.y += e.vy * dt;
-          if (e.t <= 0) { e.state = 'drift'; e.t = 1.1; }
-        } else if (e.state === 'drift') {
-          e.x += (e.hx - e.x) * dt * 1.2; e.y += (e.hy - e.y) * dt * 1.2;
-          if (e.t <= 0) e.state = 'idle';
-        }
-      }
-
-      // Player strikes
-      if (atk && overlap(atk, e) && e.hitBy !== p.swing) {
-        e.hitBy = p.swing;
-        damageEnemy(e, 1, pcx);
-        if (p.atkDir === 'down') pogo();
-        else if (p.atkDir === 'side') p.vx -= p.face * 60;
-      }
-      // Contact
-      if (!p.dead && e.hp > 0 && overlap(p, e) && e.stun <= 0) {
-        if (parrying() && (e.type === 'crawler' || e.type === 'wisp')) {
-          onParrySuccess(pcx, pcy);
-          e.stun = 1.2; e.kx = (ecx < pcx ? -1 : 1) * 120; e.vx = e.vx || -32;
-          if (e.type === 'wisp') { e.vx = (ecx < pcx ? -1 : 1) * 150; e.vy = -40; e.state = 'drift'; }
-        } else hurt(ecx);
+      const near = Math.abs(pcx - ecx) < 16 * T && Math.abs(pcy - ecy) < 9 * T && !p.dead;
+      e.t -= dt;
+      if (e.state === 'wait' && e.t <= 0 && near) { e.state = 'tell'; e.t = 0.55; sfx('tell'); }
+      else if (e.state === 'tell' && e.t <= 0) {
+        shots.push({ x: e.x - 2, y: ecy - 1, vx: -120, vy: 0, r: 4, life: 8 });
+        sfx('shoot');
+        e.state = 'wait'; e.t = 1.15;
       }
     }
-    enemies = enemies.filter((e) => e.hp > 0);
 
     // Crushers
     for (const c of crushers) {
@@ -751,48 +722,13 @@
     return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
   }
 
-  function damageEnemy(e, n, fromX) {
-    e.hp -= n; e.flash = 0.12;
-    sfx('hit'); stopT = Math.max(stopT, 0.045);
-    const dir = e.x + e.w / 2 < fromX ? -1 : 1;
-    if (e.type === 'crawler') { e.stun = 0.25; e.kx = dir * 110; }
-    if (e.type === 'wisp') { e.vx = dir * 120; e.vy = -30; e.stun = 0.3; }
-    if (e.type === 'spitter') { e.state = 'wait'; e.t = Math.max(e.t, 0.8); }
-    burst(e.x + e.w / 2, e.y + e.h / 2, 8, COL.red, 90);
-    if (e.hp <= 0) { burst(e.x + e.w / 2, e.y + e.h / 2, 20, COL.redDeep, 120); shake = Math.max(shake, 2); }
-  }
-
   function updateShots(dt) {
-    const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
-    const atk = p.atkT > 0 && !p.dead ? attackBox() : null;
     for (const s of shots) {
       s.life -= dt;
-      if (s.home && s.src && (s.src.hp > 0)) {
-        const tx = s.src.x + s.src.w / 2, ty = s.src.y + s.src.h / 2;
-        const a = Math.atan2(ty - s.y, tx - s.x), sp = Math.hypot(s.vx, s.vy);
-        const cur = Math.atan2(s.vy, s.vx);
-        let da = a - cur; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-        const na = cur + Math.max(-4 * dt, Math.min(4 * dt, da));
-        s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp;
-      }
       s.x += s.vx * dt; s.y += s.vy * dt;
-      if (s.grav) s.vy += s.grav * dt;
-      if (Math.random() < 0.5) parts.push(spark(s.x, s.y, 0, 0, s.mine ? '#fff3c4' : (s.gold ? COL.gold : COL.red), 0.25));
-      if (solidAt(Math.floor(s.x / T), Math.floor(s.y / T)) && !s.ghost) { s.life = 0; burst(s.x, s.y, 5, s.gold ? COL.gold : COL.red, 50); continue; }
-      if (s.mine) {
-        for (const e of enemies) if (circleRect(s.x, s.y, s.r + 2, e)) { damageEnemy(e, 2, s.x); s.life = 0; break; }
-        if (boss && boss.hp > 0 && circleRect(s.x, s.y, s.r + 2, boss) && boss.state !== 'wait') { damageBoss(3); s.life = 0; burst(s.x, s.y, 16, COL.gold, 120); }
-        continue;
-      }
+      if (Math.random() < 0.5) parts.push(spark(s.x, s.y, 0, 0, COL.red, 0.25));
+      if (!s.ghost && solidAt(Math.floor(s.x / T), Math.floor(s.y / T))) { s.life = 0; burst(s.x, s.y, 5, COL.red, 50); continue; }
       if (p.dead) continue;
-      // deflect
-      if (parrying() && s.gold && circleRect(s.x, s.y, s.r, parryBox())) {
-        onParrySuccess(s.x, s.y);
-        reflect(s);
-        continue;
-      }
-      // a slash also knocks gold orbs back, but without the parry reward
-      if (atk && s.gold && circleRect(s.x, s.y, s.r, atk)) { reflect(s); sfx('hit'); continue; }
       if (circleRect(s.x, s.y, s.r - 1, { x: p.x + 1, y: p.y + 1, w: p.w - 2, h: p.h - 2 })) {
         if (hurt(s.x)) s.life = 0;
       }
@@ -812,21 +748,10 @@
       m.t -= dt;
       if (m.t <= 0 && !m.done) {
         m.done = true;
-        shots.push({ x: m.x, y: 2 * T + 4, vx: 0, vy: 175, r: m.gold ? 5 : 4, gold: m.gold, mine: false, src: boss, life: 4, ghost: false });
+        shots.push({ x: m.x, y: 2 * T + 4, vx: 0, vy: 175, r: 4, life: 4 });
       }
     }
     markers = markers.filter((m) => !m.done);
-  }
-
-  function reflect(s) {
-    s.mine = true; s.gold = true;
-    const tgt = s.src && s.src.hp > 0 ? s.src : null;
-    const sp = Math.max(240, Math.hypot(s.vx, s.vy) * 1.6);
-    if (tgt) {
-      const a = Math.atan2(tgt.y + tgt.h / 2 - s.y, tgt.x + tgt.w / 2 - s.x);
-      s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp; s.home = true;
-    } else { s.vx = -s.vx * 1.6; s.vy = -s.vy * 1.6; }
-    s.life = 4;
   }
 
   // ------------------------------------------------------------------
@@ -834,8 +759,13 @@
   // ------------------------------------------------------------------
   const FLOOR_Y = 14 * T;
   const ARENA_L = 9 * T, ARENA_R = 36 * T;
+  // Where bells can appear: on both ledges, the floor, and one high spot that needs a dash
+  const BELL_SPOTS = [
+    { x: 13 * T, y: 10 * T }, { x: 29 * T, y: 10 * T }, { x: 11 * T, y: 13 * T + 4 }, { x: 34 * T, y: 13 * T + 4 },
+    { x: 22.5 * T, y: 13 * T + 4 }, { x: 21 * T, y: 8 * T },
+  ];
   function makeBoss(px, py) {
-    return { x: px, y: FLOOR_Y - 42, w: 34, h: 42, vx: 0, vy: 0, hp: 36, maxHp: 36, state: 'wait', t: 0, face: -1,
+    return { x: px, y: FLOOR_Y - 42, w: 34, h: 42, vx: 0, vy: 0, hp: 9, maxHp: 9, bell: null, bellT: 0, lastBell: -1, state: 'wait', t: 0, face: -1,
       phase: 1, flash: 0, last: '', streak: 0, combo: false, volley: [], debrisT: 2, hitBy: -1, glow: null };
   }
 
@@ -843,10 +773,10 @@
     const b = boss;
     if (!b || b.hp <= 0 || b.state === 'roar' || b.state === 'intro' || b.state === 'dying') return;
     b.hp -= n; b.flash = 0.1;
-    sfx('hit'); stopT = Math.max(stopT, 0.05);
-    burst(b.x + b.w / 2, b.y + b.h / 2, 10, COL.gold, 100);
+    sfx('bell'); shake = Math.max(shake, 5);
+    burst(b.x + b.w / 2, b.y + b.h / 2, 16, COL.gold, 120);
     if (b.hp <= 0) {
-      b.hp = 0; b.state = 'dying'; b.t = 3; b.vx = 0; shots = []; waves = []; markers = [];
+      b.hp = 0; b.state = 'dying'; b.t = 3; b.vx = 0; b.bell = null; shots = []; waves = []; markers = [];
       sfx('bell'); shake = 10; stopT = 0.3; flashT = 0.3;
     }
   }
@@ -866,9 +796,7 @@
     else if (pick === 'toll') { bossSet('tollWind', 0.8); sfx('bell'); }
     else if (pick === 'volley') {
       const n = b.phase === 3 ? 5 : 3;
-      b.volley = [];
-      for (let i = 0; i < n; i++) b.volley.push(i % 2 === 1 || (n === 3 && i === 1));
-      if (Math.random() < 0.5) b.volley = b.volley.map((g, i) => (i === 0 ? false : g));
+      b.volley = new Array(n).fill(true);
       bossSet('volley', 0.45);
     }
   }
@@ -879,7 +807,7 @@
     b.flash -= dt; b.t -= dt;
     const pcx = p.x + p.w / 2;
     const bcx = b.x + b.w / 2;
-    const ph = b.hp > 24 ? 1 : b.hp > 12 ? 2 : 3;
+    const ph = b.hp > 6 ? 1 : b.hp > 3 ? 2 : 3;
     if (b.state !== 'dying' && b.state !== 'wait' && ph > b.phase) {
       b.phase = ph; bossSet('roar', 1.1); b.vx = 0; b.vy = 0; b.y = FLOOR_Y - b.h;
       sfx('bell'); shake = 8; waves = []; markers = [];
@@ -951,25 +879,24 @@
         if (b.t <= 0) {
           const n = b.phase === 1 ? 6 : 8;
           const span = ARENA_R - ARENA_L - 32;
-          const goldAt = Math.floor(Math.random() * n);
           const cols = [];
           for (let i = 0; i < n; i++) cols.push(ARENA_L + 16 + span * (i + 0.5) / n);
           // shuffle the order they fall in
           for (let i = cols.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cols[i], cols[j]] = [cols[j], cols[i]]; }
-          cols.forEach((x, i) => markers.push({ x: x + (Math.random() - 0.5) * 10, t: 0.7 + i * 0.22 * fast, gold: i === goldAt || (b.phase >= 2 && i === (goldAt + 3) % n) }));
+          cols.forEach((x, i) => markers.push({ x: x + (Math.random() - 0.5) * 10, t: 0.7 + i * 0.22 * fast, gold: false }));
           bossSet('toll', 0.7 + n * 0.22 * fast + 0.4);
         }
         break;
       case 'toll': if (b.t <= 0) bossSet('recover', 0.5); break;
       case 'volley': {
         b.face = pcx < bcx ? -1 : 1;
-        b.glow = b.volley.length ? (b.volley[0] ? COL.gold : COL.red) : null;
+        b.glow = b.volley.length ? COL.red : null;
         if (b.t <= 0) {
           if (!b.volley.length) { b.glow = null; bossSet('recover', 0.6 * fast); break; }
-          const g = b.volley.shift();
+          b.volley.shift();
           const sx = b.x + b.w / 2, sy = b.y + 12;
           const a = Math.atan2(p.y + p.h / 2 - sy, pcx - sx);
-          shots.push({ x: sx, y: sy, vx: Math.cos(a) * 165, vy: Math.sin(a) * 165, r: g ? 5 : 4, gold: g, mine: false, src: b, life: 5, ghost: true });
+          shots.push({ x: sx, y: sy, vx: Math.cos(a) * 165, vy: Math.sin(a) * 165, r: 4, life: 5, ghost: true });
           sfx('shoot');
           b.t = 0.5 * (b.phase === 3 ? 0.8 : 1);
         }
@@ -993,19 +920,27 @@
     }
     b.x = clamp(b.x, ARENA_L, ARENA_R - b.w);
 
-    // Player hits
-    if (p.atkT > 0 && !p.dead && b.hitBy !== p.swing && overlap(attackBox(), b) && b.state !== 'intro') {
-      b.hitBy = p.swing;
-      damageBoss(1);
-      if (p.atkDir === 'down') pogo();
+    // Bells: one glows at a time, somewhere away from you. Reaching it rings it.
+    if (b.state !== 'intro' && b.state !== 'roar') {
+      if (!b.bell) {
+        b.bellT -= dt;
+        if (b.bellT <= 0) {
+          const ranked = BELL_SPOTS.map((s, i) => ({ s, i, d: Math.hypot(s.x - pcx, s.y - p.y) }))
+            .filter((o) => o.i !== b.lastBell).sort((u, v) => v.d - u.d).slice(0, 3);
+          const pick = ranked[Math.floor(Math.random() * ranked.length)];
+          b.bell = { x: pick.s.x, y: pick.s.y, t: 0 }; b.lastBell = pick.i;
+          sfx('tell');
+        }
+      } else {
+        b.bell.t += dt;
+        if (!p.dead && circleRect(b.bell.x, b.bell.y, 9, p)) {
+          burst(b.bell.x, b.bell.y, 24, COL.gold, 130);
+          b.bell = null; b.bellT = 1.3;
+          damageBoss(1);
+        }
+      }
     }
-    if (!p.dead && harmful && overlap({ x: p.x, y: p.y, w: p.w, h: p.h }, { x: b.x + 3, y: b.y + 4, w: b.w - 6, h: b.h - 4 })) {
-      if (b.state === 'lunge' && parrying()) {
-        onParrySuccess(pcx, p.y + 6);
-        b.vx = 0; b.combo = false; bossSet('stunned', 1.7); damageBoss(2);
-        p.vx = -b.face * 150; p.vy = -150;
-      } else hurt(bcx);
-    }
+    if (!p.dead && harmful && overlap({ x: p.x, y: p.y, w: p.w, h: p.h }, { x: b.x + 3, y: b.y + 4, w: b.w - 6, h: b.h - 4 })) hurt(bcx);
   }
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1041,7 +976,7 @@
   }
 
   function newRun(i) {
-    run = { deaths: 0, time: 0, parries: 0, from: i }; winT = 0;
+    run = { deaths: 0, time: 0, from: i }; winT = 0;
     enterLevel(i);
   }
 
@@ -1330,6 +1265,7 @@
     // enemies
     for (const e of enemies) drawEnemy(e);
     if (boss) drawBoss();
+    if (boss && boss.bell) drawBell(boss.bell);
     // fire chains
     for (const ch of chains) {
       ctx.fillStyle = '#3a3040'; ctx.fillRect(ch.cx - 4, ch.cy - 4, 8, 8);
@@ -1369,60 +1305,39 @@
 
   function drawShot(s) {
     const x = Math.round(s.x), y = Math.round(s.y);
-    if (s.mine) {
-      ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(x, y, s.r + 1, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.arc(x, y, s.r - 1, 0, Math.PI * 2); ctx.fill();
-    } else if (s.gold) {
-      // gold = a ringed diamond (shape differs from red, not just colour)
-      ctx.strokeStyle = COL.gold; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(x, y, s.r + 2.5 + Math.sin(time * 14), 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = COL.gold;
-      ctx.beginPath(); ctx.moveTo(x, y - s.r); ctx.lineTo(x + s.r, y); ctx.lineTo(x, y + s.r); ctx.lineTo(x - s.r, y); ctx.fill();
-      ctx.fillStyle = '#fff6d6'; ctx.fillRect(x - 1, y - 1, 2, 2);
-    } else {
-      // red = spiked ball
-      ctx.fillStyle = COL.redDeep;
-      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + time * 6; ctx.fillRect(x + Math.cos(a) * (s.r + 1) - 1, y + Math.sin(a) * (s.r + 1) - 1, 2, 2); }
-      ctx.fillStyle = COL.red; ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#2a0c0c'; ctx.fillRect(x - 1, y - 1, 2, 2);
-    }
+    ctx.fillStyle = COL.redDeep;
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + time * 6; ctx.fillRect(x + Math.cos(a) * (s.r + 1) - 1, y + Math.sin(a) * (s.r + 1) - 1, 2, 2); }
+    ctx.fillStyle = COL.red; ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a0c0c'; ctx.fillRect(x - 1, y - 1, 2, 2);
   }
 
   function drawEnemy(e) {
+    // turret: a stone head that always faces left and glows before it fires
     const x = Math.round(e.x), y = Math.round(e.y);
-    const fl = e.flash > 0;
-    if (e.type === 'crawler') {
-      ctx.fillStyle = fl ? '#fff' : '#7a2630'; ctx.fillRect(x, y + 2, e.w, e.h - 2);
-      ctx.fillStyle = fl ? '#fff' : '#a33a3f'; ctx.fillRect(x + 1, y, e.w - 2, 4);
-      ctx.fillStyle = COL.bone;
-      const fx = e.vx > 0 ? x + e.w - 4 : x + 1;
-      ctx.fillRect(fx, y + 3, 3, 2);
-      ctx.fillStyle = '#2a0c10';
-      const leg = Math.floor(time * 10) % 2;
-      for (let k = 0; k < 3; k++) ctx.fillRect(x + 1 + k * 4, y + e.h - (leg ^ (k % 2)) , 2, 1 + (leg ^ (k % 2)));
-      if (e.stun > 0.3) { ctx.fillStyle = COL.parry; ctx.fillRect(x + 2, y - 4, 2, 2); ctx.fillRect(x + 8, y - 5, 2, 2); }
-    } else if (e.type === 'spitter') {
-      const tell = e.state === 'tell';
-      ctx.fillStyle = fl ? '#fff' : '#5b2a3a'; ctx.fillRect(x, y + 4, e.w, e.h - 4);
-      ctx.fillStyle = fl ? '#fff' : '#7d3a4e'; ctx.fillRect(x + 2, y, e.w - 4, 6);
-      const mx = e.face > 0 ? x + e.w - 3 : x;
-      ctx.fillStyle = tell ? (Math.sin(time * 40) > 0 ? '#fff6d6' : COL.gold) : '#2a0c14';
-      ctx.fillRect(mx, y + 5, 3, 4);
-      if (tell) {
-        const k = 1 - e.t / 0.62;
-        ctx.strokeStyle = COL.gold; ctx.globalAlpha = 0.7;
-        ctx.beginPath(); ctx.arc(mx + 1.5, y + 7, 10 - k * 8, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
-      }
-      ctx.fillStyle = COL.bone; ctx.fillRect(x + 3, y + 2, 2, 2); ctx.fillRect(x + 7, y + 2, 2, 2);
-    } else if (e.type === 'wisp') {
-      const flare = e.state === 'flare';
-      const r = flare ? 6 + (1 - e.t / 0.55) * 3 : 5;
-      ctx.fillStyle = flare ? 'rgba(255,255,255,0.35)' : 'rgba(229,70,61,0.25)';
-      ctx.beginPath(); ctx.arc(x + 5, y + 5, r + 3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = fl ? '#fff' : (flare && Math.sin(time * 40) > 0 ? '#ffd0c8' : COL.red);
-      ctx.beginPath(); ctx.arc(x + 5, y + 5, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#2a0c0c'; ctx.fillRect(x + 3, y + 4, 1, 2); ctx.fillRect(x + 6, y + 4, 1, 2);
+    const tell = e.state === 'tell';
+    ctx.fillStyle = '#4b4e63'; ctx.fillRect(x, y + 4, e.w, e.h - 4);
+    ctx.fillStyle = '#6d7190'; ctx.fillRect(x + 2, y, e.w - 4, 6);
+    ctx.fillStyle = tell ? (Math.sin(time * 40) > 0 ? '#ffd0c8' : COL.red) : '#22232e';
+    ctx.fillRect(x, y + 5, 3, 4);
+    if (tell) {
+      const k = 1 - e.t / 0.55;
+      ctx.strokeStyle = COL.red; ctx.globalAlpha = 0.7;
+      ctx.beginPath(); ctx.arc(x + 1.5, y + 7, 10 - k * 8, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
     }
+    ctx.fillStyle = COL.redDeep; ctx.fillRect(x + 3, y + 2, 2, 2); ctx.fillRect(x + 7, y + 2, 2, 2);
+  }
+
+  function drawBell(bl) {
+    const x = Math.round(bl.x), y = Math.round(bl.y + Math.sin(time * 4) * 1.5);
+    const grow = Math.min(1, bl.t * 3);
+    ctx.globalAlpha = 0.25 + 0.15 * Math.sin(time * 8);
+    ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.arc(x, y, 13 * grow, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#c79d4f';
+    ctx.beginPath(); ctx.moveTo(x - 6 * grow, y + 5); ctx.quadraticCurveTo(x - 5 * grow, y - 7 * grow, x, y - 7 * grow);
+    ctx.quadraticCurveTo(x + 5 * grow, y - 7 * grow, x + 6 * grow, y + 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = COL.gold; ctx.fillRect(x - 6, y + 4, 12, 2);
+    ctx.fillStyle = '#5a3f1c'; ctx.fillRect(x - 1, y + 6, 2, 2);
   }
 
   function drawBoss() {
@@ -1453,7 +1368,7 @@
     ctx.fillStyle = angry ? (Math.sin(time * 40) > 0 ? '#ffffff' : COL.red) : (b.state === 'stunned' ? '#555' : COL.red);
     ctx.fillRect(bx + b.w / 2 - 6 + b.face * 2, by + 9, 12, 2);
     // clapper / glow during volley and toll
-    const glow = b.state === 'volley' ? b.glow : b.state === 'tollWind' ? COL.gold : null;
+    const glow = b.state === 'volley' ? b.glow : b.state === 'tollWind' ? COL.red : null;
     if (glow) {
       ctx.fillStyle = glow; ctx.globalAlpha = 0.4 + 0.3 * Math.sin(time * 30);
       ctx.beginPath(); ctx.arc(bx + b.w / 2, by + 12, 13, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
@@ -1492,29 +1407,6 @@
     const lx = f > 0 ? x + p.w : x - 3, ly = y + 7 + bob;
     ctx.fillStyle = '#5a4630'; ctx.fillRect(lx, ly, 3, 4);
     ctx.fillStyle = COL.ember; ctx.fillRect(lx + 1, ly + 1, 1, 2);
-
-    // slash
-    if (p.atkT > 0) {
-      const b = attackBox();
-      const k = p.atkT / 0.16;
-      ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.5 + k * 0.5; ctx.lineWidth = 2;
-      ctx.beginPath();
-      if (p.atkDir === 'side') { const cx = f > 0 ? b.x : b.x + b.w; ctx.arc(cx, b.y + b.h / 2, 16, f > 0 ? -1.1 : Math.PI - 1.1 + 0.2, f > 0 ? 1.1 : Math.PI + 1.1); }
-      else if (p.atkDir === 'up') ctx.arc(b.x + b.w / 2, b.y + b.h, 14, Math.PI + 0.3, -0.3);
-      else ctx.arc(b.x + b.w / 2, b.y, 14, 0.3, Math.PI - 0.3);
-      ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1;
-    }
-    // deflect ring
-    if (p.parryT > 0) {
-      ctx.strokeStyle = COL.parry; ctx.globalAlpha = 0.9;
-      ctx.beginPath(); ctx.arc(x + p.w / 2, y + p.h / 2, 11 + (1 - p.parryT / PARRY_T) * 3, 0, Math.PI * 2); ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    // mend charge
-    if (p.healT > 0) {
-      ctx.fillStyle = COL.ember;
-      ctx.fillRect(x - 2, y - 5, Math.round((p.w + 4) * p.healT / HEAL_T), 2);
-    }
   }
 
   // Darkness with light around the lantern, lit shrines and fire
@@ -1540,6 +1432,7 @@
     for (const e of enemies) hole(e.x + e.w / 2, e.y + e.h / 2, 30, 0.55);
     for (const h of hints) hole(h.x + 8, h.y + 8, 24, 0.4);
     if (boss) hole(boss.x + boss.w / 2, boss.y + boss.h / 2, 90, 0.7);
+    if (boss && boss.bell) hole(boss.bell.x, boss.bell.y, 50, 0.9);
     for (const w of waves) hole(w.x, w.y - 6, 26, 0.7);
     for (const m of markers) hole(m.x, FLOOR_Y - 20, 30, 0.6);
     ctx.drawImage(lightCanvas, 0, 0);
@@ -1582,20 +1475,11 @@
       } else { ctx.fillStyle = '#4a4560'; ctx.fillRect(x + 3, y + 8, 3, 2); }
       ctx.fillStyle = '#5c5675'; ctx.fillRect(x + 3, y, 3, 2);
     }
-    // flasks
-    for (let i = 0; i < MAX_FLASKS; i++) {
-      const x = 52 + i * 9, y = 11;
-      ctx.fillStyle = '#5c5675'; ctx.fillRect(x + 2, y, 3, 2);
-      ctx.fillStyle = i < p.flasks ? COL.ember : '#2a2638'; ctx.fillRect(x, y + 2, 7, 8);
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x + 1, y + 3, 1, 3);
-    }
-    // embers (3 parries = one flask)
-    for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = i < p.embers ? COL.parry : '#2a2638';
-      ctx.fillRect(73 + i * 5, 17, 3, 3);
-    }
-    if (!p.canDash && p.dashT <= 0) { ctx.fillStyle = '#4a4560'; } else ctx.fillStyle = COL.parry;
-    ctx.fillRect(73, 11, 13, 2);
+    // dash: lit when you can dash
+    ctx.fillStyle = (!p.canDash && p.dashT <= 0) ? '#4a4560' : COL.parry;
+    ctx.fillRect(52, 12, 9, 9);
+    ctx.fillStyle = COL.ink; ctx.fillRect(54, 14, 5, 5);
+    ctx.fillStyle = (!p.canDash && p.dashT <= 0) ? '#4a4560' : COL.parry; ctx.fillRect(55, 15, 3, 3);
     text(`Deaths ${run.deaths}`, VW - 10, 8, { align: 'right', color: COL.dim });
     text(fmtTime(run.time), VW - 10, 18, { align: 'right', color: COL.dim });
 
@@ -1613,12 +1497,12 @@
     // boss bar
     if (boss && boss.state !== 'wait') {
       const bw = 280, x = (VW - bw) / 2, y = VH - 22;
-      text('THE BELL WARDEN', VW / 2, y - 11, { align: 'center', color: COL.bone });
+      text(`THE BELL WARDEN   bells ${boss.maxHp - boss.hp}/${boss.maxHp}`, VW / 2, y - 11, { align: 'center', color: COL.bone });
       ctx.fillStyle = '#1a1622'; ctx.fillRect(x - 1, y - 1, bw + 2, 7);
       ctx.fillStyle = COL.redDeep; ctx.fillRect(x, y, bw, 5);
       ctx.fillStyle = boss.flash > 0 ? '#fff' : COL.red; ctx.fillRect(x, y, Math.round(bw * boss.hp / boss.maxHp), 5);
       ctx.fillStyle = '#1a1622';
-      ctx.fillRect(x + Math.round(bw * 24 / 36), y, 1, 5); ctx.fillRect(x + Math.round(bw * 12 / 36), y, 1, 5);
+      ctx.fillRect(x + Math.round(bw * 6 / 9), y, 1, 5); ctx.fillRect(x + Math.round(bw * 3 / 9), y, 1, 5);
     }
     if (banner.t > 0) {
       const a = Math.min(1, banner.t, (3.2 - banner.t) * 2);
@@ -1670,8 +1554,8 @@
     const L0 = LABEL[device];
     const lines = device === 'touch'
       ? ['Tap a choice to begin.']
-      : [`Move ${L0.move}   Jump ${L0.jump}   Strike ${L0.attack}   Dash ${L0.dash}`,
-         `Deflect ${L0.parry}   Mend ${L0.heal}   Pause ${device === 'gamepad' ? 'Start' : 'Esc'}   Sound M`];
+      : [`Move ${L0.move}   Jump ${L0.jump}   Dash ${L0.dash} (aim with ${L0.move})`,
+         `Pause ${device === 'gamepad' ? 'Start' : 'Esc'}   Sound M`];
     lines.forEach((l, i) => text(l, VW / 2, 206 + i * 12, { align: 'center', color: COL.dim }));
     if (save.best) text(`Best clear ${fmtTime(save.best.time)} with ${save.best.deaths} deaths`, VW / 2, 246, { align: 'center', color: COL.dim });
   }
@@ -1689,7 +1573,7 @@
     ctx.fillStyle = 'rgba(4,5,12,0.6)'; ctx.fillRect(0, 0, VW, VH);
     text('THE BELL IS SILENT', VW / 2, 60, { align: 'center', size: 16, color: COL.gold });
     text('You carried the lantern to the top of the Spire.', VW / 2, 90, { align: 'center' });
-    const rows = [['Time', fmtTime(run.time)], ['Deaths', String(run.deaths)], ['Deflects', String(run.parries)]];
+    const rows = [['Time', fmtTime(run.time)], ['Deaths', String(run.deaths)]];
     rows.forEach(([k, v], i) => {
       text(k, VW / 2 - 60, 120 + i * 14, { color: COL.dim });
       text(v, VW / 2 + 60, 120 + i * 14, { align: 'right' });
@@ -1700,6 +1584,7 @@
   }
 
   function render() {
+    if (lastMode !== mode) { lastMode = mode; document.body.classList.toggle('in-play', mode === 'play'); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (mode === 'title') { drawTitle(); }
     else if (mode === 'victory') { drawVictory(); }
