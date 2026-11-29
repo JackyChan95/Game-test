@@ -60,6 +60,8 @@ export const STR = {
     plantRate: (rate: string) => `${rate}/s`,
     nextDouble: (n: number, allGlowPct: number) => `at ${n}: light ×2, all\u00a0Glow\u00a0+${allGlowPct}%`,
     maxDoubled: 'every milestone reached',
+    /** Floats up from a plant in the garden when it reaches a milestone. */
+    milestoneLift: (pct: number) => `+${pct}% all Glow`,
     buy: (n: number, cost: string) => `Plant ${n > 1 ? `${n} · ` : ''}${cost}`,
     buyNone: 'Plant',
     upgradeBuy: (cost: string) => cost,

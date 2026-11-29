@@ -31,10 +31,15 @@ Rose stage, grant keepsakes, replay any scene, and run one Year of the sim bot.
 
 ## What's in it
 
-**Glasshouse (home).** Glow and Glow/s, the season goal, the glasshouse scene (tap to tend;
-cracked panes disappear as you mend them; plants fill in and brighten as you grow more), the twig in
-the jar (tap it), the Lamp Rose track from Chapter 9, Winter Rest after the Fair, plants with ×1 /
-×10 / Max, and upgrades.
+**Glasshouse (home).** Glow, Glow/s, the season goal and the garden stay pinned at the top while
+plants and upgrades scroll beneath. The garden grows as you plant: every plant has its own spot (moss
+carpets the front edge, Lantern Gourds hang from the eave like lanterns, the willow drapes over the
+shelf) and fills in with every few you buy; each purchase pops with a ring of light, and each
+milestone sends a wave of light through the glasshouse with "+10% all Glow". Stems sway, motes of light
+rise (more as Glow/s climbs), blooms brighten at each milestone, and the weather outside follows the
+season (petals, fireflies, falling leaves, snow on the roof). Bought tools appear in the scene and
+cracked panes disappear as you mend them. Tap the glass to tend; tap the jar for the twig. Below: the
+Lamp Rose track from Chapter 9, Winter Rest after the Fair, plants with ×1 / ×10 / Max, and upgrades.
 
 **Windowsill.** Six slots read left to right (three open; slots 4, 5 and 6 open in Chapters 2, 4
 and 5), Harmony, A Whole Day, Bonds, Correspondence and knacks, a readout of what's active and what
@@ -89,7 +94,9 @@ src/core/             Pure TypeScript game logic (no React Native imports): unit
 src/content/          Typed data: plants, upgrades, keepsakes, scenes/, chapters, rivals, events,
                       almanac, firsts, daily post, twig lines, strings (all UI text), balance.ts
 src/state/            Zustand store (immer), the 100 ms loop, AsyncStorage persistence
-src/ui/               Components and procedural SVG art (glasshouse, plants, card faces, lanterns)
+src/ui/               Components and procedural SVG art (plants, card faces, lanterns)
+src/ui/garden/        The living garden on the home screen: layout, plant drawings, sky and frame,
+                      particles (motes, weather) and growth bursts
 scripts/sim.ts        Balance sim          scripts/make-icons.js / make-sounds.ts  Asset generators
 docs/sim-report.md    Latest sim report
 ```
@@ -247,7 +254,7 @@ peaks. The run ends at the Fair where Chapter 12 plays. 200 luck seeds, P10 / me
 | The League preview equals the result when entering immediately | Yes: tested across seeds |
 | No chapter depends on a specific pulled keepsake | Yes: tested (story keepsakes are never in the pool; gates are counts) |
 | All text lives in content files; every scene is replayable | Yes: chapters, bonus scenes and epilogues in the Journal, keepsake moments in the Pressbook |
-| No layout overflow at 360 px; smooth with every plant owned | No page-level horizontal scroll at 360 px; 60 fps steady with all 11 tiers at 200 under 4× CPU throttle in Chromium (not yet measured on a physical phone) |
+| No layout overflow at 360 px; smooth with every plant owned | No page-level horizontal scroll at 360 px; with the animated garden, 57–60 fps under 4× CPU throttle in Chromium, from a Year 2 garden to a full Endless one (not yet measured on a physical phone) |
 | Sim targets met, report in the README | Yes: 20 of 20 targets pass |
 
 ## Known limits

@@ -5,7 +5,7 @@ import { useFmt } from '../hooks';
 import { Label, Num, Small } from '../Text';
 import { C, F } from '../theme';
 
-/** Glow and Glow/s at the top, with the quieter currencies beside them. */
+/** Glow and Glow/s at the top, with the quieter currencies stacked beside them (kept short: it's pinned above the garden). */
 export function Header() {
   const f = useFmt();
   const year = useGame((s) => s.game.year);
@@ -17,8 +17,16 @@ export function Header() {
   const seeds = useGame((s) => s.game.seeds);
   return (
     <View style={styles.wrap}>
-      <View style={styles.top}>
-        <Label>{STR.glasshouse.yearSeason(year, STR.seasons[season])}</Label>
+      <Label>{STR.glasshouse.yearSeason(year, STR.seasons[season])}</Label>
+      <View style={styles.row}>
+        <View style={styles.main}>
+          <Num style={styles.glow} accessibilityLabel={`${f.n(glow)} ${STR.currency.glow}`}>
+            {f.n(glow)} <Small dim>{STR.currency.glow}</Small>
+          </Num>
+          <Num dim style={styles.rate}>
+            {STR.glasshouse.perSec(f.rate(rate))}
+          </Num>
+        </View>
         <View style={styles.minor}>
           <Small dim accessibilityLabel={`${petals} ${STR.currency.petals}`}>
             <Num style={styles.minorNum}>{f.int(petals)}</Num> {STR.currency.petals}
@@ -33,21 +41,16 @@ export function Header() {
           ) : null}
         </View>
       </View>
-      <Num style={styles.glow} accessibilityLabel={`${f.n(glow)} ${STR.currency.glow}`}>
-        {f.n(glow)} <Small dim>{STR.currency.glow}</Small>
-      </Num>
-      <Num dim style={styles.rate}>
-        {STR.glasshouse.perSec(f.rate(rate))}
-      </Num>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingTop: 8, paddingBottom: 8 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  minor: { flexDirection: 'row', gap: 12 },
+  wrap: { paddingTop: 6, paddingBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  main: { flex: 1, minWidth: 0 },
+  minor: { alignItems: 'flex-end', paddingBottom: 2 },
   minorNum: { fontSize: 14, color: C.paper },
-  glow: { fontFamily: F.serifBold, fontSize: 34, lineHeight: 42, marginTop: 4 },
+  glow: { fontFamily: F.serifBold, fontSize: 34, lineHeight: 42, marginTop: 2 },
   rate: { fontSize: 15 },
 });
