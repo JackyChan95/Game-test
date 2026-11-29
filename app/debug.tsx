@@ -59,7 +59,7 @@ export default function DebugScreen() {
       <Heading style={styles.h}>{STR.debug.currencies}</Heading>
       <View style={styles.row}>
         <Button small variant="ghost" label={STR.debug.addGlow} onPress={() => act((s) => {
-          const need = Math.max(0, currentGoal(s) - s.glowThisYear);
+          const need = Math.max(0, currentGoal(s) - s.glowThisSeason);
           addGlow(s, need + 1);
           checkGoal(s);
           checkChapters(s);
@@ -106,6 +106,7 @@ export default function DebugScreen() {
             s.fairDone = false;
             s.goalReached = false;
             s.seasonPlayMs = 0;
+            s.glowThisSeason = 0;
             checkGoal(s);
           })
         }

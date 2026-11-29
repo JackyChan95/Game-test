@@ -9,6 +9,7 @@ import {
   derive,
   maxBuyable,
   milestoneMult,
+  milestonesReached,
   nextMilestone,
   plantCost,
   tend,
@@ -18,7 +19,7 @@ import {
 } from '../economy';
 import { tick, tendAction } from '../game';
 import { applyOffline, previewOffline } from '../offline';
-import { plantAvailable, seasonGoal, yearGoalFactor } from '../seasons';
+import { plantAvailable, seasonGoal } from '../seasons';
 import { newGame, sill } from './helpers';
 
 const moss = PLANT_BY_ID.glowmoss;
@@ -76,19 +77,53 @@ describe('plant output', () => {
     const s = newGame();
     s.plants = { glowmoss: 10, lampLily: 3 };
     expect(derive(s).glowPerSec).toBeCloseTo(10 * 0.2 + 3 * 1.6);
-    s.plants.glowmoss = 25;
-    expect(derive(s).glowPerSec).toBeCloseTo(25 * 0.2 * 2 + 3 * 1.6);
+  });
+
+  it('a milestone doubles its plant and lifts all Glow', () => {
+    const s = newGame();
+    const lift = BALANCE.plants.milestoneAllGlow;
+    s.plants = { glowmoss: 25, lampLily: 3 };
+    expect(derive(s).glowPerSec).toBeCloseTo((25 * 0.2 * 2 + 3 * 1.6) * (1 + lift));
+    // Lifts add up across plants: Glowmoss at 50 (two) and Lamp Lily at 25 (one).
+    s.plants = { glowmoss: 50, lampLily: 25 };
+    expect(milestonesReached(s)).toBe(3);
+    expect(derive(s).glowPerSec).toBeCloseTo((50 * 0.2 * 4 + 25 * 1.6 * 2) * (1 + 3 * lift));
+  });
+
+  it('milestones follow the owned count, so they go when the plants do', () => {
+    const s = newGame();
+    s.plants = { glowmoss: 100, emberFern: 30 };
+    expect(milestonesReached(s)).toBe(4);
+    s.plants = {};
+    expect(milestonesReached(s)).toBe(0);
+    expect(derive(s).bonuses.parts.tended).toBe(1);
   });
 
   it('applies panes, plant care, seeds and sill Growth', () => {
     const s = newGame();
+    const { panes, care } = BALANCE.upgrades;
     s.plants = { glowmoss: 10 };
     s.upgrades = { 'panes-1': true, 'care-glowmoss-1': true };
     s.seedsLifetime = 10; // +20%
-    expect(derive(s).glowPerSec).toBeCloseTo(10 * 0.2 * 1.25 * 2 * 1.2);
+    const base = 10 * 0.2 * panes.mult * care.mult * (1 + care.allGlow) * 1.2;
+    expect(derive(s).glowPerSec).toBeCloseTo(base);
     // A Gilded Growth-lean keepsake at level 1: +22.5% Growth.
     sill(s, ['return-post']);
-    expect(derive(s).glowPerSec).toBeCloseTo(10 * 0.2 * 1.25 * 2 * 1.2 * 1.225);
+    expect(derive(s).glowPerSec).toBeCloseTo(base * 1.225);
+  });
+
+  it('a care rank multiplies its plant and lifts all Glow', () => {
+    const s = newGame();
+    const { care } = BALANCE.upgrades;
+    s.plants = { glowmoss: 10, lampLily: 10 };
+    s.upgrades = { 'care-glowmoss-1': true, 'care-glowmoss-2': true };
+    const d = derive(s);
+    expect(d.bonuses.parts.tended).toBeCloseTo(1 + 2 * care.allGlow);
+    expect(d.plantRates.glowmoss).toBeCloseTo(10 * 0.2 * care.mult ** 2 * (1 + 2 * care.allGlow));
+    // Lamp Lily has no care of its own but still gets the lift.
+    expect(d.plantRates.lampLily).toBeCloseTo(10 * 1.6 * (1 + 2 * care.allGlow));
+    expect(UPGRADE_BY_ID['care-glowmoss-1'].desc).toContain(`×${care.mult}`);
+    expect(UPGRADE_BY_ID['care-glowmoss-1'].desc).toContain(`+${Math.round(care.allGlow * 100)}%`);
   });
 
   it('accrues Glow over time in the tick', () => {
@@ -98,6 +133,7 @@ describe('plant output', () => {
     for (let i = 0; i < 10; i++) tick(s, 100);
     expect(s.glow - before).toBeCloseTo(16);
     expect(s.glowThisYear).toBeCloseTo(16);
+    expect(s.glowThisSeason).toBeCloseTo(16);
     expect(s.glowLifetime).toBeCloseTo(16);
   });
 
@@ -136,39 +172,52 @@ describe('seasonal plant gating', () => {
 });
 
 describe('season goals', () => {
-  it('Year 1 goals from balance, growing by the per-Year schedule', () => {
+  it('goals come from the Year-by-season table and always rise', () => {
     const s = newGame();
-    const [sp, su, au, wi] = BALANCE.seasons.goals;
-    expect(seasonGoal(s, 1, 'spring')).toBe(sp);
-    expect(seasonGoal(s, 1, 'summer')).toBe(su);
-    expect(seasonGoal(s, 1, 'autumn')).toBe(au);
-    expect(seasonGoal(s, 1, 'winter')).toBe(wi);
-    expect(seasonGoal(s, 2, 'spring')).toBe(sp * yearGoalFactor(2));
-    expect(seasonGoal(s, 3, 'winter')).toBe(wi * yearGoalFactor(3));
-    // Goals always rise season to season and Year to Year.
-    expect(sp < su && su < au && au < wi).toBe(true);
-    expect(yearGoalFactor(2)).toBeGreaterThan(1);
-    expect(yearGoalFactor(5)).toBeGreaterThan(yearGoalFactor(4));
+    const rows = BALANCE.seasons.goals;
+    const seasons = ['spring', 'summer', 'autumn', 'winter'] as const;
+    rows.forEach((row, y) => {
+      seasons.forEach((season, i) => expect(seasonGoal(s, y + 1, season)).toBe(row[i]));
+      // Season to season, and Year to Year.
+      for (let i = 1; i < 4; i++) expect(row[i]).toBeGreaterThan(row[i - 1]);
+      if (y > 0) row.forEach((g, i) => expect(g).toBeGreaterThan(rows[y - 1][i]));
+    });
   });
 
-  it('the per-Year schedule repeats its last value (Endless)', () => {
-    const list = BALANCE.seasons.perYearList;
-    if (!list.length) return;
-    const last = list[list.length - 1];
-    expect(yearGoalFactor(list.length + 3) / yearGoalFactor(list.length + 2)).toBeCloseTo(last);
+  it('past the table, goals hold until the story is finished', () => {
+    const s = newGame();
+    const n = BALANCE.seasons.goals.length;
+    expect(seasonGoal(s, n + 1, 'winter')).toBe(seasonGoal(s, n, 'winter'));
+    expect(seasonGoal(s, n + 3, 'spring')).toBe(seasonGoal(s, n, 'spring'));
+  });
+
+  it('Endless starts the Year after the story ends, with goals of its own that grow each Year', () => {
+    const s = newGame();
+    const { goals, endlessGoals, endlessGrowth: g } = BALANCE.seasons;
+    const n = goals.length;
+    s.endless = true;
+    s.storyDoneYear = n;
+    expect(seasonGoal(s, n, 'winter')).toBe(goals[n - 1][3]);
+    expect(seasonGoal(s, n + 1, 'winter')).toBe(endlessGoals[3]);
+    expect(seasonGoal(s, n + 1, 'spring')).toBeGreaterThan(goals[n - 1][0]);
+    expect(seasonGoal(s, n + 3, 'spring') / seasonGoal(s, n + 2, 'spring')).toBeCloseTo(g);
+    // Finishing late (in Year n + 2): Endless starts in Year n + 3.
+    s.storyDoneYear = n + 2;
+    expect(seasonGoal(s, n + 2, 'summer')).toBe(goals[n - 1][1]);
+    expect(seasonGoal(s, n + 3, 'summer')).toBe(endlessGoals[1]);
   });
 
   it('Early Thaw takes 15% off', () => {
     const s = newGame();
     s.almanac['early-thaw'] = 1;
-    expect(seasonGoal(s, 1, 'spring')).toBeCloseTo(BALANCE.seasons.goals[0] * 0.85);
+    expect(seasonGoal(s, 1, 'spring')).toBeCloseTo(BALANCE.seasons.goals[0][0] * 0.85);
   });
 
   it('reaching the goal opens the event once', () => {
     const s = newGame();
     s.plants = { emberFern: 150 };
     while (!s.goalReached) tick(s, 1000);
-    expect(s.glowThisYear).toBeGreaterThanOrEqual(BALANCE.seasons.goals[0]);
+    expect(s.glowThisSeason).toBeGreaterThanOrEqual(BALANCE.seasons.goals[0][0]);
     expect(s.notices.some((n) => n.text.includes('Spring Show'))).toBe(true);
   });
 });
@@ -246,14 +295,15 @@ describe('upgrades', () => {
     expect(buyUpgrade(s, 'care-glowmoss-1')).toBe(false);
   });
 
-  it('panes come in order, each ×1.25', () => {
+  it('panes come in order, each multiplying all Glow', () => {
     const s = newGame();
+    const x = BALANCE.upgrades.panes.mult;
     s.glow = 1e12;
     expect(buyUpgrade(s, 'panes-2')).toBe(false);
     expect(buyUpgrade(s, 'panes-1')).toBe(true);
     expect(buyUpgrade(s, 'panes-2')).toBe(true);
     s.plants = { glowmoss: 1 };
-    expect(derive(s).glowPerSec).toBeCloseTo(0.2 * 1.25 * 1.25);
+    expect(derive(s).glowPerSec).toBeCloseTo(0.2 * x * x);
   });
 
   it('shows the next rank of each line', () => {

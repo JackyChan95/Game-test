@@ -75,9 +75,9 @@ export const UPGRADES: UpgradeDef[] = [
     Array.from({ length: B.care.ranks }, (_, r): UpgradeDef => ({
       id: `care-${p.id}-${r + 1}`,
       name: `${p.name}: ${CARE_NAMES[r] ?? `Care ${ROMAN[r]}`}`,
-      desc: `${CARE_DESC[r] ?? 'More care.'} ${p.name} ×${B.care.mult}.`,
+      desc: `${CARE_DESC[r] ?? 'More care.'} ${p.name} ×${B.care.mult}, and all Glow +${Math.round(B.care.allGlow * 100)}%.`,
       cost: B.care.costFactor * p.baseCost * Math.pow(B.care.costGrowth, r),
-      effect: { kind: 'plantMult', plantId: p.id, x: B.care.mult },
+      effect: { kind: 'plantMult', plantId: p.id, x: B.care.mult, allGlow: B.care.allGlow },
       group: `care-${p.id}`,
       rank: r + 1,
       requires: {

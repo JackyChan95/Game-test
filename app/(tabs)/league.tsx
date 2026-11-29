@@ -24,7 +24,7 @@ export default function LeagueScreen() {
   const season = useGame((s) => s.game.season);
   const goalReached = useGame((s) => s.game.goalReached);
   const fairDone = useGame((s) => s.game.season === 'winter' && s.game.fairDone);
-  const earned = useGame((s) => s.game.glowThisYear);
+  const earned = useGame((s) => s.game.glowThisSeason);
   const goal = useGame((s) => currentGoal(s.game));
   const history = useGame((s) => s.game.eventHistory);
   const endless = useGame((s) => s.game.endless);

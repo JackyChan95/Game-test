@@ -40,7 +40,7 @@ export interface PlantDef {
 
 export type UpgradeEffect =
   | { kind: 'globalMult'; x: number }
-  | { kind: 'plantMult'; plantId: PlantId; x: number }
+  | { kind: 'plantMult'; plantId: PlantId; x: number; /** Also added to all Glow (0.02 = +2%). */ allGlow?: number }
   | { kind: 'tendMult'; x: number }
   | { kind: 'autoTend'; perSec: number }
   | { kind: 'offlineCapHours'; hours: number };
@@ -339,6 +339,8 @@ export interface GameState {
 
   glow: Num;
   glowThisYear: Num;
+  /** Glow earned since this season began. The season's goal counts this, so each season starts from zero. */
+  glowThisSeason: Num;
   glowLifetime: Num;
 
   plants: Record<PlantId, number>;
@@ -376,6 +378,8 @@ export interface GameState {
   eventHistory: EventResult[];
   lampRose: number;
   endless: boolean;
+  /** The Year Chapter 12 played (0 until then). Endless goal growth counts from it. */
+  storyDoneYear: number;
 
   lastSeen: number;
   lastDailyPost: string | null;

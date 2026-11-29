@@ -13,9 +13,10 @@ export function own(state: GameState, ids: string[], level = 1, stars = 0): void
   for (const id of ids) state.keepsakes[id] = { level, stars, n: Object.keys(state.keepsakes).length + 1 };
 }
 
-/** Put this Year's Glow earned exactly at the current season's goal (times a factor). */
+/** Put this season's Glow earned exactly at its goal (times a factor). */
 export function reachGoal(state: GameState, factor = 1): void {
-  state.glowThisYear = currentGoal(state) * factor;
+  state.glowThisSeason = currentGoal(state) * factor;
+  state.glowThisYear = Math.max(state.glowThisYear, state.glowThisSeason);
 }
 
 /** Own and place keepsakes on the sill, left to right, opening slots as needed. */

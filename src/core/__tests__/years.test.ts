@@ -27,7 +27,7 @@ describe('Winter Rest', () => {
     const s = newGame();
     s.season = 'winter';
     s.fairDone = true;
-    const goal = BALANCE.seasons.goals[3];
+    const goal = BALANCE.seasons.goals[0][3];
     s.glowThisYear = goal;
     expect(seedsForRest(s)).toBe(F);
     s.glowThisYear = 16 * goal;
@@ -59,6 +59,7 @@ describe('Winter Rest', () => {
     expect(s.plants).toEqual({});
     expect(s.upgrades).toEqual({});
     expect(s.glowThisYear).toBe(0);
+    expect(s.glowThisSeason).toBe(0);
     expect(s.petals).toBe(77);
     expect(s.keepsakes.rows).toBeDefined();
     expect(s.seeds).toBe(F);
@@ -137,7 +138,7 @@ describe('Lamp Rose', () => {
     expect(offeringStatus(s).ready).toBe(false);
     s.features.lampRose = true;
     own(s, KEEPSAKES.slice(0, 23).map((k) => k.id));
-    s.glow = 1e15;
+    s.glow = 1e30; // plenty for any offering
     expect(offeringStatus(s)).toMatchObject({ timeOk: true, keepsakesOk: false, ready: false });
     own(s, [KEEPSAKES[23].id]);
     expect(offeringStatus(s).ready).toBe(true);
@@ -187,13 +188,13 @@ describe('the whole story', () => {
     s.plants = { auroraWillow: 3000 };
     const played: number[] = [];
     const fair = () => {
-      s.glowThisYear = seasonGoal(s, s.year, s.season) * 2;
+      s.glowThisSeason = seasonGoal(s, s.year, s.season) * 2;
       tick(s, 100);
       enterEventAction(s);
     };
     const runYear = () => {
       for (let i = 0; i < 4; i++) {
-        s.glowThisYear = Math.max(s.glowThisYear, seasonGoal(s, s.year, s.season) * 1.01);
+        s.glowThisSeason = Math.max(s.glowThisSeason, seasonGoal(s, s.year, s.season) * 1.01);
         for (let t = 0; t < 30; t++) tick(s, 1000);
         if (s.season === 'winter') fair();
         else enterEventAction(s);
@@ -227,6 +228,7 @@ describe('the whole story', () => {
     played.push(s.chapter);
     expect(played).toEqual([4, 8, 11, 12]);
     expect(s.endless).toBe(true);
+    expect(s.storyDoneYear).toBe(4);
     expect(s.keepsakes['coming-home']).toBeDefined();
   });
 });

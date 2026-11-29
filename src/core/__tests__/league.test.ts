@@ -122,13 +122,18 @@ describe('League board and entering', () => {
     expect(s.eventHistory).toHaveLength(1);
   });
 
-  it('a waiting player opens the next event straight away if already past its goal', () => {
+  it('each season goal starts from zero, however long you waited before', () => {
     const s = newGame();
     s.plants = { lampLily: 10 };
-    s.glowThisYear = BALANCE.seasons.goals[1] * 2; // past Summer's goal too
+    reachGoal(s, 1000); // waited a long time in Spring: far past Summer's goal in total
     tick(s, 100);
     enterEventAction(s);
     expect(s.season).toBe('summer');
+    expect(s.glowThisSeason).toBe(0);
+    tick(s, 100);
+    expect(s.goalReached).toBe(false);
+    s.glowThisSeason = BALANCE.seasons.goals[0][1];
+    tick(s, 100);
     expect(s.goalReached).toBe(true);
   });
 

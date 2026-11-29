@@ -64,7 +64,10 @@ export function applyReward(state: GameState, r: Reward): void {
       break;
     case 'unlock':
       state.features[r.feature] = true;
-      if (r.feature === 'endless') state.endless = true;
+      if (r.feature === 'endless') {
+        state.endless = true;
+        state.storyDoneYear = state.year;
+      }
       break;
   }
 }

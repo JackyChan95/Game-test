@@ -6,6 +6,7 @@ import type { GameState } from './types';
 export function addGlow(state: GameState, amount: N.Num): void {
   state.glow = N.add(state.glow, amount);
   state.glowThisYear = N.add(state.glowThisYear, amount);
+  state.glowThisSeason = N.add(state.glowThisSeason, amount);
   state.glowLifetime = N.add(state.glowLifetime, amount);
 }
 

@@ -46,7 +46,7 @@ export const STR = {
     yearSeason: (year: number, season: string) => `Year ${year} · ${season}`,
     perSec: (rate: string) => `${rate} Glow/s`,
     goalLabel: (season: string) => `${season} goal`,
-    goalProgress: (earned: string, goal: string) => `${earned} / ${goal} Glow this Year`,
+    goalProgress: (earned: string, goal: string) => `${earned} / ${goal} Glow this season`,
     goalDone: (eventName: string) => `The ${eventName} is open. Enter from the League whenever you're ready.`,
     fairDone: 'The Fair is over for this Year. Stay as long as you like.',
     tendHint: 'Tap the glasshouse to tend it.',
@@ -58,8 +58,8 @@ export const STR = {
     buyModes: { one: '×1', ten: '×10', max: 'Max' },
     owned: (n: number) => `${n} grown`,
     plantRate: (rate: string) => `${rate}/s`,
-    nextDouble: (n: number) => `light doubles at ${n}`,
-    maxDoubled: 'fully doubled',
+    nextDouble: (n: number, allGlowPct: number) => `at ${n}: light ×2, all\u00a0Glow\u00a0+${allGlowPct}%`,
+    maxDoubled: 'every milestone reached',
     buy: (n: number, cost: string) => `Plant ${n > 1 ? `${n} · ` : ''}${cost}`,
     buyNone: 'Plant',
     upgradeBuy: (cost: string) => cost,
@@ -74,7 +74,7 @@ export const STR = {
     titleEndless: 'The Coastal League',
     endlessBlurb: "Saltmarsh, Gull's Reach and Port Ember have joined. They grow faster every Year than Wickhaven ever did.",
     yearEvent: (year: number, event: string) => `Year ${year} · ${event}`,
-    locked: (goal: string, event: string) => `Reach ${goal} Glow this Year to open the ${event}.`,
+    locked: (goal: string, event: string) => `Reach ${goal} Glow this season to open the ${event}.`,
     open: 'Open now. Enter whenever you are ready.',
     fairDone: 'The Lantern Fair is over for this Year.',
     enterNow: (pebbles: string, place: string) => `Enter now: ${pebbles} Pebbles, ${place}`,
@@ -415,8 +415,8 @@ export const STR = {
 
   notices: {
     petal: 'A petal fell.',
-    milestone: (plant: string, count: number, petals: number) =>
-      `${count} ${plant}: their light doubles.${petals > 0 ? ` +${petals} ${plural(petals, 'Petal', 'Petals')}.` : ''}`,
+    milestone: (plant: string, count: number, allGlowPct: number, petals: number) =>
+      `${count} ${plant}: their light doubles, and all Glow +${allGlowPct}%.${petals > 0 ? ` +${petals} ${plural(petals, 'Petal', 'Petals')}.` : ''}`,
     first: (title: string, stamps: number) => `${title}. +${stamps} Stamps.`,
     goalReached: (eventName: string) => `The ${eventName} is open.`,
     dailyPost: 'Dilly left something at the door.',

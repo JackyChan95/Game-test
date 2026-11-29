@@ -3,6 +3,7 @@ import { UPGRADES } from '../content/upgrades';
 import { almanacTotal } from './almanac';
 import { uniqueOwned } from './keepsakes';
 import { lampRoseGlowPct } from './lampRose';
+import { milestonesReached } from './milestones';
 import { evaluateSill, type SillEval } from './sill';
 import type { GameState } from './types';
 
@@ -13,6 +14,8 @@ export interface Bonuses {
   /** Parts of globalMult, for the readout. */
   parts: {
     panes: number;
+    /** 1 + every milestone's and care rank's all-Glow lift, added together. */
+    tended: number;
     sillGrowth: number;
     seeds: number;
     deepRoots: number;
@@ -37,6 +40,7 @@ export function collectBonuses(state: GameState): Bonuses {
   let tendFromTools = 1;
   let autoTendPerSec = 0;
   let toolCapHours = 0;
+  let careLift = 0;
   const plantMult: Record<string, number> = {};
   for (const u of UPGRADES) {
     if (!state.upgrades[u.id]) continue;
@@ -47,6 +51,7 @@ export function collectBonuses(state: GameState): Bonuses {
         break;
       case 'plantMult':
         plantMult[e.plantId] = (plantMult[e.plantId] ?? 1) * e.x;
+        careLift += e.allGlow ?? 0;
         break;
       case 'tendMult':
         tendFromTools *= e.x;
@@ -66,7 +71,8 @@ export function collectBonuses(state: GameState): Bonuses {
   const lampRose = 1 + lampRoseGlowPct(state);
   const warmMemories = 1 + (almanacTotal(state, 'perKeepsakeGlow') / 100) * uniqueOwned(state);
   const sillGrowth = 1 + sill.growth;
-  const globalMult = panes * sillGrowth * seeds * deepRoots * lampRose * warmMemories;
+  const tended = 1 + BALANCE.plants.milestoneAllGlow * milestonesReached(state) + careLift;
+  const globalMult = panes * tended * sillGrowth * seeds * deepRoots * lampRose * warmMemories;
 
   const ansel = sill.bonds.ansel ? SB.ansel.petalsAndTending[sill.bonds.ansel - 1] : 0;
   const dilly = sill.bonds.dilly ? SB.dilly.stamps[sill.bonds.dilly - 1] : 0;
@@ -86,7 +92,7 @@ export function collectBonuses(state: GameState): Bonuses {
   return {
     sill,
     globalMult,
-    parts: { panes, sillGrowth, seeds, deepRoots, lampRose, warmMemories },
+    parts: { panes, tended, sillGrowth, seeds, deepRoots, lampRose, warmMemories },
     plantMult,
     tendMult,
     autoTendPerSec,

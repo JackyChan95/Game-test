@@ -113,7 +113,7 @@ function checkTwigNotice(state: GameState): void {
 export function checkGoal(state: GameState): void {
   if (state.goalReached) return;
   if (state.season === 'winter' && state.fairDone) return;
-  if (state.glowThisYear >= currentGoal(state)) {
+  if (state.glowThisSeason >= currentGoal(state)) {
     state.goalReached = true;
     pushNotice(state, STR.notices.goalReached(eventFor(state.season).name));
   }

@@ -2,7 +2,21 @@ import { ALMANAC } from '../content/almanac';
 import { BALANCE } from '../content/balance';
 import { PLANTS } from '../content/plants';
 import { almanacStatus } from './almanac';
-import { derive, milestoneMult, plantCost, tend, tendGain, upgradeStatus, visibleUpgrades, buyPlant, buyUpgrade, type Derived } from './economy';
+import {
+  bulkCost,
+  buyPlant,
+  buyUpgrade,
+  derive,
+  milestoneCount,
+  milestoneMult,
+  nextMilestone,
+  plantCost,
+  tend,
+  tendGain,
+  upgradeStatus,
+  visibleUpgrades,
+  type Derived,
+} from './economy';
 import { buyAlmanacAction, enterEventAction, levelUpAction, offeringAction, tick, winterRestAction } from './game';
 import { canLevelUp, levelCost } from './keepsakes';
 import { lampRoseCharm, offeringStatus } from './lampRose';
@@ -33,6 +47,8 @@ export interface BotConfig {
   dailyPostPerYear: boolean;
   /** Spend Stamps on envelopes (off proves the story never needs a pull). */
   buyEnvelopes: boolean;
+  /** Stop buying to save for a Lamp Rose offering when it's this many seconds of income away. */
+  offeringSaveSec: number;
 }
 
 export const DEFAULT_BOT: BotConfig = {
@@ -44,6 +60,7 @@ export const DEFAULT_BOT: BotConfig = {
   maxWaitMs: 30 * 60_000,
   dailyPostPerYear: true,
   buyEnvelopes: true,
+  offeringSaveSec: 600,
 };
 
 export interface EventLog {
@@ -275,28 +292,40 @@ function chooseSpecialOrder(s: GameState): string | null {
   return (pairing ?? opts.find((k) => k.lean === 'charm') ?? opts[0]).id;
 }
 
-/** Buy whatever pays back fastest, counting the wait to afford it. */
+/**
+ * Buy whatever pays back fastest, counting the wait to afford it. A plant is
+ * weighed both one at a time and as a run up to its next milestone, since a
+ * milestone's lift to all Glow is what keeps early plants worth growing.
+ */
 export function buyGreedy(s: GameState, cfg: BotConfig = DEFAULT_BOT): number {
   let bought = 0;
   let d: Derived = derive(s);
-  for (let guard = 0; guard < 2000; guard++) {
+  const step = BALANCE.plants.milestoneAllGlow;
+  for (let guard = 0; guard < 4000; guard++) {
     const tg = tendGain(d);
     const taps = cfg.tendsPerSec + d.bonuses.autoTendPerSec;
     const tendShare = BALANCE.tending.pctOfRate * d.bonuses.tendMult * taps;
     const effRate = Math.max(1e-9, d.glowPerSec + taps * tg);
+    // Adding x to the all-Glow lift scales everything by (tended + x) / tended.
+    const lifted = (x: number, extra: number) => ((d.glowPerSec + extra) * x) / d.bonuses.parts.tended;
     let bestScore = Infinity;
-    let best: { kind: 'plant' | 'upgrade'; id: string; cost: number } | null = null;
+    let best: { kind: 'plant' | 'upgrade'; id: string; cost: number; first: number } | null = null;
     for (const p of PLANTS) {
       if (!plantAvailable(p, s)) continue;
       const o = s.plants[p.id] ?? 0;
       const unit = p.rate * (d.bonuses.plantMult[p.id] ?? 1) * d.bonuses.globalMult;
-      const delta = unit * ((o + 1) * milestoneMult(o + 1) - o * milestoneMult(o)) * (1 + tendShare);
-      if (delta <= 0) continue;
-      const cost = plantCost(p, o);
-      const sc = Math.max(0, (cost - s.glow) / effRate) + cost / delta;
-      if (sc < bestScore) {
-        bestScore = sc;
-        best = { kind: 'plant', id: p.id, cost };
+      const first = plantCost(p, o);
+      const next = nextMilestone(o);
+      for (const t of next && next > o + 1 ? [o + 1, next] : [o + 1]) {
+        const own = unit * (t * milestoneMult(t) - o * milestoneMult(o));
+        const delta = (own + lifted(step * (milestoneCount(t) - milestoneCount(o)), own)) * (1 + tendShare);
+        if (delta <= 0) continue;
+        const cost = t === o + 1 ? first : bulkCost(p, o, t - o);
+        const sc = Math.max(0, (cost - s.glow) / effRate) + cost / delta;
+        if (sc < bestScore) {
+          bestScore = sc;
+          best = { kind: 'plant', id: p.id, cost, first };
+        }
       }
     }
     for (const u of visibleUpgrades(s)) {
@@ -305,23 +334,31 @@ export function buyGreedy(s: GameState, cfg: BotConfig = DEFAULT_BOT): number {
       let delta = 0;
       const e = u.effect;
       if (e.kind === 'globalMult') delta = d.glowPerSec * (e.x - 1) * (1 + tendShare);
-      else if (e.kind === 'plantMult') delta = (d.plantRates[e.plantId] ?? 0) * (e.x - 1) * (1 + tendShare);
-      else if (e.kind === 'tendMult') delta = taps * tg * (e.x - 1);
+      else if (e.kind === 'plantMult') {
+        const own = (d.plantRates[e.plantId] ?? 0) * (e.x - 1);
+        delta = (own + lifted(e.allGlow ?? 0, own)) * (1 + tendShare);
+      } else if (e.kind === 'tendMult') delta = taps * tg * (e.x - 1);
       else if (e.kind === 'autoTend') delta = e.perSec * tg;
       if (delta <= 0) continue;
       const sc = Math.max(0, (u.cost - s.glow) / effRate) + u.cost / delta;
       if (sc < bestScore) {
         bestScore = sc;
-        best = { kind: 'upgrade', id: u.id, cost: u.cost };
+        best = { kind: 'upgrade', id: u.id, cost: u.cost, first: u.cost };
       }
     }
-    if (!best || best.cost > s.glow) break;
+    // A run toward a milestone is bought a plant at a time, as soon as the next one is affordable.
+    if (!best || best.first > s.glow) break;
     if (best.kind === 'plant') {
+      const p = PLANTS.find((x) => x.id === best!.id)!;
+      const before = s.plants[p.id] ?? 0;
       buyPlant(s, best.id, 1);
       bought++;
-      // Cheap incremental update: only this plant's output changed (unless a milestone paid Petals, which doesn't matter here).
-      const p = PLANTS.find((x) => x.id === best!.id)!;
       const o = s.plants[p.id];
+      if (milestoneCount(o) !== milestoneCount(before)) {
+        d = derive(s);
+        continue;
+      }
+      // Cheap incremental update: only this plant's output changed.
       const r = p.rate * o * milestoneMult(o) * (d.bonuses.plantMult[p.id] ?? 1) * d.bonuses.globalMult;
       d = { ...d, plantRates: { ...d.plantRates, [p.id]: r }, glowPerSec: d.glowPerSec - (d.plantRates[p.id] ?? 0) + r };
     } else {
@@ -413,7 +450,12 @@ export function botStep(s: GameState, mem: Memory, cfg: BotConfig, log: YearLog)
     log.lampStages.push({ stage: s.lampRose, season: s.season, minute: s.yearPlayMs / 60_000 });
     mem.growthKey = '';
   }
-  buyGreedy(s, cfg);
+  // Save up for a Lamp Rose offering that's only waiting on Glow (as a player
+  // would, once the twig's notice appears), unless it's far out of reach.
+  const st = offeringStatus(s);
+  const saving =
+    st.trackOpen && st.timeOk && st.keepsakesOk && !st.affordable && st.cost - s.glow <= derive(s).glowPerSec * cfg.offeringSaveSec;
+  if (!saving) buyGreedy(s, cfg);
 
   const d = derive(s);
   const taps = Math.round(cfg.tendsPerSec * (cfg.stepMs / 1000));

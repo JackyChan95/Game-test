@@ -14,7 +14,7 @@ Android and web.
 ```bash
 npm install
 npx expo start              # press w for web, or scan the QR code with Expo Go
-npm test                    # 128 Jest tests for src/core
+npm test                    # 132 Jest tests for src/core
 npm run typecheck
 npm run sim                 # balance sim: 200 luck seeds across 4 workers (~30 s)
 npx tsx scripts/sim.ts --seeds 40 --markdown   # quicker, Markdown output
@@ -104,15 +104,21 @@ fields fill from a fresh game.
 Every tunable lives in `src/content/balance.ts` (plus per-item data in the content files). The
 formulas are the spec's, with the tuned constants below.
 
-- **Plants** cost base × 1.15^owned; output doubles at 25, 50, 100, 150 and 200 owned. Plant gating
-  repeats every Year (Spring plants first, new ones each season; Aurora Willow all Year from Year 2).
+- **Plants** cost base × 1.15^owned. Each milestone (25, 50, 100, 150 and 200 owned) doubles that
+  plant and adds +10% to all Glow; the lifts add up across plants, so early plants stay worth growing.
+  Milestones follow the owned count, so they reset with the plants. Plant gating repeats every Year
+  (Spring plants first, new ones each season; Aurora Willow all Year from Year 2).
 - **Tending**: 1 + 5% of Glow/s, with a 1.8% chance of a Petal (idle play reaches ~91% of active).
-- **Upgrades**: Mend the Panes ×6 (each ×1.25), Plant care 4 ranks per plant (×2, 25 × base × 30^rank,
-  needs 5 owned), Copper Watering Can, Rain Chain, Rain Barrel. 41 for the eight story plants.
+- **Upgrades**: Mend the Panes ×6 (each ×1.5), Plant care 4 ranks per plant (each ×3 for that plant
+  and +2% to all Glow; 25 × base × 30^rank, needs 5 owned), Copper Watering Can, Rain Chain, Rain
+  Barrel. 41 for the eight story plants.
 - **Offline**: 60% efficiency for up to 8 h; bonuses add percentage points up to 100%.
-- **Season goals** (Glow earned this Year): 600K → 20M → 600M → 16B in Year 1, growing ×200 into
-  Year 2, ×60 into Year 3, ×10 into Year 4 and after.
-- **Pebbles** = floor(47.5 × log10(1 + Glow/s) × (1 + Charm/100) × bonuses). Matching-hue keepsakes
+- **Season goals** count Glow earned since the season began, so every season starts from zero. They
+  come from a table by Year (spring / summer / autumn / winter), tuned so seasons last about the same:
+  Year 1 1.1e8 / 1.8e11 / 5e12 / 8.5e13; Year 2 4e11 / 3e14 / 2.3e15 / 7.5e15; Year 3 9e14 / 1.3e16 /
+  2.1e16 / 3.3e16; Year 4 2e16 / 8.3e16 / 1.03e17 / 1.3e17. Later Years hold at Year 4's until the
+  story is finished; Endless Years start at 2.8e19 / 7e19 / 7.9e19 / 8.7e19 and grow ×1.3 a Year.
+- **Pebbles** = floor(32 × log10(1 + Glow/s) × (1 + Charm/100) × bonuses). Matching-hue keepsakes
   count ×1.3. Rivals: Year-1 Fair score × growth^(Year − 1) × event scale (×1.2 at a Show of their hue);
   1.55 a Year, Juniper 1.7. Wickhaven rivals stop improving after Year 4.
 - **Keepsakes** (Growth / Charm at level 1): Sketch 4% / 11, Watercolor 8% / 10, Gilded 15% / 18,
@@ -123,8 +129,9 @@ formulas are the spec's, with the tuned constants below.
 - **Seeds** = floor(12 × (Glow earned this Year ÷ Winter goal)^¼); each Seed ever earned +2% Glow.
 - **Almanac**: 13 nodes / 16 ranks in four branches; cost doubles down each branch (1, 2, 4, 8, 16).
 - **Lamp Rose**: First Leaf (Year 3, 24 keepsakes) +10% Glow; Bud (Year 3 Autumn, 28) +25% Glow and
-  +155 Charm; Lamp Rose (Year 4, 32) +50% Glow and Charm ×2 at events. Effects add up. Offerings are a
+  +285 Charm; Lamp Rose (Year 4, 32) +50% Glow and Charm ×2 at events. Effects add up. Offerings are a
   quarter of this Year's goal for the stage's earliest season.
+- **Milestone Petals**: 1 / 2 / 2 / 3 / 5 for the five milestones, × 3.8^(Year − 1).
 
 ## Decisions
 
@@ -140,14 +147,25 @@ Where the spec was ambiguous or its parts conflicted, these were settled with th
   doubles your Charm at events**.
 - With the spec's √ Seeds and the "rest when Seeds per minute peaks" rule, Glow kept growing after the
   Fair and the bot banked ~3,300 Seeds in Year 1, so **Seeds use a fourth root (factor 12)**.
-- A constant ×50 goal growth gave Years 2–3 of ~20 minutes and a long Year 4, so **goal growth decays
-  (×200, ×60, ×10)**.
+- A constant ×50 goal growth gave Years 2–3 of ~20 minutes and a long Year 4, so goal growth first
+  decayed (×200, ×60, ×10); it's now a goal table by Year and season (next point).
+- Early plants faded to under 1% of Glow/s, so **milestones also lift all Glow (+10% each)**, **care
+  ranks give ×3 and +2% to all Glow**, and **Mend the Panes gives ×1.5**. In Year 1 the first three
+  plants now carry 35–48% of Glow/s through their lifts (their own light is under 1% by Winter).
+- Seasons could open with their goal already met (waiting in Summer pre-paid Autumn), so **each
+  season's goal counts only Glow earned since it began**, and goals are a table by Year and season,
+  tuned so seasons last about the same time (8–13 minutes).
 
 Calls made during building and tuning (all in `balance.ts` / content):
 
-- Numbers retuned with the sim: Year 1 goals ×20, Pebbles base 47.5, hue match ×1.3, Charm by rarity,
-  Bud +155 Charm, Petal and Stamp sources, Chapter 3's Stamps (800). Spec starting values are noted in
-  comments where they changed.
+- Numbers retuned with the sim: the goal table, Pebbles base 32, hue match ×1.3, Charm by rarity,
+  Bud +285 Charm (it lands just before the Year 3 Fair, so it's what brings you within reach of
+  Juniper), milestone Petals (smaller, since milestones now lift all Glow), Petal and Stamp sources,
+  Chapter 3's Stamps (800). Spec starting values are noted in comments where they changed.
+- **Goals hold at Year 4's until the story is finished.** A player who misses the Year 4 win (late
+  keepsake luck) catches up in Year 5 or 6 instead of facing bigger goals with no new plants. Endless
+  Years, which bring three new plants, have their own goals growing ×1.3 a Year (Fairs at ~30–35
+  minutes, seasons ~8 minutes).
 - **Wickhaven rivals peak after Year 4.** Without it, a player who misses the Year 4 win falls further
   behind every Year and could never finish the story (a fail state). Years 1–4 are untouched.
 - Lamp Rose offerings are priced off the stage's earliest season, so a late 32nd keepsake doesn't
@@ -164,58 +182,60 @@ Calls made during building and tuning (all in `balance.ts` / content):
 
 ## Balance sim
 
-The bot buys whatever pays back fastest (counting the wait to afford it), tends twice a second,
+The bot buys whatever pays back fastest (counting the wait to afford it, and weighing a plant both
+one at a time and as a run to its next milestone), saves for a Lamp Rose offering once it's within 10
+minutes of income, tends twice a second,
 opens envelopes in tens, levels its best keepsakes, rearranges its sill for each event's hue, enters
 an event once five more minutes of waiting wouldn't gain a place, and Winter-Rests when Seeds per minute
 peaks. The run ends at the Fair where Chapter 12 plays. 200 luck seeds, P10 / median / P90:
 
 |  | Year 1 | Year 2 | Year 3 | Year 4 |
 |---|---|---|---|---|
-| Minutes in spring | 13.2 / 13.3 / 13.4 | 11.3 / 12.7 / 14.7 | 7.6 / 8.1 / 8.6 | 3.9 / 4.2 / 4.4 |
-| Minutes in summer | 6.4 / 7.2 / 7.7 | 4.7 / 5.6 / 8.4 | 2.1 / 2.4 / 5.4 | 1.0 / 1.0 / 1.3 |
-| Minutes in autumn | 9.4 / 10.8 / 12.5 | 3.0 / 5.3 / 7.8 | 3.7 / 6.0 / 7.2 | 3.2 / 3.4 / 3.7 |
-| Minutes in winter | 13.3 / 16.0 / 17.0 | 7.3 / 9.9 / 10.9 | 16.2 / 18.1 / 19.9 | 25.1 / 27.2 / 28.6 |
-| Active minutes to the Fair | 43.3 / 47.3 / 49.4 | 30.7 / 34.0 / 37.0 | 32.1 / 35.5 / 37.9 | 33.3 / 36.0 / 37.9 |
-| Minutes until Winter Rest | 67.6 / 73.8 / 76.9 | 37.2 / 41.2 / 44.9 | 32.6 / 36.0 / 38.4 | — |
-| Place, spring event | 6 / 6 / 6 | 1 / 2 / 3 | 1 / 1 / 1 | 1 / 1 / 1 |
-| Place, summer event | 5 / 5 / 5 | 1 / 2 / 2 | 1 / 1 / 2 | 1 / 1 / 1 |
-| Place, autumn event | 5 / 6 / 6 | 1 / 3 / 4 | 1 / 1 / 2 | 1 / 1 / 1 |
-| Place, Lantern Fair | 5 / 5 / 6 | 2 / 3 / 3 | 2 / 2 / 2 | 1 / 1 / 1 |
-| Fair Pebbles ÷ Juniper | 0.44 / 0.48 / 0.54 | 0.71 / 0.78 / 0.85 | 0.87 / 0.94 / 0.99 | 1.18 / 1.25 / 1.32 |
-| Unique keepsakes (end of Year) | 17 / 18 / 20 | 25 / 27 / 29 | 31 / 33 / 34 | 34 / 36 / 37 |
-| Sill level (end of Year) | 5.8 / 6.0 / 7.0 | 10.3 / 11.2 / 12.3 | 17.8 / 18.0 / 19.0 | 24.0 / 25.0 / 25.7 |
-| Paid envelopes | 20 / 20 / 20 | 30 / 40 / 50 | 30 / 40 / 40 | 40 / 40 / 50 |
-| Stamps earned | 2455 / 2603 / 2780 | 3222 / 3675 / 4376 | 3563 / 3780 / 4124 | 3985 / 4060 / 4225 |
-| Petals earned | 371 / 415 / 474 | 1284 / 1482 / 1760 | 5072 / 5494 / 6290 | 21059 / 21299 / 24492 |
-| Seeds gathered | 27 / 27 / 27 | 15 / 15 / 15 | 12 / 12 / 12 | 0 / 0 / 0 |
+| Minutes in spring | 12.1 / 12.2 / 12.3 | 7.6 / 8.3 / 9.1 | 9.4 / 10.1 / 10.7 | 7.4 / 8.1 / 8.6 |
+| Minutes in summer | 9.8 / 10.9 / 11.6 | 7.1 / 8.2 / 9.0 | 9.5 / 10.1 / 10.6 | 8.2 / 8.6 / 9.4 |
+| Minutes in autumn | 9.8 / 11.2 / 11.8 | 8.9 / 9.8 / 11.5 | 8.4 / 8.9 / 9.5 | 8.0 / 8.4 / 9.0 |
+| Minutes in winter | 11.5 / 13.0 / 13.6 | 9.2 / 9.9 / 10.8 | 8.6 / 9.1 / 9.8 | 7.8 / 8.3 / 8.8 |
+| Active minutes to the Fair | 43.7 / 47.3 / 49.3 | 33.9 / 36.4 / 39.0 | 35.9 / 38.4 / 40.3 | 31.8 / 33.4 / 35.9 |
+| Minutes until Winter Rest | 62.2 / 67.7 / 70.6 | 34.4 / 36.9 / 39.5 | 36.4 / 38.9 / 40.8 | 46.1 / 46.1 / 46.1 |
+| Place, spring event | 5 / 5 / 5 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |
+| Place, summer event | 5 / 5 / 5 | 1 / 2 / 2 | 1 / 2 / 2 | 1 / 1 / 1 |
+| Place, autumn event | 5 / 6 / 6 | 2 / 3 / 4 | 1 / 1 / 2 | 1 / 1 / 1 |
+| Place, Lantern Fair | 5 / 5 / 6 | 3 / 3 / 4 | 2 / 2 / 2 | 1 / 1 / 1 |
+| Fair Pebbles ÷ Juniper | 0.46 / 0.49 / 0.54 | 0.65 / 0.71 / 0.76 | 0.87 / 0.93 / 0.98 | 1.11 / 1.18 / 1.24 |
+| Unique keepsakes (end of Year) | 17 / 18 / 21 | 25 / 27 / 29 | 31 / 33 / 34 | 34 / 36 / 37 |
+| Sill level (end of Year) | 5.6 / 6.0 / 6.6 | 11.0 / 11.3 / 12.2 | 18.0 / 18.2 / 19.0 | 23.8 / 24.2 / 25.0 |
+| Paid envelopes | 20 / 20 / 30 | 40 / 40 / 50 | 30 / 40 / 40 | 40 / 40 / 40 |
+| Stamps earned | 2715 / 2885 / 3067 | 3668 / 3914 / 4309 | 3247 / 3494 / 3666 | 3985 / 4060 / 4120 |
+| Petals earned | 361 / 407 / 458 | 1367 / 1574 / 1774 | 4977 / 5370 / 6232 | 18532 / 18802 / 22317 |
+| Seeds gathered | 20 / 20 / 21 | 13 / 13 / 13 | 14 / 14 / 14 | 0 / 0 / 0 |
 
-- First Leaf reached at (Year.season) 3.25 / 3.25 / 3.25; on schedule (Year 3, before the Fair): 100%
-- Bud reached at (Year.season) 3.50 / 3.50 / 3.50; on schedule (Year 3 Autumn, before the Fair): 100%
-- Lamp Rose reached at (Year.season) 4.25 / 4.25 / 4.50; on schedule (Year 4, before the Fair): 100%
+- First Leaf reached at (Year.season) 3.00 / 3.00 / 3.00; on schedule (Year 3, before the Fair): 100%
+- Bud reached at (Year.season) 3.50 / 3.50 / 3.50; on schedule (Year 3 Autumn, before the Fair): 99%
+- Lamp Rose reached at (Year.season) 4.00 / 4.00 / 4.25; on schedule (Year 4, before the Fair): 100%
 - Chapter 12 played in Year 4 / 4 / 4 (200/200 runs within 6 Years)
 
 - PASS  Year 1 active minutes to the Fair ≈ 45–60 (median 47.3)
-- PASS  Year 2 active minutes to the Fair ≈ 30–40 (median 34.0)
-- PASS  Year 3 active minutes to the Fair ≈ 30–40 (median 35.5)
-- PASS  Year 4 active minutes to the Fair ≈ 30–40 (median 36.0)
+- PASS  Year 2 active minutes to the Fair ≈ 30–40 (median 36.4)
+- PASS  Year 3 active minutes to the Fair ≈ 30–40 (median 38.4)
+- PASS  Year 4 active minutes to the Fair ≈ 30–40 (median 33.4)
 - PASS  Year 1 Fair placement ≈ 5 (median 5)
 - PASS  Year 2 Fair placement ≈ 3 (median 3)
 - PASS  Year 3 Fair placement ≈ 2 (median 2)
 - PASS  Year 4 Fair placement ≈ 1 (median 1)
-- PASS  Year 3 within about 10% of Juniper (median 94% of her Pebbles)
+- PASS  Year 3 within about 10% of Juniper (median 93% of her Pebbles)
 - PASS  First Leaf on schedule at 10th-percentile luck (100% of runs)
-- PASS  Bud on schedule at 10th-percentile luck (100% of runs)
+- PASS  Bud on schedule at 10th-percentile luck (99% of runs)
 - PASS  Lamp Rose on schedule at 10th-percentile luck (100% of runs)
 - PASS  Median sill level ≈ 6 at the end of Year 1 (median 6.0)
-- PASS  Median sill level ≈ 12 at the end of Year 2 (median 11.2)
-- PASS  Median sill level ≈ 18 at the end of Year 3 (median 18.0)
-- PASS  Median sill level ≈ 25 at the end of Year 4 (median 25.0)
+- PASS  Median sill level ≈ 12 at the end of Year 2 (median 11.3)
+- PASS  Median sill level ≈ 18 at the end of Year 3 (median 18.2)
+- PASS  Median sill level ≈ 25 at the end of Year 4 (median 24.2)
 - PASS  About 25 paid envelopes in Year 1 (median 20)
 - PASS  About 35 paid envelopes in Year 2 (median 40)
 - PASS  About 35 paid envelopes in Year 3 (median 40)
 - PASS  About 35 paid envelopes in Year 4 (median 40)
 
-(200 seeds in 28 s)
+(200 seeds in 34 s)
 
 ## Done means
 
@@ -231,6 +251,10 @@ peaks. The run ends at the Fair where Chapter 12 plays. 200 luck seeds, P10 / me
 | Sim targets met, report in the README | Yes: 20 of 20 targets pass |
 
 ## Known limits
+
+- From Year 2 on, Glow/s levels off a few minutes into each Year (every upgrade bought, plant costs
+  outpacing income), so later seasons have fewer purchases than Year 1's. The Endless plants raise
+  that ceiling.
 
 - Card illustrations are empty slots (as specified); the art is procedural SVG.
 - Sounds are three small procedural WAVs (`scripts/make-sounds.ts`); swap in recorded sounds later.

@@ -8,7 +8,7 @@ export function canWinterRest(state: GameState): boolean {
   return state.season === 'winter' && state.fairDone;
 }
 
-/** Seeds = floor(25 × (Glow earned this Year ÷ this Year's Winter goal)^exponent). The spec's exponent is ½. */
+/** Seeds = floor(factor × (Glow earned this Year ÷ this Year's Winter goal)^exponent). The spec's exponent is ½. */
 export function seedsForRest(state: GameState): number {
   const goal = seasonGoal(state, state.year, 'winter');
   if (goal <= 0) return 0;
@@ -40,6 +40,7 @@ export function winterRest(state: GameState): number {
   state.yearPlayMs = 0;
   state.glow = BALANCE.start.glow;
   state.glowThisYear = 0;
+  state.glowThisSeason = 0;
   state.plants = {};
   state.milestones = {};
   state.upgrades = {};

@@ -211,6 +211,7 @@ export function enterEvent(state: GameState, now = 0): EventResult | null {
     state.season = nextSeason(state.season)!;
     state.goalReached = false;
     state.seasonPlayMs = 0;
+    state.glowThisSeason = 0;
   }
   return result;
 }

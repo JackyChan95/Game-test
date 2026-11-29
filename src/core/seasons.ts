@@ -13,20 +13,27 @@ export function isAtOrAfter(year: number, season: SeasonId, minYear: number, min
   return year > minYear || (year === minYear && seasonIndex(season) >= seasonIndex(minSeason));
 }
 
-/** Glow earned this Year needed to open a season's event. */
-export function seasonGoal(state: Pick<GameState, 'almanac'>, year: number, season: SeasonId): number {
-  const base = BALANCE.seasons.goals[seasonIndex(season)] * yearGoalFactor(year);
+/**
+ * Glow to earn within a season (from its start) to open its event. Past the
+ * table, goals hold at its last row until the story is finished (so a player
+ * who misses the Year 4 win can always catch up). Endless Years, which start
+ * the Year after the story ends, have goals of their own that grow each Year.
+ */
+export function seasonGoal(
+  state: Pick<GameState, 'almanac' | 'endless' | 'storyDoneYear'>,
+  year: number,
+  season: SeasonId,
+): number {
+  const S = BALANCE.seasons;
+  const y = Math.max(1, year);
+  const i = seasonIndex(season);
+  const firstEndless = Math.max(S.goals.length, state.storyDoneYear || 0) + 1;
+  const base =
+    state.endless && y >= firstEndless
+      ? S.endlessGoals[i] * Math.pow(S.endlessGrowth, y - firstEndless)
+      : S.goals[Math.min(y, S.goals.length) - 1][i];
   const discount = almanacTotal(state, 'goalDiscount') / 100;
   return base * (1 - discount);
-}
-
-/** Product of the per-Year goal growth up to this Year. */
-export function yearGoalFactor(year: number): number {
-  const list = BALANCE.seasons.perYearList;
-  if (!list.length) return Math.pow(BALANCE.seasons.perYear, year - 1);
-  let f = 1;
-  for (let y = 2; y <= year; y++) f *= list[Math.min(y - 2, list.length - 1)];
-  return f;
 }
 
 export function currentGoal(state: GameState): number {

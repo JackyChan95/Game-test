@@ -31,6 +31,7 @@ export function createNewGame(now: number, seed?: number): GameState {
 
     glow: BALANCE.start.glow,
     glowThisYear: 0,
+    glowThisSeason: 0,
     glowLifetime: 0,
 
     plants: {},
@@ -66,6 +67,7 @@ export function createNewGame(now: number, seed?: number): GameState {
     eventHistory: [],
     lampRose: 0,
     endless: false,
+    storyDoneYear: 0,
 
     lastSeen: now,
     lastDailyPost: null,

@@ -11,7 +11,7 @@ export function GoalBar() {
   const f = useFmt();
   const season = useGame((s) => s.game.season);
   const goal = useGame((s) => currentGoal(s.game));
-  const earned = useGame((s) => Math.floor(s.game.glowThisYear));
+  const earned = useGame((s) => Math.floor(s.game.glowThisSeason));
   const reached = useGame((s) => s.game.goalReached);
   const fairDone = useGame((s) => s.game.season === 'winter' && s.game.fairDone);
   const ev = eventFor(season);

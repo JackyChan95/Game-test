@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { BALANCE } from '../../content/balance';
 import { PLANTS } from '../../content/plants';
 import { STR } from '../../content/strings';
 import { bulkCost, buyPlant, buyQuantity, canBuyPlant, nextMilestone, type BuyMode } from '../../core/economy';
@@ -56,7 +57,7 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
           {owned > 0 ? ` · ${STR.glasshouse.plantRate(f.rate(rate))}` : ''}
         </Small>
         <Small dim style={styles.faint}>
-          {next ? STR.glasshouse.nextDouble(next) : STR.glasshouse.maxDoubled}
+          {next ? STR.glasshouse.nextDouble(next, Math.round(BALANCE.plants.milestoneAllGlow * 100)) : STR.glasshouse.maxDoubled}
         </Small>
       </View>
       <Button

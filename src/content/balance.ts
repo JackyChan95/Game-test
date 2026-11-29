@@ -23,8 +23,10 @@ export const BALANCE = {
     costGrowth: 1.15,
     milestones: [25, 50, 100, 150, 200],
     milestoneMult: 2,
+    /** Every milestone reached, on any plant, also adds this to all Glow (they add up). */
+    milestoneAllGlow: 0.1, // not in the spec; added so early plants stay worth growing
     /** Petals for each milestone, × petalYearScale^(Year−1). */
-    milestonePetals: [3, 5, 7, 10, 13], // not in the spec; tuned
+    milestonePetals: [1, 2, 2, 3, 5], // not in the spec; tuned (smaller since milestones also lift all Glow)
   },
 
   tending: {
@@ -34,8 +36,9 @@ export const BALANCE = {
   },
 
   upgrades: {
-    panes: { costs: [2e3, 1e5, 5e6, 2.5e8, 1.2e10, 6e11], mult: 1.25 },
-    care: { ranks: 4, costFactor: 25, costGrowth: 30, mult: 2, minOwned: 5 },
+    panes: { costs: [2e3, 1e5, 5e6, 2.5e8, 1.2e10, 6e11], mult: 1.5 }, // spec start: ×1.25
+    /** Each care rank multiplies its plant by mult and adds allGlow to all Glow. */
+    care: { ranks: 4, costFactor: 25, costGrowth: 30, mult: 3, allGlow: 0.02, minOwned: 5 }, // spec start: ×2, no allGlow
     wateringCan: { cost: 300, tendMult: 2 },
     rainChain: { cost: 25e3, perSec: 1 },
     rainBarrel: { cost: 2e6, hours: 2 },
@@ -49,11 +52,23 @@ export const BALANCE = {
   },
 
   seasons: {
-    /** Glow earned this Year to open each season's event. */
-    goals: [600e3, 20e6, 600e6, 16e9] as [number, number, number, number], // spec start: 30K, 1M, 30M, 800M
-    perYear: 50,
-    /** Goal growth into Year 2, Year 3, …; the last value repeats (Endless). Empty = perYear every Year. */
-    perYearList: [200, 60, 10] as number[], // spec start: ×50 every Year (decaying schedule agreed)
+    /**
+     * Glow to earn within each season to open its event, counted from the
+     * season's start. One row per Year: spring, summer, autumn, winter. Tuned
+     * with the sim so seasons last about the same time.
+     * Spec start: 30K, 1M, 30M, 800M Glow this Year, ×50 every Year.
+     */
+    goals: [
+      [1.1e8, 1.8e11, 5e12, 8.5e13], // Year 1
+      [4e11, 3e14, 2.3e15, 7.5e15], // Year 2
+      [9e14, 1.3e16, 2.1e16, 3.3e16], // Year 3
+      [2e16, 8.3e16, 1.03e17, 1.3e17], // Year 4
+    ] as [number, number, number, number][],
+    /** Past the last row, goals hold at it until the story is finished (no fail states). */
+    /** The first Endless Year, when the Endless plants arrive. */
+    endlessGoals: [2.8e19, 7e19, 7.9e19, 8.7e19] as [number, number, number, number],
+    /** Each later Endless Year, every goal grows this much. */
+    endlessGrowth: 1.3,
   },
 
   events: {
@@ -74,7 +89,7 @@ export const BALANCE = {
   petalYearScale: 3.8, // not in the spec; tuned so levels reach ~6/12/18/25
 
   pebbles: {
-    base: 47.5, // spec start: 100
+    base: 32, // spec start: 100
     /** Pebbles = base × log10(1 + Glow/s) × (1 + Charm / charmDivisor) × bonuses. */
     charmDivisor: 100,
     /** Keepsakes matching the event's hue count ×1.3 toward Charm. */
