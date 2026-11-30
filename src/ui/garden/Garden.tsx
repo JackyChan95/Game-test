@@ -193,7 +193,7 @@ function careRanks(upgrades: Record<string, true>): Record<string, number> {
 export function Garden() {
   const { height: winH } = useWindowDimensions();
   const [W, setW] = useState(0);
-  const H = Math.round(Math.min(W * 0.6, winH * 0.29));
+  const H = Math.round(Math.min(W * 0.54, winH * 0.27));
   const f = useFmt();
   const reduce = useReduceMotion();
 
@@ -209,6 +209,7 @@ export function Garden() {
   const light = useGame((s) => Math.round(Math.log10(1 + s.derived.glowPerSec) * 2) / 2);
   const lampRose = useGame((s) => s.game.lampRose);
   const chapter = useGame((s) => s.game.chapter);
+  const tends = useGame((s) => Math.min(3, s.game.stats.tends));
 
   const shown = useMemo(
     () => PLANTS.filter((p) => SPOTS[p.id] && (plantAvailable(p, { year, season, endless }) || (owned[p.id] ?? 0) > 0)),
@@ -268,6 +269,11 @@ export function Garden() {
   // ---- tending and the twig
   const [twigLine, setTwigLine] = useState<string | null>(null);
   const twigTap = useRef(0);
+  useEffect(() => {
+    if (!twigLine) return;
+    const id = setTimeout(() => setTwigLine(null), 6000);
+    return () => clearTimeout(id);
+  }, [twigLine]);
   const onTend = (x: number, y: number) => {
     const r = act(tendAction);
     softTick();
@@ -295,6 +301,9 @@ export function Garden() {
     return { n, m: milestoneCount(n), c: care[id] ?? 0 };
   };
   const jarBox = { w: Math.max(44, JAR.size * H * 1.5), h: Math.max(44, JAR.size * H * 1.8) };
+  // A small bubble in the garden, only when there's something to say: the
+  // first-plant tip, how to tend (until you have a few times), or the twig.
+  const message = twigLine ?? (!anyPlants ? STR.glasshouse.tutorial : tends < 3 ? STR.glasshouse.tendHint : null);
 
   return (
     <View>
@@ -334,6 +343,15 @@ export function Garden() {
               </View>
               <Motes H={H} sources={sources} count={moteCount} />
               <Bursts bursts={bursts} W={W} H={H} reduce={reduce} onDone={done} />
+              {message ? (
+                <View style={styles.bubbleWrap}>
+                  <View style={styles.bubble}>
+                    <Small style={styles.bubbleText} numberOfLines={2} accessibilityLiveRegion="polite">
+                      {message}
+                    </Small>
+                  </View>
+                </View>
+              ) : null}
             </View>
           </Pressable>
         )}
@@ -346,11 +364,6 @@ export function Garden() {
           />
         )}
       </View>
-      <View style={styles.caption}>
-        <Small dim style={styles.captionText} numberOfLines={2}>
-          {twigLine ?? (anyPlants ? STR.glasshouse.tendHint : STR.glasshouse.tutorial)}
-        </Small>
-      </View>
     </View>
   );
 }
@@ -358,6 +371,7 @@ export function Garden() {
 const styles = StyleSheet.create({
   scene: { width: '100%', borderRadius: 12, overflow: 'hidden', backgroundColor: C.dusk2 },
   abs: { position: 'absolute' },
-  caption: { minHeight: 28, justifyContent: 'center', paddingTop: 4, paddingBottom: 2 },
-  captionText: { textAlign: 'center', fontFamily: F.serifItalic, fontSize: 14 },
+  bubbleWrap: { position: 'absolute', left: 10, right: 10, bottom: 8, alignItems: 'center' },
+  bubble: { backgroundColor: 'rgba(18,22,34,0.8)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5, maxWidth: '100%' },
+  bubbleText: { textAlign: 'center', fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.paper },
 });

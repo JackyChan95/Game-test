@@ -49,6 +49,11 @@ export const STR = {
     goalProgress: (earned: string, goal: string) => `${earned} / ${goal} Glow this season`,
     goalDone: (eventName: string) => `The ${eventName} is open. Enter from the League whenever you're ready.`,
     fairDone: 'The Fair is over for this Year. Stay as long as you like.',
+    // The short versions, for the bar above the garden.
+    goalShort: (earned: string, goal: string) => `${earned} / ${goal}`,
+    goalA11y: (season: string, earned: string, goal: string) => `${season} goal: ${earned} of ${goal} Glow this season`,
+    goalOpenShort: (eventName: string) => `${eventName} is open`,
+    fairDoneShort: 'Fair over. Rest when ready.',
     tendHint: 'Tap the glasshouse to tend it.',
     tutorial: 'Plant the moss first. The tin says START HERE.',
     tendA11y: 'Tend the glasshouse',
@@ -58,7 +63,7 @@ export const STR = {
     buyModes: { one: '×1', ten: '×10', max: 'Max' },
     owned: (n: number) => `${n} grown`,
     plantRate: (rate: string) => `${rate}/s`,
-    nextDouble: (n: number, allGlowPct: number) => `at ${n}: light ×2, all\u00a0Glow\u00a0+${allGlowPct}%`,
+    nextDouble: (n: number, allGlowPct: number) => `×2 at ${n} · +${allGlowPct}%\u00a0all\u00a0Glow`,
     maxDoubled: 'every milestone reached',
     /** Floats up from a plant in the garden when it reaches a milestone. */
     milestoneLift: (pct: number) => `+${pct}% all Glow`,

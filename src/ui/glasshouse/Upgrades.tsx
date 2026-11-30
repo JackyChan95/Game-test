@@ -32,7 +32,9 @@ export function UpgradeList() {
           <View key={u.id} style={styles.row}>
             <View style={styles.text}>
               <Body style={styles.name}>{u.name}</Body>
-              <Small dim>{u.desc}</Small>
+              <Small dim style={styles.desc}>
+                {u.desc}
+              </Small>
               {needs ? (
                 <Small style={styles.needs}>
                   {STR.glasshouse.upgradeNeeds(needs.owned ?? 1, PLANT_BY_ID[needs.plantId!].name)}
@@ -63,11 +65,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.gap,
-    paddingVertical: 10,
+    paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: C.line,
   },
   text: { flex: 1, minWidth: 0 },
-  name: { fontFamily: F.serifBold, fontSize: 16 },
+  name: { fontFamily: F.serifBold, fontSize: 15, lineHeight: 20 },
+  desc: { fontSize: 13, lineHeight: 18 },
   needs: { color: C.paperFaint, marginTop: 2 },
 });

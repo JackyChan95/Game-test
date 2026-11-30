@@ -31,14 +31,15 @@ Rose stage, grant keepsakes, replay any scene, and run one Year of the sim bot.
 
 ## What's in it
 
-**Glasshouse (home).** Glow, Glow/s, the season goal and the garden stay pinned at the top while
-plants and upgrades scroll beneath. The garden grows as you plant: every plant has its own spot (moss
+**Glasshouse (home).** A short bar (Glow, Glow/s, the Year and the season goal) and the garden stay
+pinned at the top while everything else scrolls beneath; Petals, Stamps and Seeds head the list. The garden grows as you plant: every plant has its own spot (moss
 carpets the front edge, Lantern Gourds hang from the eave like lanterns, the willow drapes over the
 shelf) and fills in with every few you buy; each purchase pops with a ring of light, and each
 milestone sends a wave of light through the glasshouse with "+10% all Glow". Stems sway, motes of light
 rise (more as Glow/s climbs), blooms brighten at each milestone, and the weather outside follows the
 season (petals, fireflies, falling leaves, snow on the roof). Bought tools appear in the scene and
-cracked panes disappear as you mend them. Tap the glass to tend; tap the jar for the twig. Below: the
+cracked panes disappear as you mend them. Tap the glass to tend; tap the jar for the twig (tips and
+the twig's lines appear in a small bubble in the garden, only when there's something to say). Below: the
 Lamp Rose track from Chapter 9, Winter Rest after the Fair, plants with ×1 / ×10 / Max, and upgrades.
 
 **Windowsill.** Six slots read left to right (three open; slots 4, 5 and 6 open in Chapters 2, 4

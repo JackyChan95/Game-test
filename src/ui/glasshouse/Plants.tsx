@@ -52,11 +52,11 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
       <PlantIcon p={p} owned={owned} />
       <View style={styles.rowText}>
         <Body style={styles.name}>{p.name}</Body>
-        <Small dim>
+        <Small dim style={styles.meta}>
           {STR.glasshouse.owned(owned)}
           {owned > 0 ? ` · ${STR.glasshouse.plantRate(f.rate(rate))}` : ''}
         </Small>
-        <Small dim style={styles.faint}>
+        <Small dim style={[styles.meta, styles.faint]}>
           {next ? STR.glasshouse.nextDouble(next, Math.round(BALANCE.plants.milestoneAllGlow * 100)) : STR.glasshouse.maxDoubled}
         </Small>
       </View>
@@ -118,13 +118,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: S.gap,
-    paddingVertical: 10,
+    paddingVertical: 7,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: C.line,
   },
   lockedRow: { opacity: 0.6 },
   rowText: { flex: 1, minWidth: 0 },
-  name: { fontFamily: F.serifBold, fontSize: 17 },
+  name: { fontFamily: F.serifBold, fontSize: 16, lineHeight: 21 },
+  meta: { fontSize: 13, lineHeight: 18 },
   faint: { color: C.paperFaint },
   buy: { flexShrink: 0, maxWidth: 190 },
 });
