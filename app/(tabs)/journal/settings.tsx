@@ -8,6 +8,7 @@ import { exportSave, importSave } from '../../../src/core/save';
 import { addVisitor, makeShareCode, parseShareCode, removeVisitor } from '../../../src/core/share';
 import { createNewGame } from '../../../src/core/state';
 import type { Settings } from '../../../src/core/types';
+import { useCloudStatus } from '../../../src/state/cloud';
 import { clearSave } from '../../../src/state/persistence';
 import { saveNow } from '../../../src/state/runtime';
 import { act, useGame } from '../../../src/state/store';
@@ -39,6 +40,7 @@ export default function SettingsScreen() {
   const [importing, setImporting] = useState<string | null>(null);
   const [importError, setImportError] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const cloud = useCloudStatus();
 
   const addCode = () => {
     try {
@@ -55,7 +57,7 @@ export default function SettingsScreen() {
     try {
       const g = importSave(importing ?? '', Date.now());
       useGame.getState().replace(g);
-      saveNow();
+      saveNow({ cloud: 'now' });
       setImporting(null);
       setImportError(false);
     } catch {
@@ -69,7 +71,7 @@ export default function SettingsScreen() {
     const fresh = createNewGame(Date.now());
     startNewGame(fresh);
     useGame.getState().replace(fresh);
-    saveNow();
+    saveNow({ cloud: 'now' });
     router.replace('/');
   };
 
@@ -151,6 +153,9 @@ export default function SettingsScreen() {
 
       <Heading style={styles.heading}>{STR.settings.save}</Heading>
       <Small dim>{STR.settings.saveBlurb}</Small>
+      <Small style={[styles.gap, cloud === 'on' && styles.cloudOn]}>
+        {cloud === 'on' ? STR.settings.cloudOn : cloud === 'connecting' ? STR.settings.cloudChecking : STR.settings.cloudOff}
+      </Small>
       <View style={styles.buttons}>
         <Button variant="ghost" label={STR.settings.exportSave} onPress={() => setExportCode(exportSave(useGame.getState().game, Date.now()))} />
         <Button variant="ghost" label={STR.settings.importSave} onPress={() => setImporting('')} />
@@ -222,6 +227,7 @@ const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   flex: { flex: 1, minWidth: 0 },
   msg: { color: C.glow, marginTop: 6 },
+  cloudOn: { color: C.glow },
   visitor: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
 });

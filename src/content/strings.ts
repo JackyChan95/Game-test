@@ -319,6 +319,9 @@ export const STR = {
     visitorRow: (name: string, glasshouse: string, year: number, pebbles: string) => `${name}, ${glasshouse}: Year ${year}, ${pebbles} Pebbles`,
     save: 'Save',
     saveBlurb: 'Saved on this device every 10 seconds and whenever you leave.',
+    cloudOn: 'Also saved to your Claude account, so it carries over when the game updates and follows you to other devices.',
+    cloudChecking: 'Checking your Claude account…',
+    cloudOff: 'Only saved on this device. Export a save code to keep a copy.',
     exportSave: 'Show my save code',
     exportBlurb: 'Keep this somewhere safe to move your glasshouse to another device.',
     importSave: 'Load a save code',
@@ -422,6 +425,7 @@ export const STR = {
 
   notices: {
     petal: 'A petal fell.',
+    cloudRestored: 'Picked up your glasshouse from your Claude account.',
     milestone: (plant: string, count: number, allGlowPct: number, petals: number) =>
       `${count} ${plant}: their light doubles, and all Glow +${allGlowPct}%.${petals > 0 ? ` +${petals} ${plural(petals, 'Petal', 'Petals')}.` : ''}`,
     first: (title: string, stamps: number) => `${title}. +${stamps} Stamps.`,

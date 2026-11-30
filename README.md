@@ -94,7 +94,7 @@ src/core/             Pure TypeScript game logic (no React Native imports): unit
   bot.ts              The headless player for the sim and the debug screen
 src/content/          Typed data: plants, upgrades, keepsakes, scenes/, chapters, rivals, events,
                       almanac, firsts, daily post, twig lines, strings (all UI text), balance.ts
-src/state/            Zustand store (immer), the 100 ms loop, AsyncStorage persistence
+src/state/            Zustand store (immer), the 100 ms loop, AsyncStorage persistence, account saves
 src/ui/               Components and procedural SVG art (plants, card faces, lanterns)
 src/ui/garden/        The living garden on the home screen: layout, plant drawings, sky and frame,
                       particles (motes, weather) and growth bursts
@@ -106,6 +106,15 @@ Loop: a fixed 100 ms tick using measured delta time, paused in the background; o
 launch) the time away is credited as offline progress. Saves are one versioned JSON blob in
 AsyncStorage (with a backup), written every 10 s and on backgrounding; older saves migrate and missing
 fields fill from a fresh game.
+
+Account saves (`src/state/cloud.ts`): hosted as a claude.ai artifact, the browser's storage can be
+cleared when the page updates, so the game also saves to the player's Claude account through the
+artifact's `db` capability (`data/users/<id>/save`, private to each person). It's written every 30 s
+and on leaving. On launch the device save and the account save are compared and the one played more
+recently wins; with no device save, the game waits up to 3 s for the account before starting fresh,
+and still switches if the account answers later. Nothing is written to the account until it has been
+read, so a cleared device can't overwrite good progress. Settings shows which kind of save is in use.
+Outside an artifact (the app, a local web build) this does nothing.
 
 ## The numbers
 
