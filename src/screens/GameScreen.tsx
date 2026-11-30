@@ -5,7 +5,8 @@ import { Board } from '../components/Board';
 import { Button } from '../components/Button';
 import { CombatLog } from '../components/CombatLog';
 import { DiceTray } from '../components/DiceTray';
-import { BunkerIcon, UnitIcon } from '../components/Icons';
+import { BunkerIcon } from '../components/Icons';
+import { UnitFigure } from '../components/Figures';
 import { TileSheet } from '../components/TileSheet';
 import { TopBar } from '../components/TopBar';
 import { C } from '../theme';
@@ -62,6 +63,7 @@ export function GameScreen({ game, dispatch, onQuit, onGameOver }: Props) {
         lanes={view.lanes}
         players={view.players}
         hits={frame?.hits ?? []}
+        strikes={frame?.strikes ?? []}
         hitKey={`${game.round}-${idx}`}
         isSpawn={(l, c) => canBuild && isSpawnTile(game, 'player', l, c)}
         selected={selected}
@@ -77,7 +79,7 @@ export function GameScreen({ game, dispatch, onQuit, onGameOver }: Props) {
           ))}
           {UNIT_KINDS.map((k) => (
             <View key={k} style={styles.legendItem}>
-              <UnitIcon kind={k} color={C.muted} detail={C.bg} size={13} />
+              <UnitFigure kind={k} side="player" color={C.player} size={11} />
               <Text style={styles.legendText}>{UNITS[k].name}</Text>
             </View>
           ))}

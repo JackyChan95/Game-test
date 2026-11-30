@@ -2,7 +2,7 @@
  * Top-level game flow. `gameReducer` is the single entry point the UI uses:
  * it never mutates its input and is fully deterministic given the seed.
  */
-import { BASE_HP, COLS, LANES, MAX_ROUNDS, STARTING_SUPPLY, UNIT_KINDS } from './config';
+import { BASE_COL, BASE_HP, COLS, LANES, MAX_ROUNDS, STARTING_SUPPLY, UNIT_KINDS } from './config';
 import { clone, countTiles, pushLog } from './board';
 import {
   buildBunker, canBuildBunker, canTrainUnit, canUpgradeBunker, canUpgradeUnit, trainUnit, upgradeBunker,
@@ -13,7 +13,7 @@ import { applyEvent, drawEvent } from './events';
 import { resolveClash, type Attack, type Heal } from './combat';
 import { runAiTurn } from './ai';
 import { createRng, seedFrom, type Rng } from './rng';
-import type { Action, GameResult, GameState, Hit, Side, Tile, TurnFrame, UnitKind } from './types';
+import type { Action, GameResult, GameState, Hit, Side, Strike, Tile, TurnFrame, UnitKind } from './types';
 
 /** Income + event for a new round. Mutates state. */
 function startRound(state: GameState, rng: Rng) {
@@ -121,7 +121,25 @@ function snapshot(state: GameState, stage: TurnFrame['stage'], attacks: Attack[]
   for (const h of heals) {
     hits.set(`heal-${h.unitId}`, { unitId: h.unitId, lane: h.lane, col: h.col, base: null, damage: -h.amount });
   }
-  return { stage, round: state.round, lanes: clone(state.lanes), players: clone(state.players), hits: [...hits.values()] };
+  const strikes: Strike[] = attacks.map((a) => {
+    const src = a.source;
+    const lane = src.lane;
+    const from = src.type === 'unit'
+      ? { unitId: src.id, lane, col: src.col, base: null }
+      : src.type === 'bunker'
+        ? { unitId: null, lane, col: src.col, base: null }
+        : { unitId: null, lane, col: BASE_COL[src.side], base: src.side };
+    const t = a.target;
+    const to = t.type === 'unit'
+      ? { unitId: t.id, lane: t.lane, col: t.col, base: null }
+      : t.type === 'bunker'
+        ? { unitId: null, lane: t.lane, col: t.col, base: null }
+        : { unitId: null, lane, col: BASE_COL[t.side], base: t.side };
+    return { from, to, projectile: a.projectile };
+  });
+  return {
+    stage, round: state.round, lanes: clone(state.lanes), players: clone(state.players), hits: [...hits.values()], strikes,
+  };
 }
 
 function endTurn(state: GameState, rng: Rng) {

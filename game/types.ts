@@ -54,6 +54,15 @@ export interface Hit {
   damage: number;
 }
 
+/** One attack, for the turn animation: who hit whom, and whether it flies (ranged) or lunges (melee). */
+export interface Strike {
+  /** Attacker: a unit id, or a bunker's tile, or a base (col is the base's virtual column). */
+  from: { unitId: number | null; lane: number; col: number; base: Side | null };
+  /** Target: a unit id, a bunker's tile, or a base (in the attacker's lane). */
+  to: { unitId: number | null; lane: number; col: number; base: Side | null };
+  projectile: boolean;
+}
+
 /** Board snapshot after one stage of the end-of-turn sequence. */
 export interface TurnFrame {
   stage: 'aiBuild' | 'attack' | 'move';
@@ -63,6 +72,8 @@ export interface TurnFrame {
   players: Record<Side, PlayerState>;
   /** Damage dealt in this stage, summed per target; negative values are Medic heals. */
   hits: Hit[];
+  /** Individual attacks made in this stage (attack stage only). */
+  strikes: Strike[];
 }
 
 export type Phase = 'build' | 'gameOver';

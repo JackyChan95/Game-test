@@ -1,57 +1,64 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { UNIT_KINDS, type Bunker, type Hit, type PlayerState, type Side, type Tile, type Unit, type UnitKind } from '../../game';
+import { UNIT_KINDS, type Bunker, type Hit, type PlayerState, type Side, type Strike, type Tile, type Unit, type UnitKind } from '../../game';
 import { C, sideColor, sideTint } from '../theme';
-import { BunkerIcon, UnitIcon } from './Icons';
+import { BunkerIcon } from './Icons';
+import { UnitFigure } from './Figures';
 
-// Board geometry. Units are drawn in an overlay so they can slide between tiles,
+// Board geometry. Units are drawn in an overlay so they can walk between tiles,
 // so their positions are computed from these numbers rather than from layout.
 const LABEL_W = 10;
 const GAP = 4;
-const TILE_H = 92;
+const TILE_H = 100;
 const LANE_GAP = 6;
-const CHIP = 22;
-const CHIP_GAP = 3;
 const COLS = 5;
-const ROW_H = 25; // chip + HP bar
+/** A squad: up to three figures in formation, in a SQUAD×SQUAD box, plus an HP bar. */
+const SQUAD = 24;
+const SQUAD_GAP = 2;
+const ROW_H = SQUAD + 5;
+const FIGURE = 13;
+const BASE_W = 30;
 
 const tileWidth = (w: number) => (w - LABEL_W - COLS * GAP) / COLS;
 const tileX = (w: number, col: number) => LABEL_W + GAP + col * (tileWidth(w) + GAP);
 const laneY = (lane: number) => lane * (TILE_H + LANE_GAP);
+/** Centre of a base, relative to the lane grid (the bases sit just outside it). */
+const baseX = (w: number, side: Side) => (side === 'player' ? -(6 + BASE_W / 2) : w + 6 + BASE_W / 2);
 
 /**
- * Units on a tile are drawn as one stack per kind, in rows at the bottom of the
- * tile: two per row, or three smaller ones per row when there are 5–6 kinds.
- * Returns where to place the (unscaled) sprite box for stack `index` of `count`,
- * and its scale.
+ * Units on a tile are drawn as one squad per side and kind, in rows at the
+ * bottom of the tile: a lone squad drawn larger, two per row, or three smaller
+ * ones per row when there are 5–6 squads. Returns the top-left of the (unscaled) squad box and its scale.
  */
 function stackPos(w: number, lane: number, col: number, index: number, count: number) {
   const perRow = count <= 4 ? 2 : 3;
-  const scale = count <= 4 ? 1 : 0.72;
-  const size = CHIP * scale;
-  const gap = CHIP_GAP * scale;
+  // A lone squad has the tile to itself, so draw it larger.
+  const scale = count === 1 ? 1.35 : count <= 4 ? 1 : 0.68;
+  const size = SQUAD * scale;
+  const gap = SQUAD_GAP * scale;
   const rows = Math.ceil(count / perRow);
   const row = Math.floor(index / perRow);
   const inRow = Math.min(perRow, count - row * perRow);
   const total = inRow * size + (inRow - 1) * gap;
   const left = tileX(w, col) + (tileWidth(w) - total) / 2 + (index % perRow) * (size + gap);
-  const top = laneY(lane) + TILE_H - 5 - (rows - row) * ROW_H * scale;
+  const top = laneY(lane) + TILE_H - 4 - (rows - row) * ROW_H * scale;
   // Scaling happens around the box's centre, so shift the unscaled box to match.
-  return { x: left - (CHIP - size) / 2, y: top - (ROW_H - ROW_H * scale) / 2, scale };
+  return { x: left - (SQUAD - size) / 2, y: top - (ROW_H - ROW_H * scale) / 2, scale };
 }
 
 interface Stack {
   kind: UnitKind;
+  side: Side;
   units: Unit[];
   alive: Unit[];
 }
 
-/** One stack per side and kind; on a contested tile your stacks come first. */
+/** One squad per side and kind; on a contested tile your squads come first. */
 function stacksOf(tile: Tile): Stack[] {
   return (['player', 'enemy'] as Side[]).flatMap((side) =>
     UNIT_KINDS.map((kind) => {
       const units = tile.units.filter((u) => u.kind === kind && u.owner === side);
-      return { kind, units, alive: units.filter((u) => u.hp > 0) };
+      return { kind, side, units, alive: units.filter((u) => u.hp > 0) };
     }),
   ).filter((s) => s.units.length > 0);
 }
@@ -66,12 +73,14 @@ function PopIn({ children }: { children: ReactNode }) {
   return <Animated.View style={{ opacity: v, transform: [{ scale }] }}>{children}</Animated.View>;
 }
 
-/** A damage number (or a green +heal) that drifts up and fades out. */
+/** A damage number (or a green +heal) that drifts up and fades out, after the blow lands. */
 function DamageFloat({ damage, x, y }: { damage: number; x: number; y: number }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: 1000, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  }, [v]);
+    Animated.timing(v, {
+      toValue: 1, duration: 1000, delay: damage > 0 ? 250 : 0, easing: Easing.out(Easing.quad), useNativeDriver: true,
+    }).start();
+  }, [v, damage]);
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, -12] });
   const opacity = v.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] });
   return (
@@ -79,6 +88,18 @@ function DamageFloat({ damage, x, y }: { damage: number; x: number; y: number })
       <Text style={[styles.floatText, damage < 0 && styles.healText]}>{damage < 0 ? `+${-damage}` : `−${damage}`}</Text>
     </Animated.View>
   );
+}
+
+/** A shot in flight: a small round travelling from the shooter to the target. */
+function Tracer({ x1, y1, x2, y2, delay }: { x1: number; y1: number; x2: number; y2: number; delay: number }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 230, delay, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
+  }, [v, delay]);
+  const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [x1 - 2, x2 - 2] });
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [y1 - 2, y2 - 2] });
+  const opacity = v.interpolate({ inputRange: [0, 0.05, 0.9, 1], outputRange: [0, 1, 1, 0] });
+  return <Animated.View pointerEvents="none" style={[styles.tracer, { opacity, transform: [{ translateX }, { translateY }] }]} />;
 }
 
 function HpBar({ hp, max, color, width }: { hp: number; max: number; color: string; width: number }) {
@@ -89,71 +110,188 @@ function HpBar({ hp, max, color, width }: { hp: number; max: number; color: stri
   );
 }
 
-function BunkerChip({ b }: { b: Bunker }) {
+/** A quick side-to-side flinch, replayed whenever `hitKey` changes to a new value. */
+function useShake(hitKey: string | null) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!hitKey) return;
+    const step = (to: number) => Animated.timing(v, { toValue: to, duration: 45, useNativeDriver: true });
+    Animated.sequence([Animated.delay(230), step(1), step(-1), step(0.6), step(-0.4), step(0)]).start();
+  }, [hitKey, v]);
+  return v.interpolate({ inputRange: [-1, 1], outputRange: [-2.5, 2.5] });
+}
+
+function BunkerChip({ b, hitKey }: { b: Bunker; hitKey: string | null }) {
   const color = sideColor(b.owner);
+  const shake = useShake(hitKey);
   return (
     <PopIn>
-      <View style={[styles.bunkerWrap, b.hp <= 0 && styles.destroyed]}>
+      <Animated.View style={[styles.bunkerWrap, b.hp <= 0 && styles.destroyed, { transform: [{ translateX: shake }] }]}>
         <View style={[styles.bunker, { borderColor: color }]}>
           <BunkerIcon kind={b.kind} color={color} detail={C.surface} facing={b.owner} size={17} />
           {b.upgraded && <View style={[styles.upgradePip, { backgroundColor: color }]} />}
         </View>
         <HpBar hp={b.hp} max={b.maxHp} color={color} width={26} />
-      </View>
+      </Animated.View>
     </PopIn>
   );
 }
 
+/** Formation offsets (top-left of each figure) for 1–3 figures, back row first. */
+const FORMATION: Record<number, [number, number][]> = {
+  1: [[5.5, 4]],
+  2: [[1, 2], [10, 7]],
+  3: [[0, 1], [11, 1], [5.5, 8]],
+};
+
+/** What a squad is doing during the current replay frame. */
+export interface SquadAction {
+  /** Changes for each new action so the animation replays. */
+  key: string;
+  kind: 'lunge' | 'fire';
+  /** Unit vector toward the target. */
+  dx: number;
+  dy: number;
+}
+
 /**
- * A unit in the overlay; glides to its new position whenever it changes.
- * Every unit in a stack sits at the same spot; the stack's leader is drawn on
- * top with the stack's count and combined HP.
+ * A unit in the overlay. Every unit in a squad sits at the same spot; only the
+ * squad's leader is drawn, as up to three figures with the squad's count and
+ * combined HP. Each unit keeps its own animated position, so a unit that splits
+ * off walks from where its squad stood.
  */
 function UnitSprite({
-  u, x, y, scale, stack, upgraded,
-}: { u: Unit; x: number; y: number; scale: number; stack: Stack | null; upgraded: boolean }) {
-  const pos = useRef(new Animated.ValueXY({ x, y })).current;
-  useEffect(() => {
-    Animated.timing(pos, {
-      toValue: { x, y }, duration: 480, easing: Easing.inOut(Easing.cubic), useNativeDriver: true,
-    }).start();
-  }, [x, y, pos]);
-  const color = sideColor(u.owner);
+  u, x, y, scale, stack, upgraded, action, hitKey, healKey,
+}: {
+  u: Unit; x: number; y: number; scale: number; stack: Stack | null; upgraded: boolean;
+  action: SquadAction | null; hitKey: string | null; healKey: string | null;
+}) {
   const leader = stack !== null;
-  const hp = stack ? stack.alive.reduce((n, x) => n + x.hp, 0) : u.hp;
-  const max = stack ? Math.max(1, stack.alive.reduce((n, x) => n + x.maxHp, 0)) : u.maxHp;
-  const count = stack ? stack.alive.length : 1;
+  const pos = useRef(new Animated.ValueXY({ x, y })).current;
+  const step = useRef(new Animated.Value(0)).current; // walking bounce
+  const breath = useRef(new Animated.Value(0)).current; // idle
+  const act = useRef(new Animated.Value(0)).current; // lunge / recoil
+  const flash = useRef(new Animated.Value(0)).current; // muzzle flash
+  const fall = useRef(new Animated.Value(0)).current; // death
+  const pulse = useRef(new Animated.Value(0)).current; // heal ring
+  const first = useRef(true);
+  const shake = useShake(hitKey);
+  const dead = stack ? stack.alive.length === 0 : u.hp <= 0;
+
+  // Walk to the new spot with a few steps.
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    Animated.timing(pos, { toValue: { x, y }, duration: 520, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start();
+    const hop = (to: number) => Animated.timing(step, { toValue: to, duration: 87, useNativeDriver: true });
+    Animated.sequence([hop(1), hop(0), hop(1), hop(0), hop(1), hop(0)]).start();
+  }, [x, y, pos, step]);
+
+  // Idle breathing, slightly out of phase between squads.
+  useEffect(() => {
+    if (!leader || dead) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breath, { toValue: 1, duration: 1100 + (u.id % 5) * 90, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(breath, { toValue: 0, duration: 1100 + (u.id % 5) * 90, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [leader, dead, breath, u.id]);
+
+  // Attack: melee units lunge at the target; shooters recoil with a muzzle flash.
+  useEffect(() => {
+    if (!action) return;
+    act.setValue(0);
+    Animated.sequence([
+      Animated.timing(act, { toValue: 1, duration: action.kind === 'lunge' ? 150 : 70, useNativeDriver: true }),
+      Animated.timing(act, { toValue: 0, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    ]).start();
+    if (action.kind === 'fire') {
+      flash.setValue(1);
+      Animated.timing(flash, { toValue: 0, duration: 180, useNativeDriver: true }).start();
+    }
+  }, [action?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Topple over when the whole squad is destroyed.
+  useEffect(() => {
+    Animated.timing(fall, { toValue: dead ? 1 : 0, duration: 380, delay: dead ? 280 : 0, useNativeDriver: true }).start();
+  }, [dead, fall]);
+
+  // Green ring when healed.
+  useEffect(() => {
+    if (!healKey) return;
+    pulse.setValue(0);
+    Animated.timing(pulse, { toValue: 1, duration: 650, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [healKey, pulse]);
+
+  if (!leader) {
+    // Hidden squad member: keep its position animated, draw nothing.
+    return <Animated.View pointerEvents="none" style={[styles.sprite, { transform: [{ translateX: pos.x }, { translateY: pos.y }] }]} />;
+  }
+
+  const color = sideColor(u.owner);
+  const facing = u.owner === 'player' ? 1 : -1;
+  const reach = action?.kind === 'lunge' ? 6 : -2;
+  const actX = act.interpolate({ inputRange: [0, 1], outputRange: [0, (action?.dx ?? facing) * reach] });
+  const actY = act.interpolate({ inputRange: [0, 1], outputRange: [0, (action?.dy ?? 0) * reach] });
+  const bob = step.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
+  const breathe = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] });
+  const rotate = fall.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${-80 * facing}deg`] });
+  const fade = fall.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] });
+  const ringScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.5] });
+  const ringOpacity = pulse.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.7, 0] });
+
+  const shown = stack.alive.length || 1;
+  const figures = FORMATION[Math.min(3, shown)];
+  const hp = stack.alive.reduce((n, x) => n + x.hp, 0);
+  const max = Math.max(1, stack.alive.reduce((n, x) => n + x.maxHp, 0));
+
   return (
     <Animated.View
       pointerEvents="none"
       style={[
         styles.sprite,
-        { zIndex: leader ? 2 : 1 },
-        hp <= 0 && styles.destroyed,
-        { transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale }] },
+        { zIndex: 2 },
+        {
+          transform: [
+            { translateX: Animated.add(pos.x, Animated.add(actX, shake)) },
+            { translateY: Animated.add(pos.y, Animated.add(actY, bob)) },
+            { scale },
+          ],
+        },
       ]}
     >
       <PopIn>
-        <View style={styles.unitWrap}>
-          <View style={[styles.unit, { backgroundColor: color }]}>
-            <UnitIcon kind={u.kind} color={C.accentInk} detail={color} facing={u.owner} size={15} />
+        <Animated.View style={[styles.ring, { borderColor: C.accent, opacity: ringOpacity, transform: [{ scale: ringScale }] }]} />
+        <Animated.View style={[styles.squad, { opacity: fade, transform: [{ rotate }] }]}>
+          <Animated.View style={{ flex: 1, transform: [{ scaleX: facing }, { scaleY: breathe }] }}>
+            {figures.map(([fx, fy], i) => (
+              <View key={i} style={{ position: 'absolute', left: fx, top: fy }}>
+                <UnitFigure kind={u.kind} side={u.owner} color={color} size={FIGURE} />
+              </View>
+            ))}
+            <Animated.View style={[styles.flash, { opacity: flash }]} />
+          </Animated.View>
+        </Animated.View>
+        <HpBar hp={hp} max={max} color={color} width={SQUAD - 2} />
+        {upgraded && <View style={[styles.upPip, { borderColor: color }]} />}
+        {stack.alive.length > 3 && (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{stack.alive.length}</Text>
           </View>
-          {leader ? <HpBar hp={hp} max={max} color={color} width={CHIP} /> : <View style={styles.hpSpacer} />}
-          {leader && upgraded && <View style={[styles.upPip, { borderColor: color }]} />}
-          {count > 1 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{count}</Text>
-            </View>
-          )}
-        </View>
+        )}
       </PopIn>
     </Animated.View>
   );
 }
 
 function TileView({
-  tile, spawn, selected, onPress, label,
-}: { tile: Tile; spawn: boolean; selected: boolean; onPress: () => void; label: string }) {
+  tile, spawn, selected, onPress, label, bunkerHitKey,
+}: { tile: Tile; spawn: boolean; selected: boolean; onPress: () => void; label: string; bunkerHitKey: string | null }) {
   return (
     <Pressable
       onPress={onPress}
@@ -166,18 +304,21 @@ function TileView({
         pressed && { opacity: 0.75 },
       ]}
     >
-      <View style={styles.bunkerSlot}>{tile.bunker && <BunkerChip key={tile.bunker.id} b={tile.bunker} />}</View>
+      <View style={styles.bunkerSlot}>
+        {tile.bunker && <BunkerChip key={tile.bunker.id} b={tile.bunker} hitKey={bunkerHitKey} />}
+      </View>
     </Pressable>
   );
 }
 
 function Base({ side, hp, hit, hitKey }: { side: Side; hp: number; hit?: Hit; hitKey: string }) {
+  const shake = useShake(hit ? hitKey : null);
   return (
-    <View style={[styles.base, { backgroundColor: sideColor(side) }]}>
+    <Animated.View style={[styles.base, { backgroundColor: sideColor(side), transform: [{ translateX: shake }] }]}>
       <Text style={styles.baseText}>{side === 'player' ? 'YOU' : 'AI'}</Text>
       <Text style={styles.baseHp}>{Math.max(0, hp)}</Text>
       {hit && <DamageFloat key={hitKey} damage={hit.damage} x={15} y={TILE_H * 1.5 - 4} />}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -186,17 +327,25 @@ interface Props {
   players: Record<Side, PlayerState>;
   /** Damage numbers to show; `hitKey` changes whenever a new set should animate. */
   hits: Hit[];
+  /** Attacks to act out (who hit whom) in the current replay frame. */
+  strikes: Strike[];
   hitKey: string;
   isSpawn: (lane: number, col: number) => boolean;
   selected: { lane: number; col: number } | null;
   onSelect: (lane: number, col: number) => void;
 }
 
-export function Board({ lanes, players, hits, hitKey, isSpawn, selected, onSelect }: Props) {
+/** At most this many shots are drawn per frame, so big battles stay readable and smooth. */
+const MAX_TRACERS = 24;
+
+export function Board({ lanes, players, hits, strikes, hitKey, isSpawn, selected, onSelect }: Props) {
   const [width, setWidth] = useState(0);
 
   const sprites: { u: Unit; x: number; y: number; scale: number; stack: Stack | null }[] = [];
+  /** Squad box top-left for every unit, and the id of the unit that draws its squad. */
   const unitAt = new Map<number, { x: number; y: number }>();
+  const leaderOf = new Map<number, number>();
+  const ownerOf = new Map<number, Side>();
   if (width > 0) {
     lanes.forEach((lane, l) =>
       lane.forEach((tile, c) => {
@@ -207,6 +356,8 @@ export function Board({ lanes, players, hits, hitKey, isSpawn, selected, onSelec
           for (const u of st.units) {
             sprites.push({ u, ...p, stack: u === leader ? st : null });
             unitAt.set(u.id, p);
+            leaderOf.set(u.id, leader.id);
+            ownerOf.set(u.id, u.owner);
           }
         });
       }),
@@ -215,7 +366,63 @@ export function Board({ lanes, players, hits, hitKey, isSpawn, selected, onSelec
   // Stable order so React keeps each sprite mounted while it moves.
   sprites.sort((a, b) => a.u.id - b.u.id);
 
-  // One damage number per spot: hits on units in the same stack are added up.
+  /** Centre of whatever a strike endpoint points at. */
+  const centre = (e: Strike['from']): { x: number; y: number } | null => {
+    if (e.base) return { x: baseX(width, e.base), y: laneY(e.lane) + TILE_H / 2 };
+    if (e.unitId !== null) {
+      const at = unitAt.get(e.unitId);
+      return at ? { x: at.x + SQUAD / 2, y: at.y + SQUAD / 2 } : null;
+    }
+    return { x: tileX(width, e.col) + tileWidth(width) / 2, y: laneY(e.lane) + 18 };
+  };
+
+  // Turn this frame's strikes into squad actions, flinches and shots.
+  const actions = new Map<number, SquadAction>();
+  const flinch = new Set<number>();
+  const bunkerHits = new Set<string>();
+  const tracers: { x1: number; y1: number; x2: number; y2: number; delay: number }[] = [];
+  if (width > 0) {
+    strikes.forEach((st, i) => {
+      const from = centre(st.from);
+      const to = centre(st.to);
+      if (!from || !to) return;
+      let dx = to.x - from.x;
+      let dy = to.y - from.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 1) {
+        // Same spot (a fight on a contested tile): lunge the way the attacker faces.
+        dx = st.from.unitId !== null && ownerOf.get(st.from.unitId) === 'enemy' ? -1 : 1;
+        dy = 0;
+      } else {
+        dx /= len;
+        dy /= len;
+      }
+      if (st.from.unitId !== null) {
+        const leader = leaderOf.get(st.from.unitId);
+        if (leader !== undefined && !actions.has(leader)) {
+          actions.set(leader, { key: `${hitKey}-${i}`, kind: st.projectile ? 'fire' : 'lunge', dx, dy });
+        }
+      }
+      if (st.projectile && tracers.length < MAX_TRACERS) {
+        tracers.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, delay: (i % 8) * 25 });
+      }
+      if (st.to.unitId !== null) {
+        const leader = leaderOf.get(st.to.unitId);
+        if (leader !== undefined) flinch.add(leader);
+      } else if (!st.to.base) {
+        bunkerHits.add(`${st.to.lane}-${st.to.col}`);
+      }
+    });
+  }
+  const healed = new Set<number>();
+  for (const h of hits) {
+    if (h.damage < 0 && h.unitId !== null) {
+      const leader = leaderOf.get(h.unitId);
+      if (leader !== undefined) healed.add(leader);
+    }
+  }
+
+  // One damage number per spot: hits on units in the same squad are added up.
   const floatAt = new Map<string, { x: number; y: number; damage: number }>();
   if (width > 0) {
     for (const h of hits) {
@@ -223,7 +430,7 @@ export function Board({ lanes, players, hits, hitKey, isSpawn, selected, onSelec
       let p: { x: number; y: number } | undefined;
       if (h.unitId !== null) {
         const at = unitAt.get(h.unitId);
-        if (at) p = { x: at.x + CHIP / 2, y: at.y + 2 };
+        if (at) p = { x: at.x + SQUAD / 2, y: at.y + 2 };
       } else if (h.lane !== null && h.col !== null) {
         p = { x: tileX(width, h.col) + tileWidth(width) / 2, y: laneY(h.lane) + 30 };
       }
@@ -254,6 +461,7 @@ export function Board({ lanes, players, hits, hitKey, isSpawn, selected, onSelec
                   spawn={isSpawn(l, c)}
                   selected={selected?.lane === l && selected?.col === c}
                   onPress={() => onSelect(l, c)}
+                  bunkerHitKey={bunkerHits.has(`${l}-${c}`) ? hitKey : null}
                 />
               ))}
             </View>
@@ -268,7 +476,13 @@ export function Board({ lanes, players, hits, hitKey, isSpawn, selected, onSelec
                 scale={s.scale}
                 stack={s.stack}
                 upgraded={players[s.u.owner].upgrades[s.u.kind]}
+                action={actions.get(s.u.id) ?? null}
+                hitKey={flinch.has(s.u.id) ? hitKey : null}
+                healKey={healed.has(s.u.id) ? hitKey : null}
               />
+            ))}
+            {tracers.map((t, i) => (
+              <Tracer key={`${hitKey}-t${i}`} {...t} />
             ))}
             {floats}
           </View>
@@ -288,7 +502,7 @@ export function Board({ lanes, players, hits, hitKey, isSpawn, selected, onSelec
 const styles = StyleSheet.create({
   board: { flexDirection: 'row', paddingHorizontal: 12, gap: 6 },
   base: {
-    width: 30,
+    width: BASE_W,
     height: TILE_H * 3 + LANE_GAP * 2,
     borderRadius: 4,
     alignItems: 'center',
@@ -325,17 +539,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   upgradePip: { position: 'absolute', top: -3, right: -3, width: 6, height: 6, borderRadius: 3 },
-  sprite: { position: 'absolute', left: 0, top: 0 },
-  unitWrap: { alignItems: 'center', gap: 2 },
-  unit: {
-    width: CHIP,
-    height: CHIP,
-    borderRadius: CHIP / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
+  sprite: { position: 'absolute', left: 0, top: 0, width: SQUAD, alignItems: 'center' },
+  squad: { width: SQUAD, height: SQUAD, marginBottom: 2 },
+  ring: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: SQUAD,
+    height: SQUAD,
+    borderRadius: SQUAD / 2,
+    borderWidth: 2,
   },
+  flash: {
+    position: 'absolute',
+    right: -3,
+    top: 9,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: C.warn,
+  },
+  tracer: { position: 'absolute', left: 0, top: 0, width: 4, height: 4, borderRadius: 2, backgroundColor: C.ink },
   destroyed: { opacity: 0.3 },
-  hpSpacer: { height: 3 },
   // Marks a unit type whose upgrade has been researched.
   upPip: {
     position: 'absolute',

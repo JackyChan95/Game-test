@@ -5,7 +5,8 @@ import {
   type Action, type BunkerKind, type GameState, type UnitKind,
 } from '../../game';
 import { C, sideColor } from '../theme';
-import { BunkerIcon, UnitIcon } from './Icons';
+import { BunkerIcon } from './Icons';
+import { UnitFigure } from './Figures';
 
 interface Props {
   game: GameState;
@@ -136,7 +137,7 @@ export function TileSheet({ game, lane, col, onAction, onClose }: Props) {
           const a: Action = { type: 'trainUnit', lane, col, kind: k };
           return (
             <Option key={k} title={UNITS[k].name} detail={unitDetail(k)} cost={UNITS[k].cost}
-              icon={<UnitIcon kind={k} color={C.player} detail={C.bg} size={22} />}
+              icon={<UnitFigure kind={k} side="player" color={C.player} size={20} />}
               reason={validateAction(game, a)} onPress={() => onAction(a)} />
           );
         })}
@@ -148,7 +149,7 @@ export function TileSheet({ game, lane, col, onAction, onClose }: Props) {
           const u = UNIT_UPGRADES[k];
           return (
             <Option key={k} title={u.name} detail={`${UNITS[k].name}s: ${u.blurb}`} cost={u.cost}
-              icon={<UnitIcon kind={k} color={C.player} detail={C.bg} size={22} />}
+              icon={<UnitFigure kind={k} side="player" color={C.player} size={20} />}
               reason={validateAction(game, a)} onPress={() => onAction(a)} />
           );
         })}

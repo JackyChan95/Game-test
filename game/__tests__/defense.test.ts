@@ -3,6 +3,7 @@ import { collectAttacks, moveUnits, resolveClash } from '../combat';
 import { BARRAGE, BASE_GUN_DAMAGE } from '../config';
 import { barrage, canBarrage, canBuildBunker, canTrainUnit, trainUnit } from '../build';
 import { runAiTurn } from '../ai';
+import { createGame, gameReducer } from '../engine';
 import { createRng } from '../rng';
 import { emptyGame, highRng, putBunker, putUnit } from './helpers';
 
@@ -87,5 +88,21 @@ describe('contested home tile', () => {
     resolveClash(s, highRng);
     expect(s.lanes[1].flatMap((t) => t.units).every((u) => u.owner === 'player')).toBe(true);
     expect(s.lanes[1][0].owner).toBe('player');
+  });
+});
+
+describe('turn replay strikes', () => {
+  it('records who hit whom in the attack frame, with ranged attacks as projectiles', () => {
+    let s = createGame('strikes');
+    s = { ...s, lanes: s.lanes.map((l) => l.map((t) => ({ ...t, units: [], bunker: null }))) };
+    putUnit(s, 'player', 0, 1, 'grunt');
+    putUnit(s, 'player', 0, 0, 'sniper');
+    putUnit(s, 'enemy', 0, 2, 'grunt');
+    s.players.enemy.supply = 0;
+    s = gameReducer(s, { type: 'endTurn' });
+    const attack = s.replay.find((f) => f.stage === 'attack')!;
+    const mine = attack.strikes.filter((st) => st.to.unitId !== null && st.from.col <= 1);
+    expect(mine.map((st) => st.projectile).sort()).toEqual([false, true]);
+    expect(attack.strikes.some((st) => st.to.col === 1 && !st.projectile)).toBe(true); // AI grunt hits back
   });
 });

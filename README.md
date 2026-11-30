@@ -140,14 +140,18 @@ game/                    Pure game logic, no React imports
 src/
   useGame.ts             React hook wrapping the pure reducer
   theme.ts               Muted palette
-  components/            TopBar, Board, DiceTray, Die, Icons, TileSheet, CombatLog, Button
+  components/            TopBar, Board, Figures (unit art), DiceTray, Die, Icons, TileSheet, CombatLog, Button
   screens/               NewGameScreen, GameScreen, ResultsScreen
 ```
 
 **Turn animation.** On End Turn the engine also saves a board snapshot after each stage
-(AI builds, units advance, combat) in `state.replay`, with the damage dealt per target. The game
-screen plays these back before showing the new round: new pieces pop in, units slide one tile, and
-damage numbers float over their targets. Tap the board to skip.
+(AI builds, combat, units advance) in `state.replay`, with every attack (who hit whom) and the damage
+or healing per target. The game screen plays these back before the new round: units are small
+soldier figures (one silhouette per type, facing the enemy) that breathe while idle, walk between
+tiles, lunge at their target in melee, fire visible rounds from range (as do Turrets and base guns),
+flinch when hit, topple when destroyed, and glow green when a Medic heals them. To keep crowded tiles
+readable, each unit type on a tile is drawn as one squad of up to three figures with a count badge
+beyond that; a lone squad is drawn larger. Tap the board to skip.
 
 `gameReducer(state, action)` is the only entry point the UI uses. It clones the state, applies the
 action and returns a new state, so the logic can be tested without any UI.

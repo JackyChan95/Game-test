@@ -31,8 +31,17 @@ export type Target =
   | { type: 'bunker'; lane: number; col: number }
   | { type: 'base'; side: Side };
 
+/** Who made an attack, for the turn animation. */
+export type Source =
+  | { type: 'unit'; id: number; lane: number; col: number }
+  | { type: 'bunker'; lane: number; col: number }
+  | { type: 'base'; side: Side; lane: number };
+
 export interface Attack {
   attacker: string;
+  source: Source;
+  /** Shown as a projectile (ranged units, turrets, base guns) rather than a melee lunge. */
+  projectile: boolean;
   target: Target;
   /** The attacker's damage range for this attack, before any event penalty. */
   min: number;
@@ -189,7 +198,7 @@ export function collectAttacks(state: GameState, rng: Rng, blizzard: boolean): A
   const alive = (t: Target) => hpOf(t) - (pending.get(key(t)) ?? 0) > 0;
 
   const add = (
-    attacker: string, target: Target, [lo, hi]: [number, number], ranged: boolean, pierce = false,
+    attacker: string, source: Source, target: Target, [lo, hi]: [number, number], ranged: boolean, pierce = false,
     vsStructures = 0,
   ) => {
     const bonus = target.type === 'unit' ? 0 : vsStructures;
@@ -201,7 +210,8 @@ export function collectAttacks(state: GameState, rng: Rng, blizzard: boolean): A
       if (u) modifier -= unitStats(state, u.owner, u.kind).armor;
     }
     const damage = Math.max(1, rng.int(min, max) + modifier);
-    attacks.push({ attacker, target, min, max, modifier, damage });
+    const projectile = ranged || source.type !== 'unit';
+    attacks.push({ attacker, source, projectile, target, min, max, modifier, damage });
     pending.set(key(target), (pending.get(key(target)) ?? 0) + damage);
   };
 
@@ -213,7 +223,9 @@ export function collectAttacks(state: GameState, rng: Rng, blizzard: boolean): A
         if (s.damage !== null) {
           const target = findTarget(state, b.owner, l, c, s.range, [DIR[b.owner], -DIR[b.owner]], alive);
           const up = b.upgraded ? s.upgradeDamage : 0;
-          if (target) add(`${NAME(b.owner, s.name)} (L${l + 1})`, target, [s.damage[0] + up, s.damage[1] + up], s.range >= 2);
+          if (target) {
+            add(`${NAME(b.owner, s.name)} (L${l + 1})`, { type: 'bunker', lane: l, col: c }, target, [s.damage[0] + up, s.damage[1] + up], s.range >= 2);
+          }
         }
       }
       for (const u of tile.units) {
@@ -222,7 +234,7 @@ export function collectAttacks(state: GameState, rng: Rng, blizzard: boolean): A
         const from = reachFrom(state, u.owner, l, c);
         const target = findTarget(state, u.owner, l, from, s.range, [DIR[u.owner]], alive, s.vsStructures > 0);
         if (target) {
-          add(`${NAME(u.owner, UNITS[u.kind].name)} (L${l + 1})`, target, s.damage, s.range >= 2, UNITS[u.kind].pierce, s.vsStructures);
+          add(`${NAME(u.owner, UNITS[u.kind].name)} (L${l + 1})`, { type: 'unit', id: u.id, lane: l, col: c }, target, s.damage, s.range >= 2, UNITS[u.kind].pierce, s.vsStructures);
         }
       }
     }),
@@ -231,7 +243,7 @@ export function collectAttacks(state: GameState, rng: Rng, blizzard: boolean): A
   for (const side of ['player', 'enemy'] as Side[]) {
     state.lanes.forEach((_, l) => {
       const target = findTarget(state, side, l, BASE_COL[side], 1, [DIR[side]], alive);
-      if (target) add(`${side === 'player' ? 'Your' : 'AI'} base guns (L${l + 1})`, target, BASE_GUN_DAMAGE, false);
+      if (target) add(`${side === 'player' ? 'Your' : 'AI'} base guns (L${l + 1})`, { type: 'base', side, lane: l }, target, BASE_GUN_DAMAGE, false);
     });
   }
   return attacks;
