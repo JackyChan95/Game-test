@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { STR } from '../content/strings';
 import { playSound } from './sound';
 import { formatDuration } from '../core/num';
 import { act, useGame } from '../state/store';
+import { Avatar } from './art/Avatar';
 import { Button } from './Button';
 import { useFmt } from './hooks';
 import { SceneText, Small } from './Text';
@@ -24,9 +26,10 @@ export function OfflineNote({ blocked }: { blocked: boolean }) {
   return (
     <Sheet visible onClose={() => act((s) => void (s.offlineReport = null))}>
       <SceneText style={{ fontFamily: F.serifItalic }}>{line}</SceneText>
-      <Small ink dim style={{ textAlign: 'right' }}>
-        {STR.offline.signOff[report.writer]}
-      </Small>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+        <Small ink dim>{STR.offline.signOff[report.writer]}</Small>
+        <Avatar who={report.writer} size={34} />
+      </View>
       <Small ink dim>
         {STR.offline.away(formatDuration(report.awayMs))}{' '}
         {STR.offline.efficiency(`${Math.round(report.efficiency * 100)}%`)}

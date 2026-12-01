@@ -197,9 +197,7 @@ export function Garden() {
   const f = useFmt();
   const reduce = useReduceMotion();
 
-  const year = useGame((s) => s.game.year);
   const season = useGame((s) => s.game.season);
-  const endless = useGame((s) => s.game.endless);
   const owned = useGame(useShallow((s) => s.game.plants));
   const care = useGame(useShallow((s) => careRanks(s.game.upgrades)));
   const panes = useGame((s) => Object.keys(s.game.upgrades).filter((k) => k.startsWith('panes-')).length);
@@ -211,9 +209,10 @@ export function Garden() {
   const chapter = useGame((s) => s.game.chapter);
   const tends = useGame((s) => Math.min(3, s.game.stats.tends));
 
+  const availableIds = useGame(useShallow((s) => PLANTS.filter((p) => plantAvailable(p, s.game)).map((p) => p.id)));
   const shown = useMemo(
-    () => PLANTS.filter((p) => SPOTS[p.id] && (plantAvailable(p, { year, season, endless }) || (owned[p.id] ?? 0) > 0)),
-    [year, season, endless, owned],
+    () => PLANTS.filter((p) => SPOTS[p.id] && (availableIds.includes(p.id) || (owned[p.id] ?? 0) > 0)),
+    [availableIds, owned],
   );
   const anyPlants = shown.some((p) => (owned[p.id] ?? 0) > 0);
 

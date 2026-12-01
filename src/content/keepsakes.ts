@@ -22,7 +22,7 @@ export const KEEPSAKES: Keepsake[] = [
   },
   {
     id: 'borrowed-shears', title: 'Borrowed Shears', companion: 'juniper', rarity: 'watercolor', hue: 'noon', lean: 'growth',
-    knack: { type: 'plantMult', plantId: 'lampLily', x: 1.5 },
+    knack: { type: 'plantMult', plantId: 'starthistle', x: 1.5 },
     source: pull(2), sceneId: 'k-borrowed-shears', seed: 'Lent "because yours are an embarrassment."',
   },
   {
@@ -73,7 +73,7 @@ export const KEEPSAKES: Keepsake[] = [
   },
   {
     id: 'the-empty-lamp-room', title: 'The Empty Lamp Room', companion: 'theo', rarity: 'gilded', hue: 'night', lean: 'growth',
-    knack: { type: 'offlineCapHours', hours: 2 },
+    knack: { type: 'plantMult', plantId: 'tidepoolOrchid', x: 1.5 },
     source: story(7), sceneId: 'k-the-empty-lamp-room', seed: 'The iron planter at the top of the tower.',
   },
   {
@@ -125,7 +125,7 @@ export const KEEPSAKES: Keepsake[] = [
   },
   {
     id: 'dear-dilly', title: 'Dear Dilly', companion: 'dilly', rarity: 'gilded', hue: 'dawn', lean: 'growth',
-    knack: { type: 'eventPebbles', hue: 'noon', pct: 10 },
+    knack: { type: 'plantMult', plantId: 'lampLily', x: 1.5 },
     pairId: 'dear-margot', pairHalf: 'B',
     source: pull(11), sceneId: 'k-dear-dilly', seed: "Margot's reply, read in the sorting room, laughing and crying.",
   },

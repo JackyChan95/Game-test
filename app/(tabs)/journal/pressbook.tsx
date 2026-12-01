@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { CHARACTERS } from '../../../src/content/characters';
 import { COMPANIONS, KEEPSAKES } from '../../../src/content/keepsakes';
+import type { CompanionId } from '../../../src/core/types';
+import { Avatar } from '../../../src/ui/art/Avatar';
+import { CharacterSheet } from '../../../src/ui/characters/CharacterSheet';
 import { STR } from '../../../src/content/strings';
 import { useGame } from '../../../src/state/store';
 import { BackHeader } from '../../../src/ui/BackHeader';
@@ -17,6 +21,7 @@ export default function PressbookScreen() {
   const content = Math.min(width, S.maxWidth) - S.gutter * 2;
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [detail, setDetail] = useState<string | null>(null);
+  const [person, setPerson] = useState<CompanionId | null>(null);
   const keepsakes = useGame((s) => s.game.keepsakes);
   const total = Object.keys(keepsakes).length;
   const cols = 4;
@@ -34,9 +39,20 @@ export default function PressbookScreen() {
       {COMPANIONS.map((c) => {
         const group = list.filter((k) => k.companion === c.id);
         if (!group.length) return null;
+        const all = KEEPSAKES.filter((k) => k.companion === c.id);
+        const pressed = all.filter((k) => keepsakes[k.id]).length;
         return (
           <View key={c.id} style={styles.group}>
-            <Label>{c.name}</Label>
+            <Pressable accessibilityRole="button" accessibilityLabel={STR.people.open(CHARACTERS[c.id].name)} onPress={() => setPerson(c.id)} style={styles.head}>
+              <Avatar who={c.id} size={40} />
+              <View style={styles.headText}>
+                <Label>{c.name}</Label>
+                <Small dim style={styles.legend}>
+                  {CHARACTERS[c.id].season ? `${STR.seasons[CHARACTERS[c.id].season!]} · ` : ''}
+                  {STR.people.set(pressed, all.length)}
+                </Small>
+              </View>
+            </Pressable>
             <View style={[styles.grid, { gap }]}>
               {group.map((k) => (
                 <KeepsakeCard key={k.id} k={k} owned={keepsakes[k.id]} width={w} hideStoryTitle onPress={() => setDetail(k.id)} />
@@ -46,12 +62,22 @@ export default function PressbookScreen() {
         );
       })}
       <KeepsakeDetail id={detail} onClose={() => setDetail(null)} />
+      <CharacterSheet
+        who={person}
+        onClose={() => setPerson(null)}
+        onKeepsake={(id) => {
+          setPerson(null);
+          setDetail(id);
+        }}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   group: { marginTop: 16, gap: 8 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headText: { flex: 1, minWidth: 0 },
   legend: { fontSize: 13, lineHeight: 18, marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
 });

@@ -1,4 +1,5 @@
 import { BALANCE, HUE_ORDER } from '../content/balance';
+import { CHARACTERS } from '../content/characters';
 import { KEEPSAKE_BY_ID } from '../content/keepsakes';
 import { ownedStats } from './keepsakes';
 import type { CompanionId, GameState, Hue, Keepsake } from './types';
@@ -23,7 +24,7 @@ export interface SlotEval {
 export type Synergy =
   | { kind: 'harmony'; hue: Hue; count: number; full: boolean; growth: number; charm: number }
   | { kind: 'wholeDay'; growth: number; charm: number }
-  | { kind: 'bond'; companion: BondCompanion; count: number; tier: 1 | 2 }
+  | { kind: 'bond'; companion: BondCompanion; count: number; tier: 1 | 2 | 3 }
   | { kind: 'correspondence'; companion: CompanionId; a: string; b: string; growth: number; charm: number };
 
 export interface KnackTotals {
@@ -34,6 +35,17 @@ export interface KnackTotals {
   offlineRatePct: number;
   offlineCapHours: number;
   eventPebblesPct: Record<Hue, number>;
+}
+
+export type BondTier = 0 | 1 | 2 | 3;
+
+/** What the Bonds on the sill add up to, a sweetheart's counted double. */
+export interface BondBonus {
+  pebbles: number;
+  stamps: number;
+  petalsAndTending: number;
+  offlineRate: number;
+  capHours: number;
 }
 
 export interface SillEval {
@@ -48,8 +60,38 @@ export interface SillEval {
   /** Total sill Charm (Lamp Rose Charm is added by the League). */
   charm: number;
   synergies: Synergy[];
-  bonds: Record<BondCompanion, 0 | 1 | 2>;
+  bonds: Record<BondCompanion, BondTier>;
+  bondBonus: BondBonus;
+  /** Plants a Bond brightens, and by how much. */
+  bondPlants: Record<string, number>;
+  sweetheart: BondCompanion | null;
+  /** Keepsake knacks, with the Bonds' plant multipliers folded into plantMult. */
   knacks: KnackTotals;
+}
+
+export function bondTierFor(count: number): BondTier {
+  const t = S.bonds.tiers;
+  return count >= t[2] ? 3 : count >= t[1] ? 2 : count >= t[0] ? 1 : 0;
+}
+
+/** How many of this person's keepsakes are on the open sill. */
+export function sillCountOf(state: Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes'>, who: CompanionId): number {
+  let n = 0;
+  for (let i = 0; i < Math.min(S.slots, state.sillOpen); i++) {
+    const id = state.sill[i];
+    if (id && state.keepsakes[id] && KEEPSAKE_BY_ID[id]?.companion === who) n++;
+  }
+  return n;
+}
+
+/** A Bond's value at a tier (1–3), doubled for your sweetheart. */
+export function bondValue(values: number[], tier: BondTier, sweet: boolean): number {
+  return tier ? values[tier - 1] * (sweet ? S.bonds.sweetheart : 1) : 0;
+}
+
+export function sweetheartOf(state: Pick<GameState, 'flags'>): BondCompanion | null {
+  const s = state.flags?.sweetheart;
+  return s && (BOND_COMPANIONS as string[]).includes(s) ? (s as BondCompanion) : null;
 }
 
 /** The keepsakes on the open part of the sill, by slot. */
@@ -153,13 +195,31 @@ export function evaluateSill(state: GameState, eventHue?: Hue): SillEval {
   if (hasWholeDay(defs.map((d) => d?.hue ?? null))) {
     synergies.push({ kind: 'wholeDay', growth: S.wholeDay.growth, charm: S.wholeDay.charm });
   }
-  const bonds: Record<BondCompanion, 0 | 1 | 2> = { juniper: 0, theo: 0, dilly: 0, ansel: 0 };
+  const bonds: Record<BondCompanion, BondTier> = { juniper: 0, theo: 0, dilly: 0, ansel: 0 };
+  const sweetheart = sweetheartOf(state);
+  const bondPlants: Record<string, number> = {};
   for (const c of BOND_COMPANIONS) {
     const n = companionCount[c];
-    const tier: 0 | 1 | 2 = n >= S.bonds.tiers[1] ? 2 : n >= S.bonds.tiers[0] ? 1 : 0;
+    const tier = bondTierFor(n);
     bonds[c] = tier;
-    if (tier !== 0) synergies.push({ kind: 'bond', companion: c, count: n, tier });
+    if (tier !== 0) {
+      synergies.push({ kind: 'bond', companion: c, count: n, tier });
+      const plant = CHARACTERS[c].plant;
+      if (plant) {
+        const x = bondValue(S.bonds.plant[c], tier, sweetheart === c);
+        bondPlants[plant] = (bondPlants[plant] ?? 1) * x;
+        knacks.plantMult[plant] = (knacks.plantMult[plant] ?? 1) * x;
+      }
+    }
   }
+  const SB = S.bonds;
+  const bondBonus: BondBonus = {
+    pebbles: bondValue(SB.juniper.pebbles, bonds.juniper, sweetheart === 'juniper'),
+    stamps: bondValue(SB.dilly.stamps, bonds.dilly, sweetheart === 'dilly'),
+    petalsAndTending: bondValue(SB.ansel.petalsAndTending, bonds.ansel, sweetheart === 'ansel'),
+    offlineRate: bondValue(SB.theo.offlineRate, bonds.theo, sweetheart === 'theo'),
+    capHours: bondValue(SB.theo.capHours, bonds.theo, sweetheart === 'theo'),
+  };
   const onSill = new Set(defs.filter(Boolean).map((d) => d!.id));
   defs.forEach((d) => {
     if (d?.pairId && d.pairHalf === 'A' && onSill.has(d.pairId)) {
@@ -194,6 +254,9 @@ export function evaluateSill(state: GameState, eventHue?: Hue): SillEval {
     charm: keepsakeCharm + synergyCharm + knackCharm,
     synergies,
     bonds,
+    bondBonus,
+    bondPlants,
+    sweetheart,
     knacks,
   };
 }
@@ -210,7 +273,7 @@ export function completePairs(state: GameState): string[] {
 export type SillHint =
   | { kind: 'harmony'; hue: Hue; full: boolean }
   | { kind: 'wholeDay'; hue: Hue }
-  | { kind: 'bond'; companion: BondCompanion; full: boolean }
+  | { kind: 'bond'; companion: BondCompanion; tier: 1 | 2 | 3 }
   | { kind: 'correspondence'; on: string; missing: string; owned: boolean };
 
 /** What is exactly one keepsake away. */
@@ -233,8 +296,9 @@ export function sillHints(state: GameState): SillHint[] {
       if (hueCount[hue] === S.harmony.full.count - 1) hints.push({ kind: 'harmony', hue, full: true });
     }
     for (const c of BOND_COMPANIONS) {
-      if (comp[c] === S.bonds.tiers[0] - 1) hints.push({ kind: 'bond', companion: c, full: false });
-      if (comp[c] === S.bonds.tiers[1] - 1) hints.push({ kind: 'bond', companion: c, full: true });
+      S.bonds.tiers.forEach((need, i) => {
+        if (comp[c] === need - 1) hints.push({ kind: 'bond', companion: c, tier: (i + 1) as 1 | 2 | 3 });
+      });
     }
   }
   // A Whole Day is one hue away when three of the four are on the sill and there's room.

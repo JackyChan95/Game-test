@@ -3,6 +3,8 @@ import { EVENTS } from '../content/events';
 import type { EventDef, GameState, PlantDef, SeasonId } from './types';
 import { SEASONS } from './types';
 import { almanacTotal } from './almanac';
+import { HEART_FOR_PLANT } from '../content/characters';
+import { sillCountOf } from './sill';
 
 export function seasonIndex(s: SeasonId): number {
   return SEASONS.indexOf(s);
@@ -53,10 +55,23 @@ export function nextSeason(season: SeasonId): SeasonId | null {
  * Plant gating repeats every Year: each Year starts with only the Spring
  * plants and new ones arrive with the seasons. A plant with a later starting
  * Year (Aurora Willow, Year 2) is available in every season from that Year on.
+ * A Bond with someone (two of their keepsakes on the sill) brings their plant
+ * in from Spring, so every route can grow its plant all Year.
  */
-export function plantAvailable(p: PlantDef, state: Pick<GameState, 'year' | 'season' | 'endless'>): boolean {
+export function plantAvailable(
+  p: PlantDef,
+  state: Pick<GameState, 'year' | 'season' | 'endless'> & Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes'>>,
+): boolean {
   if (p.endless && !state.endless) return false;
   if (state.year < p.availableFrom.year) return false;
   if (p.availableFrom.year > 1) return true;
-  return seasonIndex(state.season) >= seasonIndex(p.availableFrom.season);
+  if (seasonIndex(state.season) >= seasonIndex(p.availableFrom.season)) return true;
+  return bondedEarly(p, state);
+}
+
+/** Is this plant here early because of a Bond? */
+export function bondedEarly(p: PlantDef, state: Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes'>>): boolean {
+  const heart = HEART_FOR_PLANT[p.id];
+  if (!heart || !state.sill || !state.keepsakes || state.sillOpen === undefined) return false;
+  return sillCountOf({ sill: state.sill, sillOpen: state.sillOpen, keepsakes: state.keepsakes }, heart) >= BALANCE.sill.bonds.tiers[0];
 }

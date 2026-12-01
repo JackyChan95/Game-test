@@ -35,7 +35,7 @@ export function pebbleBreakdown(state: GameState, ev: EventDef, d?: Derived): Pe
   const sill = evaluateSill(state, ev.hue);
   const SB = BALANCE.sill.bonds;
   const charm = (sill.charm + lampRoseCharm(state)) * (state.lampRose >= 3 ? BALANCE.lampRose.fullBloomCharmMult : 1);
-  const bonus = (sill.bonds.juniper ? SB.juniper.pebbles[sill.bonds.juniper - 1] : 0) + sill.knacks.eventPebblesPct[ev.hue];
+  const bonus = sill.bondBonus.pebbles + sill.knacks.eventPebblesPct[ev.hue];
   const logPart = BALANCE.pebbles.base * Math.log10(1 + glowPerSec);
   const pebbles = Math.floor(logPart * (1 + charm / BALANCE.pebbles.charmDivisor) * (1 + bonus));
   return { glowPerSec, logPart, charm, bonus, pebbles };

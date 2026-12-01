@@ -7,7 +7,10 @@ import { bulkCost, buyPlant, buyQuantity, canBuyPlant, nextMilestone, type BuyMo
 import { plantAvailable } from '../../core/seasons';
 import type { PlantDef } from '../../core/types';
 import { act, useGame } from '../../state/store';
+import { useShallow } from 'zustand/react/shallow';
 import { PlantIcon } from '../art/PlantIcon';
+import { Avatar } from '../art/Avatar';
+import { HEART_FOR_PLANT } from '../../content/characters';
 import { softTick, useFmt } from '../hooks';
 import { Body, Heading, Small } from '../Text';
 import { C, F, S } from '../theme';
@@ -46,11 +49,17 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
   const cost = bulkCost(p, owned, n);
   const can = useGame((s) => canBuyPlant(s.game, p.id, mode));
   const next = nextMilestone(owned);
+  const heart = HEART_FOR_PLANT[p.id];
+  const bond = useGame((s) => s.derived.bonuses.sill.bondPlants[p.id] ?? 1);
   return (
     <View style={styles.row}>
       <PlantIcon p={p} owned={owned} />
       <View style={styles.rowText}>
-        <Body style={styles.name}>{p.name}</Body>
+        <View style={styles.nameRow}>
+          <Body style={styles.name}>{p.name}</Body>
+          {heart ? <Avatar who={heart} size={18} /> : null}
+          {bond > 1 ? <Small style={styles.bond}>{STR.people.bonded(bond >= 10 ? bond.toFixed(0) : bond.toFixed(1).replace(/\.0$/, ''))}</Small> : null}
+        </View>
         <Small dim style={styles.meta}>
           {STR.glasshouse.owned(owned)}
           {owned > 0 ? ` · ${STR.glasshouse.plantRate(f.rate(rate))}` : ''}
@@ -98,9 +107,12 @@ export function PlantList() {
   const year = useGame((s) => s.game.year);
   const season = useGame((s) => s.game.season);
   const endless = useGame((s) => s.game.endless);
-  const ctx = { year, season, endless };
-  const available = PLANTS.filter((p) => plantAvailable(p, ctx));
-  const nextLocked = PLANTS.find((p) => !plantAvailable(p, ctx) && (!p.endless || endless) && p.availableFrom.year <= Math.max(year, 1));
+  // With the whole game, so a Bond's early plant shows up.
+  const availableIds = useGame(useShallow((s) => PLANTS.filter((p) => plantAvailable(p, s.game)).map((p) => p.id)));
+  const available = PLANTS.filter((p) => availableIds.includes(p.id));
+  const nextLocked = PLANTS.find(
+    (p) => !availableIds.includes(p.id) && (!p.endless || endless) && p.availableFrom.year <= Math.max(year, 1) && (season !== 'winter' || p.availableFrom.year > year),
+  );
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
@@ -145,6 +157,8 @@ const styles = StyleSheet.create({
   lockedRow: { opacity: 0.6 },
   rowText: { flex: 1, minWidth: 0 },
   name: { fontFamily: F.serifBold, fontSize: 16, lineHeight: 21 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  bond: { fontSize: 12, lineHeight: 16, color: C.glow, fontFamily: F.sansBold },
   meta: { fontSize: 13, lineHeight: 18 },
   faint: { color: C.paperFaint },
   buyBtn: {

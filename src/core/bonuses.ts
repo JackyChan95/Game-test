@@ -74,10 +74,10 @@ export function collectBonuses(state: GameState): Bonuses {
   const tended = 1 + BALANCE.plants.milestoneAllGlow * milestonesReached(state) + careLift;
   const globalMult = panes * tended * sillGrowth * seeds * deepRoots * lampRose * warmMemories;
 
-  const ansel = sill.bonds.ansel ? SB.ansel.petalsAndTending[sill.bonds.ansel - 1] : 0;
-  const dilly = sill.bonds.dilly ? SB.dilly.stamps[sill.bonds.dilly - 1] : 0;
-  const theoRate = sill.bonds.theo ? SB.theo.offlineRate[sill.bonds.theo - 1] : 0;
-  const theoHours = sill.bonds.theo ? SB.theo.capHours[sill.bonds.theo - 1] : 0;
+  const ansel = sill.bondBonus.petalsAndTending;
+  const dilly = sill.bondBonus.stamps;
+  const theoRate = sill.bondBonus.offlineRate;
+  const theoHours = sill.bondBonus.capHours;
 
   const tendMult = tendFromTools * (1 + ansel + sill.knacks.tendPct + almanacTotal(state, 'tendMult') / 100);
   const petalMult = 1 + ansel + sill.knacks.petalPct + almanacTotal(state, 'petalMult') / 100;

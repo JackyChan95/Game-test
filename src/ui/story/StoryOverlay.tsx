@@ -4,7 +4,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { CHAPTER_BY_ID } from '../../content/chapters';
-import { KEEPSAKE_BY_ID } from '../../content/keepsakes';
+import { KEEPSAKE_BY_ID, KEEPSAKES } from '../../content/keepsakes';
 import { SCENES } from '../../content/scenes';
 import { SPEAKER_NAME } from '../../content/speakers';
 import { STR } from '../../content/strings';
@@ -13,6 +13,7 @@ import { finishScene } from '../../core/scenesQueue';
 import { applyFlag } from '../../core/story';
 import type { PendingScene, Reward } from '../../core/types';
 import { act, useGame } from '../../state/store';
+import { Avatar, hasPortrait } from '../art/Avatar';
 import { Button } from '../Button';
 import { useFmt, useReduceMotion } from '../hooks';
 import { Body, Label, SceneText, Small } from '../Text';
@@ -78,6 +79,17 @@ function StoryView({ pending }: { pending: PendingScene & { replay: boolean } })
   const beat = currentBeat(runner);
   const chapter = pending.kind === 'chapter' && pending.chapter ? CHAPTER_BY_ID[pending.chapter] : null;
   const showRewards = !!chapter && !pending.replay;
+  // Whoever the scene is about stays in view through narration, until someone
+  // else with a face speaks. A keepsake's moment opens on its person.
+  const [portrait, setPortrait] = useState<string | null>(() => {
+    const k = KEEPSAKES.find((x) => x.sceneId === pending.sceneId);
+    if (k) return k.companion;
+    const m = /^epilogue-(\w+)$/.exec(pending.sceneId);
+    return m && hasPortrait(m[1]) ? m[1] : null;
+  });
+  useEffect(() => {
+    if (beat?.kind === 'line' && hasPortrait(beat.who)) setPortrait(beat.who);
+  }, [beat]);
 
   const finish = () => {
     if (pending.replay) {
@@ -169,7 +181,13 @@ function StoryView({ pending }: { pending: PendingScene & { replay: boolean } })
                 {!ended && <Button small variant="quiet" label={STR.story.skip} onPress={() => setRunner((r) => skip(r, ctx))} />}
               </View>
             </View>
-            <View pointerEvents="none" style={styles.spacer} />
+            <View pointerEvents="none" style={styles.spacer}>
+              {portrait ? (
+                <Animated.View key={portrait} entering={reduce ? undefined : FadeIn.duration(320)} style={styles.portrait}>
+                  <Avatar who={portrait} size={148} />
+                </Animated.View>
+              ) : null}
+            </View>
 
             {!ended && beat && (
               <Animated.View
@@ -179,7 +197,14 @@ function StoryView({ pending }: { pending: PendingScene & { replay: boolean } })
               >
                 {beat.kind === 'line' ? (
                   <Pressable onPress={next} onLongPress={skipAhead} delayLongPress={450} accessibilityRole="text" style={styles.lineArea}>
-                    {speaker ? <Label ink style={styles.speaker}>{speaker}</Label> : null}
+                    {speaker ? (
+                      <View style={styles.speakerRow}>
+                        {beat.kind === 'line' && hasPortrait(beat.who) ? <Avatar who={beat.who} size={26} /> : null}
+                        <Label ink style={styles.speaker}>
+                          {speaker}
+                        </Label>
+                      </View>
+                    ) : null}
                     <SceneText style={[isNote && styles.noteText, isNarration && styles.narration]}>{beat.text}</SceneText>
                   </Pressable>
                 ) : (
@@ -241,6 +266,8 @@ const styles = StyleSheet.create({
   },
   notePanel: { backgroundColor: '#FBF7EE', transform: [{ rotate: '-0.6deg' }] },
   speaker: { letterSpacing: 2 },
+  speakerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
+  portrait: { alignSelf: 'center', marginTop: 'auto', marginBottom: 14 },
   noteText: { fontFamily: F.serifItalic, color: C.ink },
   narration: { color: C.inkSoft },
   choices: { gap: 10 },

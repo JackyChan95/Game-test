@@ -10,6 +10,9 @@ import { evaluateSill } from '../../src/core/sill';
 import { loadArrangement, placeKeepsake, saveArrangement } from '../../src/core/windowsill';
 import { act, useGame } from '../../src/state/store';
 import { Button } from '../../src/ui/Button';
+import { BondStrip } from '../../src/ui/characters/BondStrip';
+import { CharacterSheet } from '../../src/ui/characters/CharacterSheet';
+import type { CompanionId } from '../../src/core/types';
 import { applyFilters, FilterBar, NO_FILTERS, type Filters } from '../../src/ui/FilterBar';
 import { KeepsakeCard } from '../../src/ui/keepsakes/KeepsakeCard';
 import { KeepsakeDetail } from '../../src/ui/keepsakes/KeepsakeDetail';
@@ -26,6 +29,7 @@ export default function WindowsillScreen() {
   const [detail, setDetail] = useState<string | null>(null);
   const [pickSlot, setPickSlot] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [person, setPerson] = useState<CompanionId | null>(null);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const keepsakes = useGame((s) => s.game.keepsakes);
   const sill = useGame((s) => s.game.sill);
@@ -39,8 +43,7 @@ export default function WindowsillScreen() {
   const eventCharm = useMemo(() => {
     const g = useGame.getState().game;
     const e = evaluateSill(g, event.hue);
-    const SB = BALANCE.sill.bonds;
-    const bonus = (e.bonds.juniper ? SB.juniper.pebbles[e.bonds.juniper - 1] : 0) + e.knacks.eventPebblesPct[event.hue];
+    const bonus = e.bondBonus.pebbles + e.knacks.eventPebblesPct[event.hue];
     return { charm: e.charm + lampRoseCharm(g), bonus };
   }, [sill, keepsakes, sillOpen, lampRose, event.hue]);
   const owned = useMemo(
@@ -76,6 +79,14 @@ export default function WindowsillScreen() {
 
       <SynergyReadout ev={ev} />
 
+      <View style={styles.people}>
+        <Label>{STR.people.title}</Label>
+        <Small dim style={styles.legend}>
+          {STR.people.blurb}
+        </Small>
+        <BondStrip onOpen={setPerson} />
+      </View>
+
       <View style={styles.arrangements}>
         <Label>{STR.windowsill.arrangements}</Label>
         <View style={styles.arrRow}>
@@ -104,6 +115,14 @@ export default function WindowsillScreen() {
       )}
 
       <KeepsakeDetail id={detail} onClose={() => setDetail(null)} />
+      <CharacterSheet
+        who={person}
+        onClose={() => setPerson(null)}
+        onKeepsake={(id) => {
+          setPerson(null);
+          if (keepsakes[id]) setDetail(id);
+        }}
+      />
 
       <Sheet visible={pickSlot !== null} onClose={() => setPickSlot(null)} paper={false}>
         <Heading>{pickSlot !== null ? STR.windowsill.pickFor(pickSlot + 1) : ''}</Heading>
@@ -149,6 +168,7 @@ const styles = StyleSheet.create({
   totals: { marginTop: 12, gap: 2 },
   totalText: { fontFamily: F.serifBold, color: C.glow },
   arrangements: { marginTop: 16, gap: 6 },
+  people: { marginTop: 18, gap: 6 },
   arrRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   section: { marginTop: 22 },
   legend: { fontSize: 13, lineHeight: 18, marginTop: 4, marginBottom: 6 },

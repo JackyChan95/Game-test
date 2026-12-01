@@ -1,0 +1,117 @@
+import { StyleSheet, View } from 'react-native';
+import { BALANCE } from '../../content/balance';
+import { CHARACTERS, HEARTS, type HeartId } from '../../content/characters';
+import { KEEPSAKE_BY_ID, KEEPSAKES } from '../../content/keepsakes';
+import { PLANT_BY_ID } from '../../content/plants';
+import { STR } from '../../content/strings';
+import { bondTierFor, sillCountOf, sweetheartOf, type BondTier } from '../../core/sill';
+import type { CompanionId } from '../../core/types';
+import { useGame } from '../../state/store';
+import { Avatar } from '../art/Avatar';
+import { PlantIcon } from '../art/PlantIcon';
+import { KeepsakeCard } from '../keepsakes/KeepsakeCard';
+import { Sheet } from '../Sheet';
+import { Body, Heading, Label, Small } from '../Text';
+import { C, F } from '../theme';
+import { bondEffect, bondTierName } from './bondText';
+
+/** One person: who they are, their plant and why, their Bond tiers, their set and pairs. */
+export function CharacterSheet({ who, onClose, onKeepsake }: { who: CompanionId | null; onClose: () => void; onKeepsake?: (id: string) => void }) {
+  const keepsakes = useGame((s) => s.game.keepsakes);
+  const count = useGame((s) => (who ? sillCountOf(s.game, who) : 0));
+  const sweet = useGame((s) => (who ? sweetheartOf(s.game) === who : false));
+  if (!who) return null;
+  const c = CHARACTERS[who];
+  const heart = (HEARTS as string[]).includes(who) ? (who as HeartId) : null;
+  const tier = bondTierFor(count);
+  const set = KEEPSAKES.filter((k) => k.companion === who);
+  const pressed = set.filter((k) => keepsakes[k.id]).length;
+  const pairs = set.filter((k) => k.pairId && k.pairHalf === 'A');
+  const plant = c.plant ? PLANT_BY_ID[c.plant] : null;
+  return (
+    <Sheet visible onClose={onClose}>
+      <View style={styles.top}>
+        <Avatar who={who} size={96} ring={sweet ? C.glow : undefined} />
+        <View style={styles.names}>
+          <Heading ink>{c.name}</Heading>
+          <Small ink dim>
+            {c.fullName}
+          </Small>
+          <Label ink>
+            {c.role}
+            {c.season ? ` · ${STR.seasons[c.season]}` : ''}
+          </Label>
+        </View>
+      </View>
+      <Small ink>{c.blurb}</Small>
+
+      {plant ? (
+        <View style={styles.block}>
+          <Label ink>{STR.people.theirPlant}</Label>
+          <View style={styles.plantRow}>
+            <PlantIcon p={plant} owned={40} size={40} />
+            <Body ink style={styles.plantName}>
+              {plant.name}
+            </Body>
+          </View>
+          <Small ink dim style={styles.italic}>
+            {c.plantWhy}
+          </Small>
+        </View>
+      ) : null}
+
+      {heart ? (
+        <View style={styles.block}>
+          <Label ink>{STR.people.tiersTitle}</Label>
+          <Small ink>
+            {STR.people.onSill(count)}
+            {tier ? ` · ${bondTierName(tier)}` : ''}
+          </Small>
+          {([1, 2, 3] as BondTier[]).map((t) => (
+            <Small key={t} ink dim={t !== tier} style={t === tier ? styles.current : undefined}>
+              {STR.people.tierRow(BALANCE.sill.bonds.tiers[t - 1], bondTierName(t), bondEffect(heart, t, sweet))}
+            </Small>
+          ))}
+          <Small ink style={sweet ? styles.sweet : undefined}>{sweet ? STR.people.sweetheart : STR.people.notYet}</Small>
+        </View>
+      ) : null}
+
+      <View style={styles.block}>
+        <Label ink>
+          {STR.people.setTitle} · {STR.people.set(pressed, set.length)}
+        </Label>
+        <View style={styles.grid}>
+          {set.map((k) => (
+            <KeepsakeCard key={k.id} k={k} owned={keepsakes[k.id]} width={62} hideStoryTitle onPress={onKeepsake ? () => onKeepsake(k.id) : undefined} />
+          ))}
+        </View>
+        {pairs.map((a) => {
+          const b = KEEPSAKE_BY_ID[a.pairId!];
+          const n = (keepsakes[a.id] ? 1 : 0) + (keepsakes[b.id] ? 1 : 0);
+          return (
+            <Small key={a.id} ink>
+              {STR.people.pairs}: {STR.people.pairRow(a.title, b.title, n === 2 ? STR.people.pairBoth : n === 1 ? STR.people.pairOne : STR.people.pairNone)}
+            </Small>
+          );
+        })}
+        {pairs.length ? (
+          <Small ink dim>
+            {STR.people.pairHow}
+          </Small>
+        ) : null}
+      </View>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  names: { flex: 1, minWidth: 0, gap: 2 },
+  block: { gap: 4, marginTop: 4 },
+  plantRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  plantName: { fontFamily: F.serifBold },
+  italic: { fontFamily: F.serifItalic },
+  current: { fontFamily: F.sansBold },
+  sweet: { color: '#9A4B3C', fontFamily: F.sansBold },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+});

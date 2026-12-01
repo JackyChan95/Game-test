@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { COMPANION_NAME, KEEPSAKE_BY_ID } from '../../content/keepsakes';
+import { COMPANION_NAME, KEEPSAKE_BY_ID, KEEPSAKES } from '../../content/keepsakes';
 import { STR } from '../../content/strings';
 import { levelUpAction } from '../../core/game';
 import { canLevelUp, keepsakeStats, levelCost, maxLevel } from '../../core/keepsakes';
@@ -26,6 +26,7 @@ export function KeepsakeDetail({ id, onClose }: { id: string | null; onClose: ()
   const sillOpen = useGame((s) => s.game.sillOpen);
   const sill = useGame((s) => s.game.sill);
   const canLevel = useGame((s) => (id ? canLevelUp(s.game, id) : false));
+  const keepsakes = useGame((s) => s.game.keepsakes);
   const cost = useGame((s) => (owned ? levelCost(s.game, owned.level) : 0));
   if (!id) return null;
   const k = KEEPSAKE_BY_ID[id];
@@ -49,6 +50,18 @@ export function KeepsakeDetail({ id, onClose }: { id: string | null; onClose: ()
         <View style={styles.side}>
           <Heading ink>{owned || k.source.kind === 'pull' ? k.title : STR.keepsake.storyHidden}</Heading>
           <Label ink>{COMPANION_NAME[k.companion]}</Label>
+          <Small ink dim>
+            {STR.keepsake.setLine(
+              COMPANION_NAME[k.companion],
+              KEEPSAKES.filter((x) => x.companion === k.companion && keepsakes[x.id]).length,
+              KEEPSAKES.filter((x) => x.companion === k.companion).length,
+            )}
+          </Small>
+          {k.pairId ? (
+            <Small ink style={styles.pairLine}>
+              {STR.keepsake.pairLine(KEEPSAKE_BY_ID[k.pairId].title, !!keepsakes[k.pairId])}
+            </Small>
+          ) : null}
           <View style={styles.hueRow}>
             <HueGlyph hue={k.hue} size={16} color={C.ink} />
             <Small ink dim>
@@ -168,6 +181,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', gap: 14 },
   side: { flex: 1, gap: 4, minWidth: 0 },
   hueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pairLine: { color: '#9A4B3C' },
   seed: { fontFamily: F.serifItalic, fontSize: 15 },
   stats: { gap: 2 },
   knackLabel: { marginTop: 8 },

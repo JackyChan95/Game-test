@@ -2,6 +2,8 @@ import { BALANCE } from '../../content/balance';
 import { evaluateSill, hasWholeDay, sillHints } from '../sill';
 import { loadArrangement, placeKeepsake, removeFromSill, saveArrangement } from '../windowsill';
 import { derive } from '../economy';
+import { plantAvailable } from '../seasons';
+import { PLANT_BY_ID } from '../../content/plants';
 import { newGame, own, sill } from './helpers';
 
 describe('windowsill synergies', () => {
@@ -31,6 +33,40 @@ describe('windowsill synergies', () => {
     const s = newGame();
     sill(s, ['gloves-on', 'rows', '211-stairs', 'ship-lights']);
     expect(evaluateSill(s).synergies.some((x) => x.kind === 'wholeDay')).toBe(true);
+  });
+
+  it('Bonds at 2, 4 and 6 brighten that person\'s plant; a sweetheart counts double', () => {
+    const s = newGame();
+    s.plants = { tidepoolOrchid: 10, lampLily: 10 };
+    const P = BALANCE.sill.bonds.plant.theo;
+    const base = derive(s).plantRates.tidepoolOrchid;
+    const lily = derive(s).plantRates.lampLily;
+    const theo = ['night-10957', 'thermos', 'ship-lights', 'weather-glass', '211-stairs', 'torn-out-page'];
+    sill(s, theo.slice(0, 2));
+    expect(evaluateSill(s).bonds.theo).toBe(1);
+    // Sill Growth applies to every plant; the Bond applies to Theo's only.
+    const growth = 1 + evaluateSill(s).growth;
+    expect(derive(s).plantRates.tidepoolOrchid / base).toBeCloseTo(P[0] * growth);
+    expect(derive(s).plantRates.lampLily / lily).toBeCloseTo(growth);
+    sill(s, theo.slice(0, 4));
+    expect(evaluateSill(s).bonds.theo).toBe(2);
+    sill(s, theo);
+    expect(evaluateSill(s).bonds.theo).toBe(3);
+    expect(evaluateSill(s).bondPlants.tidepoolOrchid).toBeCloseTo(P[2]);
+    s.flags.sweetheart = 'theo';
+    expect(evaluateSill(s).bondPlants.tidepoolOrchid).toBeCloseTo(P[2] * BALANCE.sill.bonds.sweetheart);
+    expect(evaluateSill(s).bondBonus.capHours).toBe(BALANCE.sill.bonds.theo.capHours[2] * BALANCE.sill.bonds.sweetheart);
+  });
+
+  it('a Bond brings that person\'s plant in from Spring', () => {
+    const s = newGame();
+    expect(s.season).toBe('spring');
+    expect(plantAvailable(PLANT_BY_ID.tidepoolOrchid, s)).toBe(false);
+    sill(s, ['night-10957']);
+    expect(plantAvailable(PLANT_BY_ID.tidepoolOrchid, s)).toBe(false);
+    sill(s, ['night-10957', 'thermos']);
+    expect(plantAvailable(PLANT_BY_ID.tidepoolOrchid, s)).toBe(true);
+    expect(plantAvailable(PLANT_BY_ID.starthistle, s)).toBe(false);
   });
 
   it('Bonds at 2 and 4 keepsakes of one companion', () => {
@@ -75,7 +111,7 @@ describe('windowsill synergies', () => {
 
   it('knacks only count on the sill', () => {
     const s = newGame();
-    s.plants = { lampLily: 10 };
+    s.plants = { starthistle: 10 };
     own(s, ['borrowed-shears']);
     const off = derive(s).glowPerSec;
     sill(s, ['borrowed-shears']);

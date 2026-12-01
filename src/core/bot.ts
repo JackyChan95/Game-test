@@ -168,7 +168,7 @@ export function optimizeSill(s: GameState, target: 'growth' | Hue): SillSlots {
     let w = 0;
     for (const [pid, v] of shares) w += v * (ev.knacks.plantMult[pid] ?? 1);
     const gps = gpsNoSill * (1 + ev.growth) * (total > 0 ? w / total : 1);
-    const bonus = (ev.bonds.juniper ? SB.juniper.pebbles[ev.bonds.juniper - 1] : 0) + ev.knacks.eventPebblesPct[target];
+    const bonus = ev.bondBonus.pebbles + ev.knacks.eventPebblesPct[target];
     const bloom = s.lampRose >= 3 ? BALANCE.lampRose.fullBloomCharmMult : 1;
     return Math.log10(1 + gps) * (1 + ((ev.charm + lamp) * bloom) / BALANCE.pebbles.charmDivisor) * (1 + bonus);
   };

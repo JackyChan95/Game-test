@@ -126,11 +126,16 @@ export const BALANCE = {
     harmony: { small: { count: 3, growth: 0.1 }, full: { count: 6, growth: 0.3, charm: 30 } },
     wholeDay: { growth: 0.2, charm: 20 },
     bonds: {
-      tiers: [2, 4],
-      juniper: { pebbles: [0.1, 0.25] },
-      theo: { capHours: [2, 4], offlineRate: [0.1, 0.25] },
-      dilly: { stamps: [0.1, 0.25] },
-      ansel: { petalsAndTending: [0.15, 0.4] },
+      /** Keepsakes of one person on the sill for each Bond: 2, 4, then all 6. */
+      tiers: [2, 4, 6],
+      /** Their plant grows this many times brighter at each Bond (tuned so every route is about as strong). */
+      plant: { dilly: [3, 12, 60], ansel: [3, 10, 40], juniper: [2, 5, 16], theo: [2, 4, 10] } as Record<string, number[]>,
+      juniper: { pebbles: [0.1, 0.25, 0.45] },
+      theo: { capHours: [2, 4, 8], offlineRate: [0.1, 0.25, 0.4] },
+      dilly: { stamps: [0.1, 0.25, 0.5] },
+      ansel: { petalsAndTending: [0.15, 0.4, 0.8] },
+      /** Your sweetheart's Bond counts double: their plant and their bonus. */
+      sweetheart: 2,
     },
     correspondence: { growth: 0.2, charm: 20 },
     maxArrangements: 3,
