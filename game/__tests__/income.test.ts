@@ -3,7 +3,7 @@ import { applyIncome, depotIncome, rollIncome } from '../income';
 import { createGame } from '../engine';
 import { applyEvent } from '../events';
 import { createRng } from '../rng';
-import { BUNKERS, INCOME, MERCENARY_BRUTE_ROUND } from '../config';
+import { BUNKERS, DIFFICULTY, INCOME, MERCENARY_BRUTE_ROUND } from '../config';
 import { emptyGame, fixedRng, putBunker, putUnit } from './helpers';
 
 describe('income', () => {
@@ -98,5 +98,21 @@ describe('events', () => {
     putBunker(s, 'enemy', 2, 4, 'wall');
     applyEvent(s, 'sabotage', fixedRng(1));
     expect(s.lanes[2][4].bunker!.hp).toBe(BUNKERS.wall.hp - 2);
+  });
+});
+
+describe('difficulty', () => {
+  it('Hard gives the AI extra income; your income is the same on every level', () => {
+    for (const d of ['easy', 'normal', 'hard'] as const) {
+      const g = createGame('diff', d);
+      const [p, e] = g.rolls;
+      expect(p.total).toBe(INCOME.base + p.dice[0]);
+      expect(e.total - p.total).toBe(DIFFICULTY[d].aiIncome);
+    }
+  });
+
+  it('is stored on the game, so a rematch can reuse it', () => {
+    expect(createGame('x', 'hard').difficulty).toBe('hard');
+    expect(createGame('x').difficulty).toBe('normal');
   });
 });

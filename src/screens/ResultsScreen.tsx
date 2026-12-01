@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { countTiles, type GameState } from '../../game';
+import { DIFFICULTY, countTiles, type GameState } from '../../game';
 import { Button } from '../components/Button';
 import { C } from '../theme';
 
@@ -38,10 +38,10 @@ export function ResultsScreen({ game, onRematch, onNewGame }: Props) {
         ))}
       </View>
 
-      <Text style={styles.seed}>Seed: {game.seed}</Text>
+      <Text style={styles.seed}>Difficulty: {DIFFICULTY[game.difficulty].name}</Text>
 
       <View style={styles.buttons}>
-        <Button title="Rematch (same seed)" onPress={onRematch} />
+        <Button title="Rematch" onPress={onRematch} />
         <Button title="New game" variant="quiet" onPress={onNewGame} />
       </View>
     </View>

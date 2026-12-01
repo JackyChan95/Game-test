@@ -1,4 +1,5 @@
 export type Side = 'player' | 'enemy';
+export type Difficulty = 'easy' | 'normal' | 'hard';
 export type BunkerKind = 'wall' | 'turret' | 'depot';
 export type UnitKind = 'grunt' | 'sniper' | 'brute' | 'scout' | 'sapper' | 'medic';
 export type EventKind = 'supplyDrop' | 'blizzard' | 'mercenary' | 'sabotage' | 'calm';
@@ -85,6 +86,7 @@ export interface GameResult {
 
 export interface GameState {
   seed: string;
+  difficulty: Difficulty;
   rngState: number;
   round: number;
   phase: Phase;

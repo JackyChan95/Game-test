@@ -118,8 +118,18 @@ when the player has buildings there, a Medic once it has a group, Scouts mostly 
 any type it has upgraded. It repeats until it can't afford anything, so it spends nearly
 all its supply each turn.
 
-**Replays.** All randomness, including the AI's, comes from a seeded RNG stored in the game state. The same seed plus
-the same moves always replays the same game. The results screen shows the seed and has a Rematch button.
+**Difficulty.** Chosen on the start screen; every game gets a random seed.
+
+| Level | AI | Win rate of a random-move player | Win rate of an AI-played player |
+|---|---|---|---|
+| Easy | 35% of its decisions are a random unit | 55% | 79% |
+| Normal | Same income, best play | 42% | 53% |
+| Hard | +1 supply every round | 11% | 25% |
+
+(Simulated: 300–400 games per cell.) Your own income is the same on every level.
+
+**Replays.** All randomness, including the AI's, comes from a seeded RNG stored in the game state. The same seed,
+difficulty and moves always replay the same game; Rematch on the results screen starts the same seed and difficulty again.
 
 ## File structure
 

@@ -1,4 +1,4 @@
-import type { BunkerKind, EventKind, Side, UnitKind } from './types';
+import type { BunkerKind, Difficulty, EventKind, Side, UnitKind } from './types';
 
 export const LANES = 3;
 export const COLS = 5;
@@ -6,6 +6,17 @@ export const COLS = 5;
 export const MAX_ROUNDS = 20;
 export const BASE_HP = 25;
 export const STARTING_SUPPLY = 4;
+/**
+ * Difficulty settings: `aiIncome` is added to the AI's income each round, and
+ * `aiBlunder` is the chance each AI decision is a random unit instead of its
+ * best choice.
+ */
+export const DIFFICULTY: Record<Difficulty, { name: string; aiIncome: number; aiBlunder: number; blurb: string }> = {
+  easy: { name: 'Easy', aiIncome: 0, aiBlunder: 0.35, blurb: 'The AI often makes poor choices.' },
+  normal: { name: 'Normal', aiIncome: 0, aiBlunder: 0, blurb: 'A fair fight: same income, best play.' },
+  hard: { name: 'Hard', aiIncome: 1, aiBlunder: 0, blurb: 'The AI earns 1 extra supply every round.' },
+};
+
 /** Income each round: a fixed base plus one die roll shared by both sides (6–9 supply). */
 export const INCOME = { base: 5, die: 4 };
 /** Each base fires every round at the enemy on the tile in front of it, in every lane. */

@@ -9,7 +9,7 @@
  * upgrade. It repeats until it can't afford anything, so it spends most of its
  * supply.
  */
-import { BASE_COL, BUNKERS, COLS, DIR, HOME_COL, MAX_ROUNDS, UNIT_KINDS, UNIT_UPGRADES, UNITS } from './config';
+import { BASE_COL, BUNKERS, COLS, DIFFICULTY, DIR, HOME_COL, MAX_ROUNDS, UNIT_KINDS, UNIT_UPGRADES, UNITS } from './config';
 import { other } from './board';
 import {
   buildBunker, canBuildBunker, canTrainUnit, canUpgradeBunker, canUpgradeUnit, trainUnit, upgradeBunker,
@@ -145,6 +145,13 @@ function chooseUnit(state: GameState, me: Side, lane: number, rng: Rng): UnitKin
 
 /** One AI decision. Returns false when nothing more can be done. */
 function step(state: GameState, me: Side, rng: Rng): boolean {
+  // On Easy, the AI (enemy side only) sometimes just trains something random somewhere.
+  const blunder = me === 'enemy' ? DIFFICULTY[state.difficulty ?? 'normal'].aiBlunder : 0;
+  if (blunder > 0 && rng.next() < blunder) {
+    const kind = rng.pick(UNIT_KINDS);
+    const l = rng.int(0, 2);
+    if (tryUnit(state, me, l, kind)) return true;
+  }
   const lane = pickFocusLane(state, rng, me);
   const lanesByNeed = [lane, ...[0, 1, 2].filter((l) => l !== lane)];
   const { units, bunkers, depots } = count(state, me);

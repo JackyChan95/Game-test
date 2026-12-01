@@ -1,4 +1,4 @@
-import { BUNKERS, INCOME } from './config';
+import { BUNKERS, DIFFICULTY, INCOME } from './config';
 import { allBunkers } from './board';
 import type { DiceRoll, GameState, Side } from './types';
 import type { Rng } from './rng';
@@ -20,7 +20,8 @@ export function rollIncome(rng: Rng): number {
 
 /** Base income + the shared roll + this side's depots, added to its supply. No cap. Mutates state. */
 export function applyIncome(state: GameState, side: Side, roll: number): DiceRoll {
-  const bonus = depotIncome(state, side);
+  // Difficulty adjusts only the AI's income.
+  const bonus = depotIncome(state, side) + (side === 'enemy' ? DIFFICULTY[state.difficulty ?? 'normal'].aiIncome : 0);
   const total = INCOME.base + roll + bonus;
   state.players[side].supply += total;
   return { label: side === 'player' ? 'Your income' : 'AI income', dice: [roll], bonus, total };

@@ -13,7 +13,7 @@ import { applyEvent, drawEvent } from './events';
 import { resolveClash, type Attack, type Heal } from './combat';
 import { runAiTurn } from './ai';
 import { createRng, seedFrom, type Rng } from './rng';
-import type { Action, GameResult, GameState, Hit, Side, Strike, Tile, TurnFrame, UnitKind } from './types';
+import type { Action, Difficulty, GameResult, GameState, Hit, Side, Strike, Tile, TurnFrame, UnitKind } from './types';
 
 /** Income + event for a new round. Mutates state. */
 function startRound(state: GameState, rng: Rng) {
@@ -33,12 +33,13 @@ function startRound(state: GameState, rng: Rng) {
 const noUpgrades = () =>
   Object.fromEntries(UNIT_KINDS.map((k) => [k, false])) as Record<UnitKind, boolean>;
 
-export function createGame(seed: string): GameState {
+export function createGame(seed: string, difficulty: Difficulty = 'normal'): GameState {
   const lanes: Tile[][] = Array.from({ length: LANES }, () =>
     Array.from({ length: COLS }, () => ({ owner: null, bunker: null, units: [] })),
   );
   const state: GameState = {
     seed,
+    difficulty,
     rngState: seedFrom(seed),
     round: 0,
     phase: 'build',
