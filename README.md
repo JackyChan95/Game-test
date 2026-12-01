@@ -159,9 +159,15 @@ src/
 or healing per target. The game screen plays these back before the new round: units are small
 soldier figures (one silhouette per type, facing the enemy) that breathe while idle, walk between
 tiles, lunge at their target in melee, fire visible rounds from range (as do Turrets and base guns),
-flinch when hit, topple when destroyed, and glow green when a Medic heals them. To keep crowded tiles
-readable, each unit type on a tile is drawn as one squad of up to three figures with a count badge
-beyond that; a lone squad is drawn larger. Tap the board to skip.
+flinch when hit, topple when destroyed, and glow green when a Medic heals them. Tap the board to skip.
+
+**Crowded tiles and screen sizes.** Each unit type on a tile is drawn as one squad of up to three
+figures, with a count badge beyond that. Squads are drawn as large as the tile allows (a lone squad
+is big; many squads shrink to fit), each with a soft ground shadow, and on a contested tile your
+squads take the left half and the AI's the right. On wide screens (landscape phones, tablets,
+desktop browsers) the board uses the full width with controls in a side panel, so tiles have much
+more room. The build menu opens at half height: drag its handle up to expand it, down to shrink or
+close it, or tap the handle to toggle.
 
 `gameReducer(state, action)` is the only entry point the UI uses. It clones the state, applies the
 action and returns a new state, so the logic can be tested without any UI.

@@ -9,7 +9,8 @@ import { UnitFigure } from './Figures';
 // so their positions are computed from these numbers rather than from layout.
 const LABEL_W = 10;
 const GAP = 4;
-const TILE_H = 100;
+/** Default tile height; the game screen passes a different one in landscape. */
+export const TILE_H = 100;
 const LANE_GAP = 6;
 const COLS = 5;
 /** A squad: up to three figures in formation, in a SQUAD×SQUAD box, plus an HP bar. */
@@ -18,32 +19,69 @@ const SQUAD_GAP = 2;
 const ROW_H = SQUAD + 5;
 const FIGURE = 13;
 const BASE_W = 30;
+/** Height reserved at the top of a tile for its bunker. */
+const BUNKER_AREA = 38;
+/** Squad sizes to try, largest first: squads are drawn as big as the tile allows. */
+const SCALES = [2.6, 2.3, 2, 1.8, 1.6, 1.4, 1.25, 1.1, 1, 0.85, 0.72, 0.62];
 
 const tileWidth = (w: number) => (w - LABEL_W - COLS * GAP) / COLS;
 const tileX = (w: number, col: number) => LABEL_W + GAP + col * (tileWidth(w) + GAP);
-const laneY = (lane: number) => lane * (TILE_H + LANE_GAP);
+const laneY = (lane: number, tileH: number) => lane * (tileH + LANE_GAP);
 /** Centre of a base, relative to the lane grid (the bases sit just outside it). */
 const baseX = (w: number, side: Side) => (side === 'player' ? -(6 + BASE_W / 2) : w + 6 + BASE_W / 2);
 
+const perRowAt = (width: number, scale: number) =>
+  Math.max(1, Math.floor((width + SQUAD_GAP * scale) / ((SQUAD + SQUAD_GAP) * scale)));
+
+/** Largest scale at which every group of `counts` squads fits in a width × height area. */
+function fitScale(width: number, height: number, counts: number[]): number {
+  for (const scale of SCALES) {
+    if (SQUAD * scale > width) continue; // a squad must fit the tile's width
+    const perRow = perRowAt(width, scale);
+    if (counts.every((n) => Math.ceil(n / perRow) * ROW_H * scale <= height)) return scale;
+  }
+  return SCALES[SCALES.length - 1];
+}
+
 /**
- * Units on a tile are drawn as one squad per side and kind, in rows at the
- * bottom of the tile: a lone squad drawn larger, two per row, or three smaller
- * ones per row when there are 5–6 squads. Returns the top-left of the (unscaled) squad box and its scale.
+ * Top-left of the (unscaled) box for squad `index` of `count`, laid out in rows
+ * along the bottom of an area starting at x0 and `width` wide.
  */
-function stackPos(w: number, lane: number, col: number, index: number, count: number) {
-  const perRow = count <= 4 ? 2 : 3;
-  // A lone squad has the tile to itself, so draw it larger.
-  const scale = count === 1 ? 1.35 : count <= 4 ? 1 : 0.68;
+function place(x0: number, width: number, bottom: number, index: number, count: number, scale: number) {
   const size = SQUAD * scale;
   const gap = SQUAD_GAP * scale;
+  const perRow = perRowAt(width, scale);
   const rows = Math.ceil(count / perRow);
   const row = Math.floor(index / perRow);
   const inRow = Math.min(perRow, count - row * perRow);
   const total = inRow * size + (inRow - 1) * gap;
-  const left = tileX(w, col) + (tileWidth(w) - total) / 2 + (index % perRow) * (size + gap);
-  const top = laneY(lane) + TILE_H - 4 - (rows - row) * ROW_H * scale;
+  const left = x0 + (width - total) / 2 + (index % perRow) * (size + gap);
+  const top = bottom - (rows - row) * ROW_H * scale;
   // Scaling happens around the box's centre, so shift the unscaled box to match.
   return { x: left - (SQUAD - size) / 2, y: top - (ROW_H - ROW_H * scale) / 2, scale };
+}
+
+/**
+ * Positions for every squad on a tile. Squads are as large as the tile allows;
+ * on a contested tile your squads take the left half and the AI's the right.
+ */
+function layoutTile(w: number, tileH: number, lane: number, col: number, stacks: Stack[]) {
+  const tw = tileWidth(w);
+  const x0 = tileX(w, col) + 2;
+  const bottom = laneY(lane, tileH) + tileH - 4;
+  const areaH = tileH - BUNKER_AREA - 4;
+  const mine = stacks.filter((s) => s.side === 'player');
+  const theirs = stacks.filter((s) => s.side === 'enemy');
+  if (mine.length && theirs.length) {
+    const half = (tw - 4 - 4) / 2;
+    const scale = fitScale(half, areaH, [mine.length, theirs.length]);
+    return [
+      ...mine.map((_, i) => place(x0, half, bottom, i, mine.length, scale)),
+      ...theirs.map((_, i) => place(x0 + half + 4, half, bottom, i, theirs.length, scale)),
+    ];
+  }
+  const scale = fitScale(tw - 4, areaH, [stacks.length]);
+  return stacks.map((_, i) => place(x0, tw - 4, bottom, i, stacks.length, scale));
 }
 
 interface Stack {
@@ -267,6 +305,7 @@ function UnitSprite({
     >
       <PopIn>
         <Animated.View style={[styles.ring, { borderColor: C.accent, opacity: ringOpacity, transform: [{ scale: ringScale }] }]} />
+        <View style={styles.shadow} />
         <Animated.View style={[styles.squad, { opacity: fade, transform: [{ rotate }] }]}>
           <Animated.View style={{ flex: 1, transform: [{ scaleX: facing }, { scaleY: breathe }] }}>
             {figures.map(([fx, fy], i) => (
@@ -290,15 +329,17 @@ function UnitSprite({
 }
 
 function TileView({
-  tile, spawn, selected, onPress, label, bunkerHitKey,
-}: { tile: Tile; spawn: boolean; selected: boolean; onPress: () => void; label: string; bunkerHitKey: string | null }) {
+  tile, spawn, selected, onPress, label, bunkerHitKey, tileH,
+}: {
+  tile: Tile; spawn: boolean; selected: boolean; onPress: () => void; label: string; bunkerHitKey: string | null; tileH: number;
+}) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityLabel={label}
       style={({ pressed }) => [
         styles.tile,
-        { backgroundColor: sideTint(tile.owner) },
+        { height: tileH, backgroundColor: sideTint(tile.owner) },
         spawn && styles.spawn,
         selected && styles.selected,
         pressed && { opacity: 0.75 },
@@ -311,13 +352,15 @@ function TileView({
   );
 }
 
-function Base({ side, hp, hit, hitKey }: { side: Side; hp: number; hit?: Hit; hitKey: string }) {
+function Base({ side, hp, hit, hitKey, tileH }: { side: Side; hp: number; hit?: Hit; hitKey: string; tileH: number }) {
   const shake = useShake(hit ? hitKey : null);
   return (
-    <Animated.View style={[styles.base, { backgroundColor: sideColor(side), transform: [{ translateX: shake }] }]}>
+    <Animated.View
+      style={[styles.base, { height: tileH * 3 + LANE_GAP * 2, backgroundColor: sideColor(side), transform: [{ translateX: shake }] }]}
+    >
       <Text style={styles.baseText}>{side === 'player' ? 'YOU' : 'AI'}</Text>
       <Text style={styles.baseHp}>{Math.max(0, hp)}</Text>
-      {hit && <DamageFloat key={hitKey} damage={hit.damage} x={15} y={TILE_H * 1.5 - 4} />}
+      {hit && <DamageFloat key={hitKey} damage={hit.damage} x={15} y={tileH * 1.5 - 4} />}
     </Animated.View>
   );
 }
@@ -333,12 +376,14 @@ interface Props {
   isSpawn: (lane: number, col: number) => boolean;
   selected: { lane: number; col: number } | null;
   onSelect: (lane: number, col: number) => void;
+  /** Tile height; smaller in landscape so the board fits the screen. */
+  tileH?: number;
 }
 
 /** At most this many shots are drawn per frame, so big battles stay readable and smooth. */
 const MAX_TRACERS = 24;
 
-export function Board({ lanes, players, hits, strikes, hitKey, isSpawn, selected, onSelect }: Props) {
+export function Board({ lanes, players, hits, strikes, hitKey, isSpawn, selected, onSelect, tileH = TILE_H }: Props) {
   const [width, setWidth] = useState(0);
 
   const sprites: { u: Unit; x: number; y: number; scale: number; stack: Stack | null }[] = [];
@@ -350,8 +395,11 @@ export function Board({ lanes, players, hits, strikes, hitKey, isSpawn, selected
     lanes.forEach((lane, l) =>
       lane.forEach((tile, c) => {
         const stacks = stacksOf(tile);
-        stacks.forEach((st, i) => {
-          const p = stackPos(width, l, c, i, stacks.length);
+        const spots = layoutTile(width, tileH, l, c, stacks);
+        // layoutTile lists your squads first, then the AI's; match that order.
+        const ordered = [...stacks.filter((s) => s.side === 'player'), ...stacks.filter((s) => s.side === 'enemy')];
+        ordered.forEach((st, i) => {
+          const p = spots[i];
           const leader = st.alive[0] ?? st.units[0];
           for (const u of st.units) {
             sprites.push({ u, ...p, stack: u === leader ? st : null });
@@ -368,12 +416,12 @@ export function Board({ lanes, players, hits, strikes, hitKey, isSpawn, selected
 
   /** Centre of whatever a strike endpoint points at. */
   const centre = (e: Strike['from']): { x: number; y: number } | null => {
-    if (e.base) return { x: baseX(width, e.base), y: laneY(e.lane) + TILE_H / 2 };
+    if (e.base) return { x: baseX(width, e.base), y: laneY(e.lane, tileH) + tileH / 2 };
     if (e.unitId !== null) {
       const at = unitAt.get(e.unitId);
       return at ? { x: at.x + SQUAD / 2, y: at.y + SQUAD / 2 } : null;
     }
-    return { x: tileX(width, e.col) + tileWidth(width) / 2, y: laneY(e.lane) + 18 };
+    return { x: tileX(width, e.col) + tileWidth(width) / 2, y: laneY(e.lane, tileH) + 18 };
   };
 
   // Turn this frame's strikes into squad actions, flinches and shots.
@@ -432,7 +480,7 @@ export function Board({ lanes, players, hits, strikes, hitKey, isSpawn, selected
         const at = unitAt.get(h.unitId);
         if (at) p = { x: at.x + SQUAD / 2, y: at.y + 2 };
       } else if (h.lane !== null && h.col !== null) {
-        p = { x: tileX(width, h.col) + tileWidth(width) / 2, y: laneY(h.lane) + 30 };
+        p = { x: tileX(width, h.col) + tileWidth(width) / 2, y: laneY(h.lane, tileH) + 30 };
       }
       if (!p) continue;
       const k = `${p.x}-${p.y}`;
@@ -447,7 +495,7 @@ export function Board({ lanes, players, hits, strikes, hitKey, isSpawn, selected
 
   return (
     <View style={styles.board}>
-      <Base side="player" hp={players.player.baseHp} hit={hits.find((h) => h.base === 'player')} hitKey={hitKey} />
+      <Base side="player" hp={players.player.baseHp} hit={hits.find((h) => h.base === 'player')} hitKey={hitKey} tileH={tileH} />
       <View style={styles.lanes}>
         <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.grid}>
           {lanes.map((lane, l) => (
@@ -462,6 +510,7 @@ export function Board({ lanes, players, hits, strikes, hitKey, isSpawn, selected
                   selected={selected?.lane === l && selected?.col === c}
                   onPress={() => onSelect(l, c)}
                   bunkerHitKey={bunkerHits.has(`${l}-${c}`) ? hitKey : null}
+                  tileH={tileH}
                 />
               ))}
             </View>
@@ -494,7 +543,7 @@ export function Board({ lanes, players, hits, strikes, hitKey, isSpawn, selected
           ))}
         </View>
       </View>
-      <Base side="enemy" hp={players.enemy.baseHp} hit={hits.find((h) => h.base === 'enemy')} hitKey={hitKey} />
+      <Base side="enemy" hp={players.enemy.baseHp} hit={hits.find((h) => h.base === 'enemy')} hitKey={hitKey} tileH={tileH} />
     </View>
   );
 }
@@ -503,7 +552,6 @@ const styles = StyleSheet.create({
   board: { flexDirection: 'row', paddingHorizontal: 12, gap: 6 },
   base: {
     width: BASE_W,
-    height: TILE_H * 3 + LANE_GAP * 2,
     borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
@@ -518,7 +566,6 @@ const styles = StyleSheet.create({
   colLabel: { flex: 1, textAlign: 'center', fontSize: 10, color: C.faint },
   tile: {
     flex: 1,
-    height: TILE_H,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -541,6 +588,16 @@ const styles = StyleSheet.create({
   upgradePip: { position: 'absolute', top: -3, right: -3, width: 6, height: 6, borderRadius: 3 },
   sprite: { position: 'absolute', left: 0, top: 0, width: SQUAD, alignItems: 'center' },
   squad: { width: SQUAD, height: SQUAD, marginBottom: 2 },
+  // Soft ground shadow that sets each squad apart from its neighbours.
+  shadow: {
+    position: 'absolute',
+    left: 4,
+    top: SQUAD - 4,
+    width: SQUAD - 8,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(40,44,40,0.09)',
+  },
   ring: {
     position: 'absolute',
     left: 0,

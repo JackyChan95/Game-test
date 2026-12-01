@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
+} from 'react-native';
 import {
   BARRAGE, BUNKERS, HOME_COL, UNIT_KINDS, UNIT_UPGRADES, UNITS, unitStats, validateAction,
   type Action, type BunkerKind, type GameState, type UnitKind,
@@ -62,20 +64,91 @@ export function TileSheet({ game, lane, col, onAction, onClose }: Props) {
     return parts.join(' · ');
   };
 
+  // The sheet opens half-height. Drag the handle up to expand it, down to
+  // shrink it or (from half-height) close it; tap the handle to toggle.
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const fullH = Math.round(screenH * 0.88);
+  const halfH = Math.round(Math.min(screenH * 0.5, fullH));
+  // `height` is how much of the sheet is showing. The sheet itself keeps a fixed
+  // (full) height and slides down, because resizing it fires scroll events that
+  // cancel the drag on web. Hidden list items stay reachable via bottom padding.
+  const height = useRef(new Animated.Value(0)).current;
+  const current = useRef(0);
+  const [expanded, setExpanded] = useState(false);
+  const [hiddenPad, setHiddenPad] = useState(fullH - halfH);
+  useEffect(() => {
+    const id = height.addListener(({ value }) => (current.current = value));
+    return () => height.removeListener(id);
+  }, [height]);
+  const slide = Animated.subtract(fullH, height);
+
+  const snapTo = (to: number, then?: () => void) => {
+    setExpanded(to >= fullH - 1);
+    Animated.timing(height, { toValue: to, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(
+      () => {
+        setHiddenPad(Math.max(0, fullH - to));
+        then?.();
+      },
+    );
+  };
+  const close = () => snapTo(0, onClose);
+  useEffect(() => {
+    snapTo(halfH);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pan = useMemo(() => {
+    let start = 0;
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
+      onPanResponderGrant: () => {
+        height.stopAnimation();
+        start = current.current;
+      },
+      onPanResponderMove: (_, g) => height.setValue(Math.max(60, Math.min(fullH, start - g.dy))),
+      onPanResponderTerminationRequest: () => false,
+      // If the system cancels the drag anyway, settle at the nearest height.
+      onPanResponderTerminate: () => snapTo(current.current > (halfH + fullH) / 2 ? fullH : halfH),
+      onPanResponderRelease: (_, g) => {
+        if (Math.abs(g.dy) < 6) {
+          // A tap: toggle between half and full height.
+          snapTo(start >= fullH - 1 ? halfH : fullH);
+          return;
+        }
+        // Snap by where the drag ended; a quick flick only counts in the direction dragged.
+        const end = start - g.dy;
+        const flickDown = g.dy > 0 && g.vy > 1.2;
+        const flickUp = g.dy < 0 && g.vy < -1.2;
+        if (end < halfH * 0.65 || (flickDown && start <= halfH + 1)) close();
+        else if (flickDown) snapTo(halfH);
+        else if (flickUp || end > (halfH + fullH) / 2) snapTo(fullH);
+        else snapTo(halfH);
+      },
+    });
+  }, [fullH, halfH]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <Modal transparent animationType="slide" visible onRequestClose={onClose}>
-      <Pressable style={styles.scrim} onPress={onClose} />
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.title}>Lane {lane + 1} · Tile {col + 1}</Text>
-            <Text style={styles.subtitle}>{owner}{shelter}</Text>
+    <Modal transparent animationType="fade" visible onRequestClose={close}>
+      <Pressable style={styles.scrim} onPress={close} />
+      <Animated.View style={[styles.sheet, { height: fullH, width: Math.min(screenW, 560), transform: [{ translateY: slide }] }]}>
+        <View {...pan.panHandlers} style={styles.grab} accessibilityRole="adjustable" accessibilityLabel="Drag to resize the menu">
+          <View style={styles.handle} />
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.title}>Lane {lane + 1} · Tile {col + 1}</Text>
+              <Text style={styles.subtitle}>{owner}{shelter}</Text>
+              <Text style={styles.hintText}>{expanded ? 'Drag the handle down to shrink' : 'Drag the handle up for more'}</Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Pressable onPress={close} hitSlop={10}>
+                <Text style={styles.doneText}>Done</Text>
+              </Pressable>
+              <Text style={styles.supply}>Supply {game.players.player.supply}</Text>
+            </View>
           </View>
-          <Text style={styles.supply}>Supply {game.players.player.supply}</Text>
         </View>
 
-        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: hiddenPad + 16 }} showsVerticalScrollIndicator={false}>
         {(b || tile.units.length > 0) && (
           <View style={styles.contents}>
             {b && (
@@ -154,11 +227,7 @@ export function TileSheet({ game, lane, col, onAction, onClose }: Props) {
           );
         })}
         </ScrollView>
-
-        <Pressable style={styles.done} onPress={onClose}>
-          <Text style={styles.doneText}>Done</Text>
-        </Pressable>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
@@ -166,15 +235,20 @@ export function TileSheet({ game, lane, col, onAction, onClose }: Props) {
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: 'rgba(30,34,31,0.25)' },
   sheet: {
-    maxHeight: '88%',
+    position: 'absolute',
+    bottom: 0,
+    alignSelf: 'center',
+    overflow: 'hidden',
     backgroundColor: C.surface,
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
     paddingHorizontal: 16,
-    paddingBottom: 28,
-    paddingTop: 8,
+    paddingBottom: 20,
   },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: C.line, marginBottom: 10 },
+  // The handle and header together are the drag area. Text in it can't be
+  // selected: on web a selection change mid-drag would cancel the gesture.
+  grab: { paddingTop: 8, paddingBottom: 4, userSelect: 'none' },
+  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 2.5, backgroundColor: C.faint, marginBottom: 10 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   title: { fontSize: 17, fontWeight: '600', color: C.ink },
   subtitle: { fontSize: 12, color: C.muted, marginTop: 2 },
@@ -201,7 +275,7 @@ const styles = StyleSheet.create({
   optionDetail: { fontSize: 11, color: C.muted, marginTop: 1 },
   cost: { fontSize: 16, fontWeight: '700', color: C.ink, marginLeft: 12, fontVariant: ['tabular-nums'] },
   dim: { color: C.faint },
-  scroll: { flexGrow: 0, flexShrink: 1 },
-  done: { marginTop: 8, alignItems: 'center', paddingVertical: 10 },
-  doneText: { fontSize: 14, fontWeight: '600', color: C.accent },
+  scroll: { flex: 1 },
+  doneText: { fontSize: 15, fontWeight: '700', color: C.accent, paddingBottom: 4 },
+  hintText: { fontSize: 11, color: C.faint, marginTop: 2 },
 });
