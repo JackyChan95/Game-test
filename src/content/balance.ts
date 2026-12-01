@@ -61,14 +61,14 @@ export const BALANCE = {
      * Spec start: 30K, 1M, 30M, 800M Glow this Year, ×50 every Year.
      */
     goals: [
-      [1.1e8, 1.8e11, 5e12, 8.5e13], // Year 1
-      [4e11, 3e14, 2.3e15, 7.5e15], // Year 2
-      [9e14, 1.3e16, 2.1e16, 3.3e16], // Year 3
-      [2e16, 8.3e16, 1.03e17, 1.3e17], // Year 4
+      [3.3e8, 5.4e11, 1.5e13, 2.55e14], // Year 1 (raised with Bonds: a Bond brings its plant in early)
+      [5.4e11, 4.05e14, 3.1e15, 1.01e16], // Year 2
+      [1.3e15, 1.9e16, 3.05e16, 4.8e16], // Year 3
+      [2.6e16, 1.08e17, 1.34e17, 1.69e17], // Year 4
     ] as [number, number, number, number][],
     /** Past the last row, goals hold at it until the story is finished (no fail states). */
     /** The first Endless Year, when the Endless plants arrive. */
-    endlessGoals: [2.8e19, 7e19, 7.9e19, 8.7e19] as [number, number, number, number],
+    endlessGoals: [3.9e19, 9.8e19, 1.1e20, 1.22e20] as [number, number, number, number],
     /** Each later Endless Year, every goal grows this much. */
     endlessGrowth: 1.3,
   },
@@ -128,17 +128,55 @@ export const BALANCE = {
     bonds: {
       /** Keepsakes of one person on the sill for each Bond: 2, 4, then all 6. */
       tiers: [2, 4, 6],
-      /** Their plant grows this many times brighter at each Bond (tuned so every route is about as strong). */
-      plant: { dilly: [3, 12, 60], ansel: [3, 10, 40], juniper: [2, 5, 16], theo: [2, 4, 10] } as Record<string, number[]>,
+      /**
+       * Their plant is lifted toward your best plant: × scale × (best ÷ theirs)^power.
+       * The power keeps every person's plant at a similar share of Glow whatever
+       * its tier (a far-behind plant is cheap, so it is lifted to stay a little
+       * further behind); the scale grows with the Bond so committing to one
+       * person beats spreading thin (not in the spec; tuned with the route sim).
+       */
+      liftPower: 0.85,
+      liftScale: {
+        // Dilly's last keepsakes arrive late in her story (after Chapter 11), so
+        // her Close Bond carries her route for longer and lifts more.
+        dilly: [0.06, 0.5, 1.2],
+        ansel: [0.06, 0.25, 0.9],
+        juniper: [0.06, 0.3, 0.9],
+        theo: [0.06, 0.3, 1.0],
+      } as Record<string, number[]>,
+      /** …but at least this much, for when theirs is close to your best plant already. */
+      minLift: [1.25, 2, 3],
       juniper: { pebbles: [0.1, 0.25, 0.45] },
       theo: { capHours: [2, 4, 8], offlineRate: [0.1, 0.25, 0.4] },
       dilly: { stamps: [0.1, 0.25, 0.5] },
-      ansel: { petalsAndTending: [0.15, 0.4, 0.8] },
+      ansel: { petalsAndTending: [0.1, 0.25, 0.5] },
       /** Your sweetheart's Bond counts double: their plant and their bonus. */
       sweetheart: 2,
     },
     correspondence: { growth: 0.2, charm: 20 },
     maxArrangements: 3,
+  },
+
+  /** The four people's own stories: why their plant matters, and one hard season each. */
+  hearts: {
+    /** Grow this many of someone's plant and they tell you why it matters to them. */
+    plantSceneAt: 10,
+    /** Play time between two of these scenes, so they don't arrive in a heap. */
+    gapSec: 45,
+    struggle: {
+      /** Each person's hard season comes in their own season, from this Year. */
+      fromYear: 2,
+      /** Play time into their season before it starts. */
+      delaySec: 75,
+      /** Their plant while they're struggling. */
+      dip: 0.5,
+      /** Their plant for good once you've helped. */
+      mended: 2,
+      /** Play time with one of their keepsakes on the sill (two halve it). */
+      companySec: 180,
+      /** Petals to visit, × petalYearScale^(Year−1). */
+      visitPetals: 30,
+    },
   },
 
   post: {

@@ -35,10 +35,12 @@ describe('windowsill synergies', () => {
     expect(evaluateSill(s).synergies.some((x) => x.kind === 'wholeDay')).toBe(true);
   });
 
-  it('Bonds at 2, 4 and 6 brighten that person\'s plant; a sweetheart counts double', () => {
+  it('Bonds at 2, 4 and 6 lift that person\'s plant toward your best plant; a sweetheart counts double', () => {
     const s = newGame();
+    s.year = 2; // Aurora Willow is the best plant from Year 2
     s.plants = { tidepoolOrchid: 10, lampLily: 10 };
-    const P = BALANCE.sill.bonds.plant.theo;
+    const B = BALANCE.sill.bonds;
+    const ratio = PLANT_BY_ID.auroraWillow.rate / PLANT_BY_ID.tidepoolOrchid.rate;
     const base = derive(s).plantRates.tidepoolOrchid;
     const lily = derive(s).plantRates.lampLily;
     const theo = ['night-10957', 'thermos', 'ship-lights', 'weather-glass', '211-stairs', 'torn-out-page'];
@@ -46,16 +48,35 @@ describe('windowsill synergies', () => {
     expect(evaluateSill(s).bonds.theo).toBe(1);
     // Sill Growth applies to every plant; the Bond applies to Theo's only.
     const growth = 1 + evaluateSill(s).growth;
-    expect(derive(s).plantRates.tidepoolOrchid / base).toBeCloseTo(P[0] * growth);
+    const lift1 = Math.max(B.minLift[0], B.liftScale.theo[0] * ratio ** B.liftPower);
+    expect(derive(s).plantRates.tidepoolOrchid / base).toBeCloseTo(lift1 * growth);
     expect(derive(s).plantRates.lampLily / lily).toBeCloseTo(growth);
     sill(s, theo.slice(0, 4));
     expect(evaluateSill(s).bonds.theo).toBe(2);
     sill(s, theo);
     expect(evaluateSill(s).bonds.theo).toBe(3);
-    expect(evaluateSill(s).bondPlants.tidepoolOrchid).toBeCloseTo(P[2]);
+    const lift3 = Math.max(B.minLift[2], B.liftScale.theo[2] * ratio ** B.liftPower);
+    expect(evaluateSill(s).bondPlants.tidepoolOrchid).toBeCloseTo(lift3);
     s.flags.sweetheart = 'theo';
-    expect(evaluateSill(s).bondPlants.tidepoolOrchid).toBeCloseTo(P[2] * BALANCE.sill.bonds.sweetheart);
-    expect(evaluateSill(s).bondBonus.capHours).toBe(BALANCE.sill.bonds.theo.capHours[2] * BALANCE.sill.bonds.sweetheart);
+    expect(evaluateSill(s).bondPlants.tidepoolOrchid).toBeCloseTo(lift3 * B.sweetheart);
+    expect(evaluateSill(s).bondBonus.capHours).toBe(B.theo.capHours[2] * B.sweetheart);
+  });
+
+  it('a Bond on a far-behind plant lifts it much further, so it stays worth growing', () => {
+    const s = newGame();
+    s.year = 3;
+    const dilly = ['special-delivery', 'coast-road', 'strictly-confidential', 'stamp-album'];
+    sill(s, dilly);
+    const lily = evaluateSill(s).bondPlants.lampLily;
+    expect(lily).toBeCloseTo(BALANCE.sill.bonds.liftScale.dilly[1] * (PLANT_BY_ID.auroraWillow.rate / PLANT_BY_ID.lampLily.rate) ** BALANCE.sill.bonds.liftPower);
+    expect(lily).toBeGreaterThan(1000);
+  });
+
+  it('when theirs is already your best plant, a Bond still gives a little', () => {
+    const s = newGame();
+    s.season = 'winter'; // Year 1 Winter: the Tidepool Orchid is the best plant
+    sill(s, ['night-10957', 'thermos']);
+    expect(evaluateSill(s).bondPlants.tidepoolOrchid).toBeCloseTo(BALANCE.sill.bonds.minLift[0]);
   });
 
   it('a Bond brings that person\'s plant in from Spring', () => {
@@ -74,10 +95,10 @@ describe('windowsill synergies', () => {
     s.plants = { lampLily: 1 };
     sill(s, ['flour-handprint', 'bee-in-your-hair']);
     expect(evaluateSill(s).bonds.ansel).toBe(1);
-    expect(derive(s).bonuses.petalMult).toBeCloseTo(1.15);
+    expect(derive(s).bonuses.petalMult).toBeCloseTo(1 + BALANCE.sill.bonds.ansel.petalsAndTending[0]);
     sill(s, ['flour-handprint', 'bee-in-your-hair', 'losers-table', 'last-place-again']);
     expect(evaluateSill(s).bonds.ansel).toBe(2);
-    expect(derive(s).bonuses.tendMult).toBeCloseTo(1.4);
+    expect(derive(s).bonuses.tendMult).toBeCloseTo(1 + BALANCE.sill.bonds.ansel.petalsAndTending[1]);
     sill(s, ['thermos', 'ship-lights']);
     expect(derive(s).bonuses.offlineCapHours).toBe(10);
     expect(derive(s).bonuses.offlineEfficiency).toBeCloseTo(0.7);

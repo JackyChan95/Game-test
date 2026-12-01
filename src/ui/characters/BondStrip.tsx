@@ -4,6 +4,7 @@ import { BALANCE } from '../../content/balance';
 import { CHARACTERS, HEARTS, type HeartId } from '../../content/characters';
 import { PLANT_BY_ID } from '../../content/plants';
 import { STR } from '../../content/strings';
+import { activeStruggle } from '../../core/hearts';
 import { bondTierFor, sillCountOf, sweetheartOf } from '../../core/sill';
 import { useGame } from '../../state/store';
 import { Avatar } from '../art/Avatar';
@@ -21,6 +22,7 @@ const SEASON_TINT: Record<string, string> = {
 export function BondStrip({ onOpen }: { onOpen: (who: HeartId) => void }) {
   const counts = useGame(useShallow((s) => HEARTS.map((h) => sillCountOf(s.game, h))));
   const sweet = useGame((s) => sweetheartOf(s.game));
+  const troubled = useGame((s) => activeStruggle(s.game));
   const tiers = BALANCE.sill.bonds.tiers;
   return (
     <View style={styles.row}>
@@ -34,7 +36,7 @@ export function BondStrip({ onOpen }: { onOpen: (who: HeartId) => void }) {
             accessibilityRole="button"
             accessibilityLabel={`${STR.people.open(c.name)}. ${STR.people.onSill(n)}`}
             onPress={() => onOpen(h)}
-            style={({ pressed }) => [styles.card, { backgroundColor: SEASON_TINT[c.season!] }, tier > 0 && styles.bonded, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.card, { backgroundColor: SEASON_TINT[c.season!] }, tier > 0 && styles.bonded, troubled === h && styles.troubled, pressed && styles.pressed]}
           >
             <Avatar who={h} size={46} ring={sweet === h ? C.glow : undefined} />
             <Small style={styles.name} numberOfLines={1}>
@@ -46,8 +48,8 @@ export function BondStrip({ onOpen }: { onOpen: (who: HeartId) => void }) {
                 <View key={need} style={[styles.pip, t < tier && styles.pipOn]} />
               ))}
             </View>
-            <Small dim style={styles.plant} numberOfLines={1}>
-              {PLANT_BY_ID[c.plant!].name}
+            <Small dim={troubled !== h} style={[styles.plant, troubled === h && styles.troubledText]} numberOfLines={1}>
+              {troubled === h ? `×½ ${PLANT_BY_ID[c.plant!].name}` : PLANT_BY_ID[c.plant!].name}
             </Small>
           </Pressable>
         );
@@ -66,4 +68,6 @@ const styles = StyleSheet.create({
   pip: { width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: C.paperDim },
   pipOn: { backgroundColor: C.glow, borderColor: C.glow },
   plant: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
+  troubled: { borderColor: C.hue.dawn },
+  troubledText: { color: C.hue.dawn, fontFamily: F.sansBold },
 });

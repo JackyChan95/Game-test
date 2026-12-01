@@ -5,6 +5,7 @@ import { derive, tend, type Derived } from './economy';
 import { enterEvent } from './league';
 import { levelUp } from './keepsakes';
 import { checkChapters, checkUpset } from './story';
+import { checkHearts, tickHearts, visit } from './hearts';
 import { winterRest } from './winter';
 import { buyAlmanac } from './almanac';
 import { makeOffering, offeringStatus } from './lampRose';
@@ -12,7 +13,7 @@ import { grantFirst } from './firsts';
 import { pushNotice } from './notices';
 import { nextRandom } from './rng';
 import { currentGoal, eventFor } from './seasons';
-import type { GameState } from './types';
+import type { GameState, HeartId } from './types';
 
 // The top of the core: the UI and the sim drive the game through this module.
 // Lower modules never import it, so there are no import cycles.
@@ -36,6 +37,7 @@ export function tick(state: GameState, dtMs: number): Derived {
   state.seasonPlayMs += dt;
   state.yearPlayMs += dt;
   state.stats.playMs += dt;
+  tickHearts(state, dt);
   afterProgress(state);
   return d;
 }
@@ -96,7 +98,13 @@ export function offeringAction(state: GameState): boolean {
 export function afterProgress(state: GameState): void {
   checkGoal(state);
   checkChapters(state);
+  checkHearts(state);
   checkTwigNotice(state);
+}
+
+/** Go and see someone through their hard season (costs Petals). */
+export function visitAction(state: GameState, who: HeartId): boolean {
+  return visit(state, who);
 }
 
 /** A quiet notice, once per stage, when the twig is ready for an offering. */

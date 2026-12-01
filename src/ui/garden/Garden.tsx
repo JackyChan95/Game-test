@@ -24,6 +24,8 @@ import type { PlantDef, SeasonId } from '../../core/types';
 import { act, useGame } from '../../state/store';
 import { JamJar } from '../art/JamJar';
 import { seeded, seedOf } from '../art/random';
+import { CHARACTERS } from '../../content/characters';
+import { activeStruggle } from '../../core/hearts';
 import { softTick, useFmt, useReduceMotion } from '../hooks';
 import { Small } from '../Text';
 import { C, F } from '../theme';
@@ -63,6 +65,7 @@ const PlantView = memo(function PlantView({
   g,
   pop,
   reduce,
+  dim,
 }: {
   p: PlantDef;
   spot: Spot;
@@ -71,6 +74,8 @@ const PlantView = memo(function PlantView({
   g: Growth;
   pop: number;
   reduce: boolean;
+  /** Its person is having a hard season: the plant burns low. */
+  dim?: boolean;
 }) {
   const b = spotBox(spot, W, H);
   const sway = useSharedValue(0.5);
@@ -97,7 +102,7 @@ const PlantView = memo(function PlantView({
     transform: [{ translateY: pivot }, { rotate: `${(sway.value * 2 - 1) * amp}deg` }, { scale: scale.value }, { translateY: -pivot }],
   }));
   return (
-    <Animated.View style={[styles.abs, { left: b.left - PAD, top: b.top - PAD, width: b.w + PAD * 2, height: b.h + PAD * 2 }, style]}>
+    <Animated.View style={[styles.abs, { left: b.left - PAD, top: b.top - PAD, width: b.w + PAD * 2, height: b.h + PAD * 2, opacity: dim ? 0.42 : 1 }, style]}>
       <PlantSvg p={p} spot={spot} w={b.w} h={b.h} n={g.n} m={g.m} c={g.c} />
     </Animated.View>
   );
@@ -206,6 +211,10 @@ export function Garden() {
   const barrel = useGame((s) => !!s.game.upgrades['rain-barrel']);
   const light = useGame((s) => Math.round(Math.log10(1 + s.derived.glowPerSec) * 2) / 2);
   const lampRose = useGame((s) => s.game.lampRose);
+  const dimmed = useGame((s) => {
+    const who = activeStruggle(s.game);
+    return who ? CHARACTERS[who].plant : null;
+  });
   const chapter = useGame((s) => s.game.chapter);
   const tends = useGame((s) => Math.min(3, s.game.stats.tends));
 
@@ -330,13 +339,13 @@ export function Garden() {
               {byDepth
                 .filter((p) => SPOTS[p.id].z < 3)
                 .map((p) => (
-                  <PlantView key={p.id} p={p} spot={SPOTS[p.id]} W={W} H={H} g={growth(p.id)} pop={pops[p.id] ?? 0} reduce={reduce} />
+                  <PlantView key={p.id} p={p} spot={SPOTS[p.id]} W={W} H={H} g={growth(p.id)} pop={pops[p.id] ?? 0} reduce={reduce} dim={p.id === dimmed} />
                 ))}
               <Jar W={W} H={H} stage={lampRose} />
               {byDepth
                 .filter((p) => SPOTS[p.id].z >= 3)
                 .map((p) => (
-                  <PlantView key={p.id} p={p} spot={SPOTS[p.id]} W={W} H={H} g={growth(p.id)} pop={pops[p.id] ?? 0} reduce={reduce} />
+                  <PlantView key={p.id} p={p} spot={SPOTS[p.id]} W={W} H={H} g={growth(p.id)} pop={pops[p.id] ?? 0} reduce={reduce} dim={p.id === dimmed} />
                 ))}
               <View style={StyleSheet.absoluteFill}>
                 <Props W={W} H={H} can={can} barrel={barrel} />

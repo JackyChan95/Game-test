@@ -2,15 +2,20 @@ import { StyleSheet, View } from 'react-native';
 import { BALANCE } from '../../content/balance';
 import { CHARACTERS, HEARTS, type HeartId } from '../../content/characters';
 import { KEEPSAKE_BY_ID, KEEPSAKES } from '../../content/keepsakes';
+import { SCENES } from '../../content/scenes';
 import { PLANT_BY_ID } from '../../content/plants';
 import { STR } from '../../content/strings';
-import { bondTierFor, sillCountOf, sweetheartOf, type BondTier } from '../../core/sill';
+import { mendSceneId, plantSceneId, struggleSceneId } from '../../core/hearts';
+import { bondLiftNow, bondTierFor, sillCountOf, sweetheartOf, type BondTier } from '../../core/sill';
 import type { CompanionId } from '../../core/types';
+import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../../state/store';
 import { Avatar } from '../art/Avatar';
 import { PlantIcon } from '../art/PlantIcon';
+import { Button } from '../Button';
 import { KeepsakeCard } from '../keepsakes/KeepsakeCard';
 import { Sheet } from '../Sheet';
+import { playScene } from '../story/playScene';
 import { Body, Heading, Label, Small } from '../Text';
 import { C, F } from '../theme';
 import { bondEffect, bondTierName } from './bondText';
@@ -20,6 +25,12 @@ export function CharacterSheet({ who, onClose, onKeepsake }: { who: CompanionId 
   const keepsakes = useGame((s) => s.game.keepsakes);
   const count = useGame((s) => (who ? sillCountOf(s.game, who) : 0));
   const sweet = useGame((s) => (who ? sweetheartOf(s.game) === who : false));
+  const trouble = useGame((s) => (who && who !== 'wren' ? s.game.struggles[who]?.status ?? null : null));
+  const seen = useGame((s) => s.game.scenesSeen);
+  // What each tier would lift their plant to, against your best plant right now.
+  const lifts = useGame(
+    useShallow((s) => (who && who !== 'wren' ? ([1, 2, 3] as BondTier[]).map((t) => bondLiftNow(s.game, who, t, sweetheartOf(s.game) === who)) : [])),
+  );
   if (!who) return null;
   const c = CHARACTERS[who];
   const heart = (HEARTS as string[]).includes(who) ? (who as HeartId) : null;
@@ -60,6 +71,53 @@ export function CharacterSheet({ who, onClose, onKeepsake }: { who: CompanionId 
         </View>
       ) : null}
 
+      {heart && plant ? (
+        <View style={styles.block}>
+          <Label ink>{STR.hearts.sheetTitle}</Label>
+          {trouble === 'on' ? (
+            <>
+              <Small ink style={styles.trouble}>
+                {STR.hearts.sheetOn} {STR.hearts.cardDip(plant.name)}
+              </Small>
+              <Small ink dim>
+                {c.trouble}
+              </Small>
+            </>
+          ) : trouble === 'mended' ? (
+            <Small ink>{STR.hearts.sheetMended(c.mendedLine, plant.name, BALANCE.hearts.struggle.mended)}</Small>
+          ) : (
+            <Small ink dim>
+              {STR.hearts.sheetLater(STR.seasons[c.season!])}
+            </Small>
+          )}
+        </View>
+      ) : null}
+
+      {heart ? (
+        <View style={styles.block}>
+          <Label ink>{STR.hearts.moments}</Label>
+          {[plantSceneId(heart), struggleSceneId(heart), mendSceneId(heart)].map((id) =>
+            seen[id] ? (
+              <Button
+                key={id}
+                small
+                variant="ink"
+                label={STR.hearts.replay(SCENES[id].title)}
+                onPress={() => {
+                  onClose();
+                  playScene({ sceneId: id, kind: 'bonus' });
+                }}
+                style={styles.replay}
+              />
+            ) : (
+              <Small key={id} ink dim>
+                · {STR.hearts.momentLocked}
+              </Small>
+            ),
+          )}
+        </View>
+      ) : null}
+
       {heart ? (
         <View style={styles.block}>
           <Label ink>{STR.people.tiersTitle}</Label>
@@ -69,7 +127,7 @@ export function CharacterSheet({ who, onClose, onKeepsake }: { who: CompanionId 
           </Small>
           {([1, 2, 3] as BondTier[]).map((t) => (
             <Small key={t} ink dim={t !== tier} style={t === tier ? styles.current : undefined}>
-              {STR.people.tierRow(BALANCE.sill.bonds.tiers[t - 1], bondTierName(t), bondEffect(heart, t, sweet))}
+              {STR.people.tierRow(BALANCE.sill.bonds.tiers[t - 1], bondTierName(t), bondEffect(heart, t, sweet, lifts[t - 1] ?? 1))}
             </Small>
           ))}
           <Small ink style={sweet ? styles.sweet : undefined}>{sweet ? STR.people.sweetheart : STR.people.notYet}</Small>
@@ -113,5 +171,7 @@ const styles = StyleSheet.create({
   italic: { fontFamily: F.serifItalic },
   current: { fontFamily: F.sansBold },
   sweet: { color: '#9A4B3C', fontFamily: F.sansBold },
+  trouble: { color: '#9A4B3C', fontFamily: F.sansBold },
+  replay: { alignSelf: 'flex-start' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

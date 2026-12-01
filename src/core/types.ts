@@ -5,6 +5,18 @@ import type { Num } from './num';
 export type Hue = 'dawn' | 'noon' | 'dusk' | 'night';
 export type Rarity = 'sketch' | 'watercolor' | 'gilded' | 'postmarked';
 export type CompanionId = 'juniper' | 'theo' | 'dilly' | 'ansel' | 'wren';
+/** The four people you can grow close to (Wren is away at sea). */
+export type HeartId = 'dilly' | 'ansel' | 'juniper' | 'theo';
+
+/** One person's hard season: their plant dims until you help. */
+export interface Struggle {
+  status: 'on' | 'mended';
+  /** The Year it began. It mends by itself when that season ends. */
+  year: number;
+  /** Play time (ms) with their keepsakes on the sill, counted once per keepsake. */
+  companyMs: number;
+  how?: 'visit' | 'company' | 'time';
+}
 export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 export type Lean = 'growth' | 'charm' | 'balanced';
 export type PlantId = string;
@@ -372,6 +384,8 @@ export interface GameState {
   scenesSeen: Record<string, true>;
   pendingScenes: PendingScene[];
   flags: Record<string, string>;
+  /** Each person's hard season, once it has begun. */
+  struggles: Partial<Record<HeartId, Struggle>>;
   features: Partial<Record<Feature, true>>;
   firsts: Record<FirstId, true>;
 

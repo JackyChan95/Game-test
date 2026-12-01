@@ -1,6 +1,8 @@
 import { BALANCE } from '../content/balance';
+import { CHARACTERS, HEARTS } from '../content/characters';
 import { UPGRADES } from '../content/upgrades';
 import { almanacTotal } from './almanac';
+import { heartPlantMult } from './hearts';
 import { uniqueOwned } from './keepsakes';
 import { lampRoseGlowPct } from './lampRose';
 import { milestonesReached } from './milestones';
@@ -65,6 +67,14 @@ export function collectBonuses(state: GameState): Bonuses {
     }
   }
   for (const [pid, x] of Object.entries(sill.knacks.plantMult)) plantMult[pid] = (plantMult[pid] ?? 1) * x;
+  // A person's hard season dims their plant; once mended it glows brighter for good.
+  for (const who of HEARTS) {
+    const x = heartPlantMult(state, who);
+    if (x !== 1) {
+      const pid = CHARACTERS[who].plant!;
+      plantMult[pid] = (plantMult[pid] ?? 1) * x;
+    }
+  }
 
   const seeds = 1 + BALANCE.winterRest.seedGlowPct * state.seedsLifetime;
   const deepRoots = 1 + almanacTotal(state, 'allPlants') / 100;

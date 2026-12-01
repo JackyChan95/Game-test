@@ -1,8 +1,9 @@
 import { BALANCE, HUE_ORDER } from '../content/balance';
-import { CHARACTERS } from '../content/characters';
+import { CHARACTERS, HEART_FOR_PLANT } from '../content/characters';
 import { KEEPSAKE_BY_ID } from '../content/keepsakes';
+import { PLANTS, PLANT_BY_ID } from '../content/plants';
 import { ownedStats } from './keepsakes';
-import type { CompanionId, GameState, Hue, Keepsake } from './types';
+import { SEASONS, type CompanionId, type GameState, type Hue, type Keepsake } from './types';
 
 const S = BALANCE.sill;
 
@@ -87,6 +88,47 @@ export function sillCountOf(state: Pick<GameState, 'sill' | 'sillOpen' | 'keepsa
 /** A Bond's value at a tier (1–3), doubled for your sweetheart. */
 export function bondValue(values: number[], tier: BondTier, sweet: boolean): number {
   return tier ? values[tier - 1] * (sweet ? S.bonds.sweetheart : 1) : 0;
+}
+
+/**
+ * The rate of the best plant you can grow right now. Bonds lift their plant
+ * toward it, so a Bond keeps mattering as better plants arrive. A Bond on the
+ * sill can bring its person's plant in early, so it counts here too.
+ */
+export function bestPlantRate(
+  state: Pick<GameState, 'year' | 'season' | 'endless'>,
+  counts: Partial<Record<CompanionId, number>>,
+): number {
+  const si = SEASONS.indexOf(state.season);
+  let best = 0;
+  for (const p of PLANTS) {
+    if (p.endless && !state.endless) continue;
+    if (state.year < p.availableFrom.year) continue;
+    const heart = HEART_FOR_PLANT[p.id];
+    const here =
+      p.availableFrom.year > 1 || si >= SEASONS.indexOf(p.availableFrom.season) || (!!heart && (counts[heart] ?? 0) >= S.bonds.tiers[0]);
+    if (here && p.rate > best) best = p.rate;
+  }
+  return best;
+}
+
+/**
+ * A Bond lifts their plant toward your best plant's rate (a Full Bond the
+ * most), with a small floor for when theirs is close to the best already. A
+ * sweetheart's lift counts double.
+ */
+export function bondLift(who: BondCompanion, best: number, tier: BondTier, sweet: boolean): number {
+  if (!tier) return 1;
+  const rate = PLANT_BY_ID[CHARACTERS[who].plant!].rate;
+  const lift = Math.max(S.bonds.minLift[tier - 1], S.bonds.liftScale[who][tier - 1] * (best / rate) ** S.bonds.liftPower);
+  return lift * (sweet ? S.bonds.sweetheart : 1);
+}
+
+/** What their plant's lift would be at a tier, on the current sill (for the Bond screens). */
+export function bondLiftNow(state: GameState, who: BondCompanion, tier: BondTier, sweet: boolean): number {
+  const counts: Partial<Record<CompanionId, number>> = {};
+  for (const c of BOND_COMPANIONS) counts[c] = sillCountOf(state, c);
+  return bondLift(who, bestPlantRate(state, counts), tier, sweet);
 }
 
 export function sweetheartOf(state: Pick<GameState, 'flags'>): BondCompanion | null {
@@ -198,6 +240,7 @@ export function evaluateSill(state: GameState, eventHue?: Hue): SillEval {
   const bonds: Record<BondCompanion, BondTier> = { juniper: 0, theo: 0, dilly: 0, ansel: 0 };
   const sweetheart = sweetheartOf(state);
   const bondPlants: Record<string, number> = {};
+  const best = bestPlantRate(state, companionCount);
   for (const c of BOND_COMPANIONS) {
     const n = companionCount[c];
     const tier = bondTierFor(n);
@@ -206,7 +249,7 @@ export function evaluateSill(state: GameState, eventHue?: Hue): SillEval {
       synergies.push({ kind: 'bond', companion: c, count: n, tier });
       const plant = CHARACTERS[c].plant;
       if (plant) {
-        const x = bondValue(S.bonds.plant[c], tier, sweetheart === c);
+        const x = bondLift(c, best, tier, sweetheart === c);
         bondPlants[plant] = (bondPlants[plant] ?? 1) * x;
         knacks.plantMult[plant] = (knacks.plantMult[plant] ?? 1) * x;
       }

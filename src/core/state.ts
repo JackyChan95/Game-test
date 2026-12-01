@@ -61,6 +61,7 @@ export function createNewGame(now: number, seed?: number): GameState {
     scenesSeen: {},
     pendingScenes: [],
     flags: {},
+    struggles: {},
     features: {},
     firsts: {},
 

@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useGame } from '../../src/state/store';
+import { StruggleCard } from '../../src/ui/characters/StruggleCard';
 import { Garden } from '../../src/ui/garden/Garden';
 import { LampRosePanel } from '../../src/ui/glasshouse/LampRosePanel';
 import { PlantList } from '../../src/ui/glasshouse/Plants';
@@ -32,6 +33,7 @@ export default function GlasshouseScreen() {
       }
     >
       <CurrencyLine />
+      <StruggleCard />
       <WinterRestCard />
       <LampRosePanel />
       <PlantList />

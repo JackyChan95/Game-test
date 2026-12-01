@@ -17,7 +17,8 @@ import {
   visibleUpgrades,
   type Derived,
 } from './economy';
-import { buyAlmanacAction, enterEventAction, levelUpAction, offeringAction, tick, winterRestAction } from './game';
+import { buyAlmanacAction, enterEventAction, levelUpAction, offeringAction, tick, visitAction, winterRestAction } from './game';
+import { activeStruggle, canVisit } from './hearts';
 import { canLevelUp, levelCost } from './keepsakes';
 import { lampRoseCharm, offeringStatus } from './lampRose';
 import { canEnter, projection } from './league';
@@ -26,7 +27,8 @@ import { nextRandom } from './rng';
 import { finishScene } from './scenesQueue';
 import { eventFor, plantAvailable } from './seasons';
 import { evaluateSill } from './sill';
-import type { GameState, Hue, SeasonId, SillSlots } from './types';
+import { KEEPSAKES } from '../content/keepsakes';
+import type { GameState, HeartId, Hue, SeasonId, SillSlots } from './types';
 import { canWinterRest, seedsRaw } from './winter';
 import { setSill } from './windowsill';
 
@@ -49,6 +51,10 @@ export interface BotConfig {
   buyEnvelopes: boolean;
   /** Stop buying to save for a Lamp Rose offering when it's this many seconds of income away. */
   offeringSaveSec: number;
+  /** Visit a struggling friend as soon as the Petals allow (otherwise wait for the season to end). */
+  visitStruggles: boolean;
+  /** Commit to one person: keep as many of their keepsakes on the growing sill as it holds (events still pick freely). Null picks freely. */
+  route: HeartId | null;
 }
 
 export const DEFAULT_BOT: BotConfig = {
@@ -61,6 +67,8 @@ export const DEFAULT_BOT: BotConfig = {
   dailyPostPerYear: true,
   buyEnvelopes: true,
   offeringSaveSec: 600,
+  visitStruggles: true,
+  route: null,
 };
 
 export interface EventLog {
@@ -150,9 +158,21 @@ function growthFactor(s: GameState, sill: SillSlots, shares: Map<string, number>
  * Greedy fill then local search (swaps and replacements). Target 'growth'
  * maximises Glow/s; a hue maximises Pebbles at an event of that hue.
  */
-export function optimizeSill(s: GameState, target: 'growth' | Hue): SillSlots {
+/** A route's keepsakes for the sill: that person's best, as many as make their highest Bond that fits. */
+export function routeKeep(s: GameState, route: HeartId | null): string[] {
+  if (!route) return [];
+  const mine = KEEPSAKES.filter((k) => k.companion === route && s.keepsakes[k.id]).sort(
+    (a, b) => s.keepsakes[b.id].level - s.keepsakes[a.id].level || s.keepsakes[b.id].stars - s.keepsakes[a.id].stars,
+  );
+  const room = Math.min(s.sillOpen, mine.length);
+  const n = [...BALANCE.sill.bonds.tiers].reverse().find((t) => t <= room) ?? 0;
+  return mine.slice(0, n).map((k) => k.id);
+}
+
+export function optimizeSill(s: GameState, target: 'growth' | Hue, keep: string[] = []): SillSlots {
   const owned = Object.keys(s.keepsakes);
   const slots = s.sillOpen;
+  const fixed = Math.min(keep.length, slots);
   const shares = baseShares(s);
   let total = 0;
   for (const v of shares.values()) total += v;
@@ -173,8 +193,8 @@ export function optimizeSill(s: GameState, target: 'growth' | Hue): SillSlots {
     return Math.log10(1 + gps) * (1 + ((ev.charm + lamp) * bloom) / BALANCE.pebbles.charmDivisor) * (1 + bonus);
   };
 
-  let sill: SillSlots = Array.from({ length: BALANCE.sill.slots }, () => null);
-  for (let k = 0; k < Math.min(slots, owned.length); k++) {
+  let sill: SillSlots = Array.from({ length: BALANCE.sill.slots }, (_, i) => (i < fixed ? keep[i] : null));
+  for (let k = fixed; k < Math.min(slots, owned.length); k++) {
     let best: SillSlots | null = null;
     let bestScore = -Infinity;
     for (const id of owned) {
@@ -192,7 +212,7 @@ export function optimizeSill(s: GameState, target: 'growth' | Hue): SillSlots {
   let cur = score(sill);
   for (let pass = 0; pass < 2; pass++) {
     let improved = false;
-    for (let i = 0; i < slots; i++) {
+    for (let i = fixed; i < slots; i++) {
       for (const id of owned) {
         if (sill.includes(id)) continue;
         const trial = sill.slice();
@@ -224,12 +244,12 @@ function collectionKey(s: GameState): string {
   return `${Object.keys(s.keepsakes).length}|${s.sillOpen}|${s.season}`;
 }
 
-function maybeOptimizeGrowth(s: GameState, mem: Memory): void {
+function maybeOptimizeGrowth(s: GameState, mem: Memory, cfg: BotConfig): void {
   const key = collectionKey(s);
   if (key !== mem.growthKey || s.stats.playMs - mem.lastOptimize > 5 * 60_000) {
     mem.growthKey = key;
     mem.lastOptimize = s.stats.playMs;
-    mem.growthSill = optimizeSill(s, 'growth');
+    mem.growthSill = optimizeSill(s, 'growth', routeKeep(s, cfg.route));
     setSill(s, mem.growthSill);
   }
 }
@@ -443,7 +463,9 @@ export function botStep(s: GameState, mem: Memory, cfg: BotConfig, log: YearLog)
     if (!pick || !useSpecialOrder(s, pick)) break;
   }
   buyAlmanacGreedy(s);
-  maybeOptimizeGrowth(s, mem);
+  const troubled = activeStruggle(s);
+  if (troubled && cfg.visitStruggles && canVisit(s, troubled)) visitAction(s, troubled);
+  maybeOptimizeGrowth(s, mem, cfg);
   levelBest(s, mem);
   const before = s.lampRose;
   if (offeringStatus(s).ready && offeringAction(s) && s.lampRose > before) {
@@ -465,7 +487,7 @@ export function botStep(s: GameState, mem: Memory, cfg: BotConfig, log: YearLog)
   if (canEnter(s)) maybeEnter(s, mem, cfg, log);
 }
 
-function emptyLog(year: number): YearLog {
+export function emptyLog(year: number): YearLog {
   return {
     year,
     enterMinute: {},
