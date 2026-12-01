@@ -418,18 +418,20 @@ export const STR = {
   hearts: {
     /** Glasshouse card while someone is struggling. */
     cardTitle: (name: string) => `${name} is having a hard time`,
-    cardDip: (plant: string) => `Your ${plant} glow at half strength until you help.`,
+    cardDip: (plant: string) => `${plant} glows at half strength until you help.`,
     visit: (cost: string) => `Visit · ${cost} Petals`,
     visitA11y: (name: string, cost: string) => `Visit ${name}. Costs ${cost} Petals and mends it now.`,
     company: (their: string) => `Or put one of ${their} keepsakes on the sill. Company mends it after a while (two of them, twice as fast).`,
     companyNow: (left: string) => `Keeping them company: ${left} to go.`,
     wait: 'Or let it be: it mends by itself when the season ends.',
+    /** People row, while they struggle. */
+    needsYou: 'Needs you',
     /** Plant list. */
     dimmed: (why: string) => `×½ · ${why}`,
     mended: (x: number, name: string) => `×${x} · ${name}'s thanks`,
     /** Notices. */
-    startedNotice: (name: string, plant: string) => `${name} is having a hard time. Your ${plant} glow at half strength until you help.`,
-    mendedNotice: (name: string, plant: string, x: number) => `${name} is all right. Your ${plant} glow ×${x}, for good.`,
+    startedNotice: (name: string, plant: string) => `${name} is having a hard time. ${plant} glows at half strength until you help.`,
+    mendedNotice: (name: string, plant: string, x: number) => `${name} is all right. ${plant} glows ×${x} for good.`,
     /** Character sheet. */
     sheetTitle: 'Their hard season',
     sheetLater: (season: string) => `Something will go wrong for them one ${season}, from Year 2. Their plant will dim until you help, and come back brighter for good.`,

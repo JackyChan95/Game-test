@@ -4,7 +4,7 @@ import { BALANCE } from '../../content/balance';
 import { PLANTS } from '../../content/plants';
 import { STR } from '../../content/strings';
 import { bulkCost, buyPlant, buyQuantity, canBuyPlant, nextMilestone, type BuyMode } from '../../core/economy';
-import { plantAvailable } from '../../core/seasons';
+import { hereEarly, plantAvailable } from '../../core/seasons';
 import type { PlantDef } from '../../core/types';
 import { act, useGame } from '../../state/store';
 import { useShallow } from 'zustand/react/shallow';
@@ -53,6 +53,7 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
   const bond = useGame((s) => s.derived.bonuses.sill.bondPlants[p.id] ?? 1);
   // Their hard season dims this plant until you help; afterwards it glows brighter for good.
   const story = useGame((s) => (heart ? s.game.struggles[heart]?.status ?? null : null));
+  const early = useGame((s) => (heart ? hereEarly(p, s.game) : false));
   return (
     <View style={styles.row}>
       <PlantIcon p={p} owned={owned} />
@@ -64,6 +65,7 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
           {story === 'mended' ? <Small style={styles.bond}>{STR.hearts.mended(BALANCE.hearts.struggle.mended, CHARACTERS[heart!].name)}</Small> : null}
         </View>
         {story === 'on' ? <Small style={styles.dimmed}>{STR.hearts.dimmed(CHARACTERS[heart!].troubleShort)}</Small> : null}
+        {early ? <Small style={styles.bond}>{STR.people.early}</Small> : null}
         <Small dim style={styles.meta}>
           {STR.glasshouse.owned(owned)}
           {owned > 0 ? ` · ${STR.glasshouse.plantRate(f.rate(rate))}` : ''}

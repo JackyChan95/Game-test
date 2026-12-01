@@ -43,9 +43,30 @@ the twig's lines appear in a small bubble in the garden, only when there's somet
 Lamp Rose track from Chapter 9, Winter Rest after the Fair, plants with ×1 / ×10 / Max, and upgrades.
 
 **Windowsill.** Six slots read left to right (three open; slots 4, 5 and 6 open in Chapters 2, 4
-and 5), Harmony, A Whole Day, Bonds, Correspondence and knacks, a readout of what's active and what
-is one keepsake away, three saved arrangements, the collection with filters, and keepsake details
-(stats, level, bloom stars, knack, level up, read the moment).
+and 5), Harmony, A Whole Day (all four times of day, in any order), Bonds, Correspondence and knacks,
+a readout of what's active and what is one keepsake away, the People row, three saved arrangements,
+the collection with filters and a rarity legend, and keepsake details (stats, level, bloom stars,
+knack, which set and pair it belongs to, level up, read the moment). Tap a keepsake on the sill to
+move it left or right or take it down; an empty slot lists keepsakes already on the sill too, to move
+them there.
+
+**People.** Four people you can grow close to, each a season, a plant and a portrait: Dilly
+(postmistress; Spring; Lamp Lily, from her mother's lamp in the Post Office window), Ansel (baker and
+beekeeper; Summer; Moonmelon, worked only by his grandmother's night bees), Juniper (three-time
+champion; Autumn; Starthistle, Wren's first cutting to her) and Theo (lighthouse keeper; Winter;
+Tidepool Orchid, the last thing from his father's lamp room). Wren, away at sea, has the willow.
+Put two, four or all six of one person's keepsakes on the sill for a Bond, Close Bond or Full Bond:
+their plant is lifted toward your best plant (a Full Bond the most, so a Lamp Lily can carry Year 4),
+it arrives from Spring, and their part of town helps (Dilly: Stamps; Ansel: tending and Petals;
+Juniper: Pebbles; Theo: time away). A sweetheart's Bond counts double. Each person also has three
+scenes of their own: why their plant matters (when you grow ten of it), a hard season in their
+season of Year 2, and its mend. While they struggle their plant glows at half strength, with the
+reason on the plant list, a card on the Glasshouse and their plant dimmed in the garden. Visit them
+(Petals) or keep them company with one of their keepsakes on the sill (two, twice as fast), or let
+the season end; afterwards their plant glows ×2 for good. Every keepsake card shows its person's
+portrait and, for pairs, a ½ badge; each person's sheet (tap them on the People row, the Pressbook
+or the hard-season card) shows their plant and why, their Bond tiers with live numbers, their set,
+their pairs, and their scenes to read again.
 
 **Post.** Envelopes one at a time or in tens (a ten always has a Watercolor or better), rates and
 pity always on screen, the featured companion, pair weighting ("the reply is on its way"), Special
@@ -61,11 +82,12 @@ just above and below you, rewards, and cake at Ansel's losers' table for last pl
 Pressbook (every keepsake, silhouettes for missing ones, story titles hidden until earned), Wren's
 Almanac (from Chapter 5), and Settings.
 
-**Story.** 12 chapters over 4 Years, the Upset bonus scene, 38 keepsake moments, four
-Correspondence epilogues ending in a friend-or-something-more reply, Wren's postcards, banter for
+**Story.** 12 chapters over 4 Years, the Upset bonus scene, 38 keepsake moments, 12 scenes of the
+four people's own (their plant, their hard season, the mend), four Correspondence epilogues ending in a friend-or-something-more reply, Wren's postcards, banter for
 seven rivals (Juniper's warms by Year and turns rival-friend at Chapter 10), sweetheart variants for
 banter, Daily Post sign-offs and the finale, town news, offline notes and twig lines. The story
-overlay is a storybook panel over a time-of-day gradient: tap to advance, hold to skip, auto mode.
+overlay is a storybook panel over a time-of-day gradient with the speaker's portrait: tap to
+advance, hold to skip, auto mode.
 
 **Settings.** Haptics, sound (off by default: rain on glass, a kettle, one chime for a Gilded),
 scientific notation, motion (follow device / reduce / full), story auto-advance, names for the board
@@ -121,8 +143,9 @@ Outside an artifact (the app, a local web build) this does nothing.
 Every tunable lives in `src/content/balance.ts` (plus per-item data in the content files). The
 formulas are the spec's, with the tuned constants below.
 
-- **Plants** cost base × 1.15^owned. Each milestone (25, 50, 100, 150 and 200 owned) doubles that
-  plant and adds +10% to all Glow; the lifts add up across plants, so early plants stay worth growing.
+- **Plants** cost base × 1.15^owned. Each milestone (25, 50, 100, 150 and 200 owned, then every 50)
+  doubles that plant and adds +10% to all Glow; the lifts add up across plants, so early plants stay
+  worth growing.
   Milestones follow the owned count, so they reset with the plants. Plant gating repeats every Year
   (Spring plants first, new ones each season; Aurora Willow all Year from Year 2).
 - **Tending**: 1 + 5% of Glow/s, with a 1.8% chance of a Petal (idle play reaches ~91% of active).
@@ -132,9 +155,21 @@ formulas are the spec's, with the tuned constants below.
 - **Offline**: 60% efficiency for up to 8 h; bonuses add percentage points up to 100%.
 - **Season goals** count Glow earned since the season began, so every season starts from zero. They
   come from a table by Year (spring / summer / autumn / winter), tuned so seasons last about the same:
-  Year 1 1.1e8 / 1.8e11 / 5e12 / 8.5e13; Year 2 4e11 / 3e14 / 2.3e15 / 7.5e15; Year 3 9e14 / 1.3e16 /
-  2.1e16 / 3.3e16; Year 4 2e16 / 8.3e16 / 1.03e17 / 1.3e17. Later Years hold at Year 4's until the
-  story is finished; Endless Years start at 2.8e19 / 7e19 / 7.9e19 / 8.7e19 and grow ×1.3 a Year.
+  Year 1 3.3e8 / 5.4e11 / 1.5e13 / 2.55e14; Year 2 5.4e11 / 4.05e14 / 3.1e15 / 1.01e16; Year 3 1.3e15 /
+  1.9e16 / 3.05e16 / 4.8e16; Year 4 2.6e16 / 1.08e17 / 1.34e17 / 1.69e17. Later Years hold at Year 4's
+  until the story is finished; Endless Years start at 3.9e19 / 9.8e19 / 1.1e20 / 1.22e20 and grow ×1.3
+  a Year.
+- **Bonds** (2 / 4 / 6 of one person's keepsakes on the sill): their plant × scale × (best plant's
+  rate ÷ theirs)^0.85, at least ×1.25 / ×2 / ×3. Scales: Dilly 0.06 / 0.5 / 1.2, Ansel 0.06 / 0.25 /
+  0.9, Juniper 0.06 / 0.3 / 0.9, Theo 0.06 / 0.3 / 1.0 (in Year 3, a Full Bond is Lamp Lily ×40K,
+  Moonmelon ×900, Starthistle ×30, Tidepool Orchid ×6). Their part of town: Dilly +10 / 25 / 50%
+  Stamps; Ansel +10 / 25 / 50% tending and Petals; Juniper +10 / 25 / 45% Pebbles; Theo +2 / 4 / 8 h
+  away and +10 / 25 / 40% away efficiency. A sweetheart doubles all of it. Any Bond brings their
+  plant in from Spring.
+- **Hard seasons**: from Year 2, 75 s into their season (once you grow their plant); their plant ×½
+  until mended, then ×2 for good. A visit costs 30 × 3.8^(Year − 1) Petals; company takes 3 minutes
+  of play per keepsake of theirs on the sill (two halve it); otherwise it mends when the season ends.
+  Their plant scene plays at 10 of their plant; these scenes wait for a quiet moment (45 s apart).
 - **Pebbles** = floor(32 × log10(1 + Glow/s) × (1 + Charm/100) × bonuses). Matching-hue keepsakes
   count ×1.3. Rivals: Year-1 Fair score × growth^(Year − 1) × event scale (×1.2 at a Show of their hue);
   1.55 a Year, Juniper 1.7. Wickhaven rivals stop improving after Year 4.
@@ -173,7 +208,30 @@ Where the spec was ambiguous or its parts conflicted, these were settled with th
   season's goal counts only Glow earned since it began**, and goals are a table by Year and season,
   tuned so seasons last about the same time (8–13 minutes).
 
+- After playtesting (artifact comments): the four companions became **seasons with their own
+  plants** (Dilly Spring / Lamp Lily, Ansel Summer / Moonmelon, Juniper Autumn / Starthistle, Theo
+  Winter / Tidepool Orchid; Wren keeps the willow), with portraits. **Bonds at 2 / 4 / 6 keepsakes**
+  on the sill boost that person's plant and part of town and can be switched any time; a sweetheart
+  doubles them; a Bond brings their plant in from Spring. Each person has **one hard season**, in
+  their season of Year 2: their plant halves until you visit or keep them company, then grows
+  brighter for good. The Glasshouse keeps its name.
+
 Calls made during building and tuning (all in `balance.ts` / content):
+
+- **Bonds lift toward your best plant instead of multiplying by a fixed amount.** With fixed
+  multipliers (×60 for Dilly's Lamp Lily, ×10 for Theo's Orchid) the Lily stayed under 1% of Glow in
+  Year 4 (it is 200,000× weaker per plant than Aurora Willow) while Theo's route ran twice as fast.
+  The 0.85 power keeps each person's plant at a similar share whatever its tier (cheap plants are
+  lifted to stay a little further behind), the scales rise steeply with the Bond so committing to one
+  person beats three small Bonds, and Dilly's Close Bond lifts more because her last two keepsakes
+  only arrive after Chapter 11. The route sim below checks every route.
+- **Season goals rose** (Year 1 ×3, Years 2–4 ×1.35 / ×1.45 / ×1.3) because a Bond's early plant
+  (Theo's Orchid all Year) made Years 2–4 about 10 minutes faster than the targets.
+- Hard seasons begin only once that person's plant story has played and you grow their plant, never
+  after the Fair, and never two at once. They mend by themselves when the season ends (no fail
+  states), with the same lasting ×2. A save already past Year 2 meets each one in its season.
+- Milestones continue every 50 past 200, so no plant stops paying off.
+- The bot visits a struggling friend as soon as it has the Petals.
 
 - Numbers retuned with the sim: the goal table, Pebbles base 32, hue match ×1.3, Charm by rarity,
   Bud +285 Charm (it lands just before the Year 3 Fair, so it's what brings you within reach of
@@ -208,51 +266,84 @@ peaks. The run ends at the Fair where Chapter 12 plays. 200 luck seeds, P10 / me
 
 |  | Year 1 | Year 2 | Year 3 | Year 4 |
 |---|---|---|---|---|
-| Minutes in spring | 12.1 / 12.2 / 12.3 | 7.6 / 8.3 / 9.1 | 9.4 / 10.1 / 10.7 | 7.4 / 8.1 / 8.6 |
-| Minutes in summer | 9.8 / 10.9 / 11.6 | 7.1 / 8.2 / 9.0 | 9.5 / 10.1 / 10.6 | 8.2 / 8.6 / 9.4 |
-| Minutes in autumn | 9.8 / 11.2 / 11.8 | 8.9 / 9.8 / 11.5 | 8.4 / 8.9 / 9.5 | 8.0 / 8.4 / 9.0 |
-| Minutes in winter | 11.5 / 13.0 / 13.6 | 9.2 / 9.9 / 10.8 | 8.6 / 9.1 / 9.8 | 7.8 / 8.3 / 8.8 |
-| Active minutes to the Fair | 43.7 / 47.3 / 49.3 | 33.9 / 36.4 / 39.0 | 35.9 / 38.4 / 40.3 | 31.8 / 33.4 / 35.9 |
-| Minutes until Winter Rest | 62.2 / 67.7 / 70.6 | 34.4 / 36.9 / 39.5 | 36.4 / 38.9 / 40.8 | 46.1 / 46.1 / 46.1 |
+| Minutes in spring | 14.8 / 14.9 / 15.0 | 1.9 / 5.2 / 7.1 | 6.8 / 8.7 / 10.6 | 6.8 / 8.6 / 10.4 |
+| Minutes in summer | 4.0 / 6.4 / 12.8 | 4.5 / 6.1 / 7.7 | 5.7 / 7.0 / 12.3 | 7.1 / 7.8 / 11.7 |
+| Minutes in autumn | 4.0 / 6.1 / 13.2 | 7.3 / 8.8 / 13.2 | 6.2 / 7.5 / 11.6 | 7.1 / 7.8 / 10.6 |
+| Minutes in winter | 15.4 / 19.0 / 20.9 | 10.2 / 11.8 / 13.4 | 7.7 / 8.6 / 10.4 | 6.3 / 6.8 / 9.0 |
+| Active minutes to the Fair | 40.9 / 47.4 / 57.8 | 27.1 / 32.1 / 37.7 | 27.8 / 32.0 / 43.8 | 28.5 / 31.2 / 41.5 |
+| Minutes until Winter Rest | 49.8 / 57.8 / 72.9 | 27.6 / 32.6 / 38.2 | 28.3 / 32.5 / 44.3 | — |
 | Place, spring event | 5 / 5 / 5 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |
-| Place, summer event | 5 / 5 / 5 | 1 / 2 / 2 | 1 / 2 / 2 | 1 / 1 / 1 |
-| Place, autumn event | 5 / 6 / 6 | 2 / 3 / 4 | 1 / 1 / 2 | 1 / 1 / 1 |
-| Place, Lantern Fair | 5 / 5 / 6 | 3 / 3 / 4 | 2 / 2 / 2 | 1 / 1 / 1 |
-| Fair Pebbles ÷ Juniper | 0.46 / 0.49 / 0.54 | 0.65 / 0.71 / 0.76 | 0.87 / 0.93 / 0.98 | 1.11 / 1.18 / 1.24 |
-| Unique keepsakes (end of Year) | 17 / 18 / 21 | 25 / 27 / 29 | 31 / 33 / 34 | 34 / 36 / 37 |
-| Sill level (end of Year) | 5.6 / 6.0 / 6.6 | 11.0 / 11.3 / 12.2 | 18.0 / 18.2 / 19.0 | 23.8 / 24.2 / 25.0 |
-| Paid envelopes | 20 / 20 / 30 | 40 / 40 / 50 | 30 / 40 / 40 | 40 / 40 / 40 |
-| Stamps earned | 2715 / 2885 / 3067 | 3668 / 3914 / 4309 | 3247 / 3494 / 3666 | 3985 / 4060 / 4120 |
-| Petals earned | 361 / 407 / 458 | 1367 / 1574 / 1774 | 4977 / 5370 / 6232 | 18532 / 18802 / 22317 |
-| Seeds gathered | 20 / 20 / 21 | 13 / 13 / 13 | 14 / 14 / 14 | 0 / 0 / 0 |
+| Place, summer event | 2 / 3 / 5 | 1 / 1 / 2 | 1 / 2 / 2 | 1 / 1 / 1 |
+| Place, autumn event | 4 / 5 / 6 | 2 / 3 / 3 | 1 / 1 / 2 | 1 / 1 / 1 |
+| Place, Lantern Fair | 5 / 5 / 5 | 3 / 3 / 4 | 2 / 2 / 2 | 1 / 1 / 1 |
+| Fair Pebbles ÷ Juniper | 0.49 / 0.53 / 0.59 | 0.67 / 0.72 / 0.78 | 0.87 / 0.91 / 1.00 | 1.13 / 1.21 / 1.25 |
+| Unique keepsakes (end of Year) | 17 / 19 / 21 | 26 / 27 / 29 | 31 / 33 / 35 | 34 / 36 / 37 |
+| Sill level (end of Year) | 5.0 / 5.4 / 6.2 | 10.3 / 11.2 / 12.0 | 17.3 / 18.0 / 18.7 | 23.2 / 24.0 / 24.5 |
+| Paid envelopes | 20 / 30 / 30 | 30 / 40 / 50 | 30 / 40 / 40 | 40 / 40 / 40 |
+| Stamps earned | 2865 / 3125 / 3374 | 3657 / 3955 / 4334 | 3389 / 3539 / 3812 | 4015 / 4060 / 4165 |
+| Petals earned | 334 / 379 / 439 | 1413 / 1638 / 1870 | 5064 / 5662 / 6220 | 18693 / 19080 / 21453 |
+| Seeds gathered | 15 / 16 / 17 | 13 / 13 / 13 | 14 / 14 / 14 | 0 / 0 / 0 |
 
 - First Leaf reached at (Year.season) 3.00 / 3.00 / 3.00; on schedule (Year 3, before the Fair): 100%
 - Bud reached at (Year.season) 3.50 / 3.50 / 3.50; on schedule (Year 3 Autumn, before the Fair): 99%
 - Lamp Rose reached at (Year.season) 4.00 / 4.00 / 4.25; on schedule (Year 4, before the Fair): 100%
 - Chapter 12 played in Year 4 / 4 / 4 (200/200 runs within 6 Years)
 
-- PASS  Year 1 active minutes to the Fair ≈ 45–60 (median 47.3)
-- PASS  Year 2 active minutes to the Fair ≈ 30–40 (median 36.4)
-- PASS  Year 3 active minutes to the Fair ≈ 30–40 (median 38.4)
-- PASS  Year 4 active minutes to the Fair ≈ 30–40 (median 33.4)
+- PASS  Year 1 active minutes to the Fair ≈ 45–60 (median 47.4)
+- PASS  Year 2 active minutes to the Fair ≈ 30–40 (median 32.1)
+- PASS  Year 3 active minutes to the Fair ≈ 30–40 (median 32.0)
+- PASS  Year 4 active minutes to the Fair ≈ 30–40 (median 31.2)
 - PASS  Year 1 Fair placement ≈ 5 (median 5)
 - PASS  Year 2 Fair placement ≈ 3 (median 3)
 - PASS  Year 3 Fair placement ≈ 2 (median 2)
 - PASS  Year 4 Fair placement ≈ 1 (median 1)
-- PASS  Year 3 within about 10% of Juniper (median 93% of her Pebbles)
+- PASS  Year 3 within about 10% of Juniper (median 91% of her Pebbles)
 - PASS  First Leaf on schedule at 10th-percentile luck (100% of runs)
 - PASS  Bud on schedule at 10th-percentile luck (99% of runs)
 - PASS  Lamp Rose on schedule at 10th-percentile luck (100% of runs)
-- PASS  Median sill level ≈ 6 at the end of Year 1 (median 6.0)
-- PASS  Median sill level ≈ 12 at the end of Year 2 (median 11.3)
-- PASS  Median sill level ≈ 18 at the end of Year 3 (median 18.2)
-- PASS  Median sill level ≈ 25 at the end of Year 4 (median 24.2)
-- PASS  About 25 paid envelopes in Year 1 (median 20)
+- PASS  Median sill level ≈ 6 at the end of Year 1 (median 5.4)
+- PASS  Median sill level ≈ 12 at the end of Year 2 (median 11.2)
+- PASS  Median sill level ≈ 18 at the end of Year 3 (median 18.0)
+- PASS  Median sill level ≈ 25 at the end of Year 4 (median 24.0)
+- PASS  About 25 paid envelopes in Year 1 (median 30)
 - PASS  About 35 paid envelopes in Year 2 (median 40)
 - PASS  About 35 paid envelopes in Year 3 (median 40)
 - PASS  About 35 paid envelopes in Year 4 (median 40)
 
-(200 seeds in 34 s)
+(200 seeds in 32 s)
+
+**Routes.** `npx tsx scripts/routes.ts` plays the story once per person, keeping that person's
+keepsakes on the growing sill (their highest Bond that fits; events still pick freely), and once
+choosing freely. Medians over 12 seeds at the Lantern Fair; "Glow by plant" is each plant's share
+just before entering. From Year 2 every route lands within the 30–40 minute target or close to it,
+and each person's plant carries a third to four fifths of the Glow on their route. In Year 1 most
+sets are still arriving, so committing early is slower (Ansel's most, since all his keepsakes come
+after Chapter 2); Bonds come into their own from Year 2.
+
+| Route | Year | Minutes to the Fair | Place | Bond | Glow by plant |
+|---|---|---|---|---|---|
+| Free choice | 1 | 48.8 | 5 | Bond | Tidepool Orchid 83%, Starthistle 15%, Lantern Gourd 1% |
+| Free choice | 2 | 32.9 | 3 | Bond | Aurora Willow 54%, Tidepool Orchid 37%, Starthistle 6% |
+| Free choice | 3 | 35.6 | 2 | Bond | Aurora Willow 50%, Tidepool Orchid 36%, Starthistle 11% |
+| Free choice | 4 | 39.9 | 1 | none | Aurora Willow 60%, Tidepool Orchid 33%, Starthistle 4% |
+| Dilly | 1 | 58.1 | 5 | Close | Tidepool Orchid 72%, Lamp Lily 15%, Starthistle 11% |
+| Dilly | 2 | 34.6 | 3 | Close | Aurora Willow 61%, Lamp Lily 30%, Tidepool Orchid 6% |
+| Dilly | 3 | 36.2 | 2 | Close | Lamp Lily 44%, Aurora Willow 37%, Tidepool Orchid 15% |
+| Dilly | 4 | 37.8 | 1 | Full | Lamp Lily 68%, Aurora Willow 23%, Tidepool Orchid 7% |
+| Ansel | 1 | 68.5 | 5 | Close | Tidepool Orchid 79%, Starthistle 11%, Moonmelon 9% |
+| Ansel | 2 | 30.0 | 3 | Close | Aurora Willow 47%, Moonmelon 45%, Tidepool Orchid 6% |
+| Ansel | 3 | 29.0 | 2 | Full | Moonmelon 62%, Aurora Willow 29%, Tidepool Orchid 8% |
+| Ansel | 4 | 37.6 | 1 | Full | Moonmelon 73%, Aurora Willow 19%, Tidepool Orchid 6% |
+| Juniper | 1 | 58.3 | 5 | Close | Tidepool Orchid 74%, Starthistle 25%, Lantern Gourd 1% |
+| Juniper | 2 | 26.9 | 3 | Full | Starthistle 63%, Aurora Willow 34%, Tidepool Orchid 2% |
+| Juniper | 3 | 34.0 | 2 | Full | Starthistle 75%, Aurora Willow 20%, Tidepool Orchid 5% |
+| Juniper | 4 | 33.6 | 1 | Full | Starthistle 74%, Aurora Willow 20%, Tidepool Orchid 6% |
+| Theo | 1 | 47.9 | 5 | Close | Tidepool Orchid 92%, Starthistle 7%, Lantern Gourd 1% |
+| Theo | 2 | 34.0 | 3 | Full | Tidepool Orchid 67%, Aurora Willow 32%, Starthistle 1% |
+| Theo | 3 | 30.1 | 2 | Full | Tidepool Orchid 70%, Aurora Willow 29%, Starthistle 1% |
+| Theo | 4 | 32.7 | 1 | Full | Tidepool Orchid 80%, Aurora Willow 19%, Starthistle 1% |
+
+(12 seeds × 5 routes in 42 s)
 
 ## Done means
 
@@ -273,6 +364,8 @@ peaks. The run ends at the Fair where Chapter 12 plays. 200 luck seeds, P10 / me
   outpacing income), so later seasons have fewer purchases than Year 1's. The Endless plants raise
   that ceiling.
 
+- Keeping a struggling friend company counts active play only, not time away; the Glasshouse card
+  says so implicitly ("after a while") and shows the time left while it runs.
 - Card illustrations are empty slots (as specified); the art is procedural SVG.
 - Sounds are three small procedural WAVs (`scripts/make-sounds.ts`); swap in recorded sounds later.
 - Endless rivals and tiers 9–11 are placeholders, ready for a content drop.

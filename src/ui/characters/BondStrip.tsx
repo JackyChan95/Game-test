@@ -34,7 +34,7 @@ export function BondStrip({ onOpen }: { onOpen: (who: HeartId) => void }) {
           <Pressable
             key={h}
             accessibilityRole="button"
-            accessibilityLabel={`${STR.people.open(c.name)}. ${STR.people.onSill(n)}`}
+            accessibilityLabel={`${STR.people.open(c.name)}. ${STR.people.onSill(n)}${troubled === h ? `. ${STR.hearts.cardTitle(c.name)}` : ''}`}
             onPress={() => onOpen(h)}
             style={({ pressed }) => [styles.card, { backgroundColor: SEASON_TINT[c.season!] }, tier > 0 && styles.bonded, troubled === h && styles.troubled, pressed && styles.pressed]}
           >
@@ -49,7 +49,7 @@ export function BondStrip({ onOpen }: { onOpen: (who: HeartId) => void }) {
               ))}
             </View>
             <Small dim={troubled !== h} style={[styles.plant, troubled === h && styles.troubledText]} numberOfLines={1}>
-              {troubled === h ? `×½ ${PLANT_BY_ID[c.plant!].name}` : PLANT_BY_ID[c.plant!].name}
+              {troubled === h ? STR.hearts.needsYou : PLANT_BY_ID[c.plant!].name}
             </Small>
           </Pressable>
         );

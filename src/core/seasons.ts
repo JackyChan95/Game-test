@@ -69,6 +69,16 @@ export function plantAvailable(
   return bondedEarly(p, state);
 }
 
+/** Here only because a Bond brought it in ahead of its season. */
+export function hereEarly(
+  p: PlantDef,
+  state: Pick<GameState, 'year' | 'season' | 'endless'> & Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes'>>,
+): boolean {
+  if (p.availableFrom.year > 1 || state.year < p.availableFrom.year) return false;
+  if (seasonIndex(state.season) >= seasonIndex(p.availableFrom.season)) return false;
+  return bondedEarly(p, state);
+}
+
 /** Is this plant here early because of a Bond? */
 export function bondedEarly(p: PlantDef, state: Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes'>>): boolean {
   const heart = HEART_FOR_PLANT[p.id];
