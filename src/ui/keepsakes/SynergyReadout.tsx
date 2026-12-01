@@ -39,7 +39,7 @@ export function hintText(h: SillHint): string {
     case 'harmony':
       return W.hint.harmony(STR.hues[h.hue], h.full);
     case 'wholeDay':
-      return W.hint.wholeDay(STR.hues[h.hue], h.slot + 1, h.replace);
+      return W.hint.wholeDay(STR.hues[h.hue]);
     case 'bond':
       return W.hint.bond(COMPANION_NAME[h.companion], h.full);
     case 'correspondence':

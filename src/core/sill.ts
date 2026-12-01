@@ -62,14 +62,9 @@ export function sillKeepsakes(state: Pick<GameState, 'sill' | 'sillOpen' | 'keep
   return out;
 }
 
-/** Dawn, Noon, Dusk and Night appear in that order left to right (gaps allowed). */
+/** Dawn, Noon, Dusk and Night all on the sill, in any order. */
 export function hasWholeDay(hues: (Hue | null)[]): boolean {
-  let want = 0;
-  for (const h of hues) {
-    if (h && h === HUE_ORDER[want]) want++;
-    if (want === 4) return true;
-  }
-  return false;
+  return HUE_ORDER.every((h) => hues.includes(h));
 }
 
 export function evaluateSill(state: GameState, eventHue?: Hue): SillEval {
@@ -214,7 +209,7 @@ export function completePairs(state: GameState): string[] {
 
 export type SillHint =
   | { kind: 'harmony'; hue: Hue; full: boolean }
-  | { kind: 'wholeDay'; hue: Hue; slot: number; replace: boolean }
+  | { kind: 'wholeDay'; hue: Hue }
   | { kind: 'bond'; companion: BondCompanion; full: boolean }
   | { kind: 'correspondence'; on: string; missing: string; owned: boolean };
 
@@ -242,22 +237,9 @@ export function sillHints(state: GameState): SillHint[] {
       if (comp[c] === S.bonds.tiers[1] - 1) hints.push({ kind: 'bond', companion: c, full: true });
     }
   }
-  const hues = defs.map((d) => d?.hue ?? null);
-  if (!hasWholeDay(hues)) {
-    let found: SillHint | null = null;
-    for (let j = 0; j < open && !found; j++) {
-      for (const hue of HUE_ORDER) {
-        const trial = hues.slice();
-        trial[j] = hue;
-        if (hasWholeDay(trial)) {
-          const replace = !!defs[j];
-          if (!replace || !found) found = { kind: 'wholeDay', hue, slot: j, replace };
-          if (!replace) break;
-        }
-      }
-    }
-    if (found) hints.push(found);
-  }
+  // A Whole Day is one hue away when three of the four are on the sill and there's room.
+  const missing = HUE_ORDER.filter((h) => hueCount[h] === 0);
+  if (missing.length === 1 && hasEmpty) hints.push({ kind: 'wholeDay', hue: missing[0] });
   const onSill = new Set(defs.filter(Boolean).map((d) => d!.id));
   defs.forEach((d) => {
     if (d?.pairId && !onSill.has(d.pairId)) {

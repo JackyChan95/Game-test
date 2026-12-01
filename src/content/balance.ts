@@ -22,6 +22,8 @@ export const BALANCE = {
   plants: {
     costGrowth: 1.15,
     milestones: [25, 50, 100, 150, 200],
+    /** After the last listed milestone, another every this many (250, 300, …). */
+    milestoneEvery: 50,
     milestoneMult: 2,
     /** Every milestone reached, on any plant, also adds this to all Glow (they add up). */
     milestoneAllGlow: 0.1, // not in the spec; added so early plants stay worth growing

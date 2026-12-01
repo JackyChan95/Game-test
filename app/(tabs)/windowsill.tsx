@@ -87,6 +87,9 @@ export default function WindowsillScreen() {
       </View>
 
       <Heading style={styles.section}>{STR.windowsill.collection}</Heading>
+      <Small dim style={styles.legend}>
+        {STR.keepsake.rarityLegend}
+      </Small>
       {owned.length === 0 ? (
         <Small dim>{STR.windowsill.noKeepsakes}</Small>
       ) : (
@@ -105,22 +108,22 @@ export default function WindowsillScreen() {
       <Sheet visible={pickSlot !== null} onClose={() => setPickSlot(null)} paper={false}>
         <Heading>{pickSlot !== null ? STR.windowsill.pickFor(pickSlot + 1) : ''}</Heading>
         <View style={[styles.grid, { gap: 8 }]}>
-          {owned
-            .filter((k) => !sill.includes(k.id))
-            .map((k) => (
-              <KeepsakeCard
-                key={k.id}
-                k={k}
-                owned={keepsakes[k.id]}
-                width={Math.floor((Math.min(content, 420) - 40 - 16) / 3)}
-                onPress={() => {
-                  act((s) => placeKeepsake(s, k.id, pickSlot!));
-                  setPickSlot(null);
-                }}
-              />
-            ))}
+          {[...owned.filter((k) => !sill.includes(k.id)), ...owned.filter((k) => sill.includes(k.id))].map((k) => (
+            <KeepsakeCard
+              key={k.id}
+              k={k}
+              owned={keepsakes[k.id]}
+              width={Math.floor((Math.min(content, 420) - 40 - 16) / 3)}
+              selected={sill.includes(k.id)}
+              onPress={() => {
+                act((s) => placeKeepsake(s, k.id, pickSlot!));
+                setPickSlot(null);
+              }}
+            />
+          ))}
         </View>
-        {owned.filter((k) => !sill.includes(k.id)).length === 0 ? <Small dim>{STR.windowsill.noKeepsakes}</Small> : null}
+        {owned.length === 0 ? <Small dim>{STR.windowsill.noKeepsakes}</Small> : null}
+        {owned.some((k) => sill.includes(k.id)) ? <Small dim>{STR.keepsake.pickMoves}</Small> : null}
       </Sheet>
 
       <Sheet visible={saving} onClose={() => setSaving(false)} paper={false}>
@@ -148,5 +151,6 @@ const styles = StyleSheet.create({
   arrangements: { marginTop: 16, gap: 6 },
   arrRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   section: { marginTop: 22 },
+  legend: { fontSize: 13, lineHeight: 18, marginTop: 4, marginBottom: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
 });

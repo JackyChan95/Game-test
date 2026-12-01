@@ -82,12 +82,18 @@ export default function LeagueScreen() {
               <Small dim style={styles.hint}>
                 {STR.league.waitHint}
               </Small>
+              <Small dim style={styles.explain}>
+                {STR.league.pebblesExplain}
+              </Small>
             </>
           ) : (
             <>
               <Small dim>{STR.league.locked(f.n(goal), ev.name)}</Small>
               <ProgressBar value={earned / goal} color={C.hue[ev.hue]} />
               <Small dim>{STR.league.projected(f.int(p.pebbles), placeText)}</Small>
+              <Small dim style={styles.explain}>
+                {STR.league.pebblesExplain}
+              </Small>
             </>
           )}
         </View>
@@ -120,6 +126,7 @@ const styles = StyleSheet.create({
   confirm: { gap: 10 },
   confirmRow: { flexDirection: 'row', gap: 10, justifyContent: 'flex-end' },
   hint: { fontFamily: F.serifItalic },
+  explain: { fontSize: 13, lineHeight: 18 },
   section: { marginTop: 24, marginBottom: 8 },
   past: { paddingVertical: 4 },
 });

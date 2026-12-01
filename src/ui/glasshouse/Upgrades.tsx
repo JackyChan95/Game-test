@@ -3,6 +3,7 @@ import { PLANT_BY_ID } from '../../content/plants';
 import { STR } from '../../content/strings';
 import { UPGRADE_BY_ID } from '../../content/upgrades';
 import { buyUpgrade, upgradeStatus, visibleUpgrades } from '../../core/economy';
+import { eventFor } from '../../core/seasons';
 import { act, useGame } from '../../state/store';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '../Button';
@@ -21,10 +22,12 @@ export function UpgradeList() {
     ),
   );
   const ups = rows.map((r) => UPGRADE_BY_ID[r.split(':')[0]]);
+  const goalReached = useGame((s) => s.game.goalReached);
+  const event = useGame((s) => eventFor(s.game.season).name);
   return (
     <View style={styles.section}>
       <Heading style={styles.head}>{STR.glasshouse.upgradesTitle}</Heading>
-      {rows.length === 0 ? <Small dim>{STR.glasshouse.noUpgrades}</Small> : null}
+      {rows.length === 0 ? <Small dim>{goalReached ? STR.glasshouse.noUpgradesOpen(event) : STR.glasshouse.noUpgradesNext}</Small> : null}
       {ups.map((u, i) => {
         const status = rows[i]?.split(':')[1];
         const needs = u.requires?.plantId && status === 'locked' ? u.requires : null;

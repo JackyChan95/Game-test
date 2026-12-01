@@ -23,10 +23,11 @@ describe('windowsill synergies', () => {
     expect(full).toMatchObject({ full: true, growth: 0.3, charm: 30 });
   });
 
-  it('A Whole Day: Dawn, Noon, Dusk, Night in order, gaps allowed', () => {
+  it('A Whole Day: Dawn, Noon, Dusk and Night anywhere on the sill', () => {
     expect(hasWholeDay(['dawn', 'noon', 'dusk', 'night'])).toBe(true);
     expect(hasWholeDay(['dawn', null, 'noon', 'dawn', 'dusk', 'night'])).toBe(true);
-    expect(hasWholeDay(['noon', 'dawn', 'dusk', 'night'])).toBe(false);
+    expect(hasWholeDay(['night', 'dusk', null, 'noon', 'dawn'])).toBe(true);
+    expect(hasWholeDay(['noon', 'dawn', 'dusk', 'dusk'])).toBe(false);
     const s = newGame();
     sill(s, ['gloves-on', 'rows', '211-stairs', 'ship-lights']);
     expect(evaluateSill(s).synergies.some((x) => x.kind === 'wholeDay')).toBe(true);

@@ -5,7 +5,7 @@ import { STR } from '../../content/strings';
 import { levelUpAction } from '../../core/game';
 import { canLevelUp, keepsakeStats, levelCost, maxLevel } from '../../core/keepsakes';
 import { formatPct } from '../../core/num';
-import { firstEmptySlot, placeKeepsake, removeFromSill } from '../../core/windowsill';
+import { firstEmptySlot, moveOnSill, placeKeepsake, removeFromSill } from '../../core/windowsill';
 import { hasScene } from '../../content/scenes';
 import { act, useGame } from '../../state/store';
 import { Button } from '../Button';
@@ -62,7 +62,7 @@ export function KeepsakeDetail({ id, onClose }: { id: string | null; onClose: ()
             <>
               <Small ink>{STR.keepsake.level(owned.level, maxLevel(k))}</Small>
               <Small ink dim>
-                {STR.keepsake.bloom(owned.stars)}
+                {k.rarity === 'postmarked' ? STR.keepsake.postcardNoBloom : STR.keepsake.bloom(owned.stars)}
               </Small>
             </>
           ) : (
@@ -102,7 +102,25 @@ export function KeepsakeDetail({ id, onClose }: { id: string | null; onClose: ()
             <Small ink dim>{STR.keepsake.maxLevel}</Small>
           )}
           {slot >= 0 ? (
-            <Button variant="ink" label={STR.keepsake.remove} onPress={() => act((s) => removeFromSill(s, slot))} />
+            <>
+              <Button
+                variant="ink"
+                small
+                label={STR.keepsake.moveLeft}
+                accessibilityLabel={STR.keepsake.moveLeftA11y}
+                disabled={slot === 0}
+                onPress={() => act((s) => moveOnSill(s, slot, -1))}
+              />
+              <Button
+                variant="ink"
+                small
+                label={STR.keepsake.moveRight}
+                accessibilityLabel={STR.keepsake.moveRightA11y}
+                disabled={slot >= sillOpen - 1}
+                onPress={() => act((s) => moveOnSill(s, slot, 1))}
+              />
+              <Button variant="ink" label={STR.keepsake.remove} onPress={() => act((s) => removeFromSill(s, slot))} />
+            </>
           ) : (
             <Button variant="ink" label={STR.keepsake.place} onPress={place} />
           )}

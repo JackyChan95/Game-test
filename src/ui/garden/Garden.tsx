@@ -298,7 +298,8 @@ export function Garden() {
   const byDepth = [...shown].sort((a, b) => SPOTS[a.id].z - SPOTS[b.id].z);
   const growth = (id: string): Growth => {
     const n = owned[id] ?? 0;
-    return { n, m: milestoneCount(n), c: care[id] ?? 0 };
+    // Blooms top out at five milestones; later ones still count in the numbers.
+    return { n, m: Math.min(5, milestoneCount(n)), c: care[id] ?? 0 };
   };
   const jarBox = { w: Math.max(44, JAR.size * H * 1.5), h: Math.max(44, JAR.size * H * 1.8) };
   // A small bubble in the garden, only when there's something to say: the

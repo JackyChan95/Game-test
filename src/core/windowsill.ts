@@ -16,6 +16,14 @@ export function placeKeepsake(state: GameState, id: string, slot: number): boole
   return true;
 }
 
+/** Move the keepsake in a slot one step left (−1) or right (+1), swapping with whatever is there. */
+export function moveOnSill(state: GameState, slot: number, dir: -1 | 1): boolean {
+  const to = slot + dir;
+  const id = state.sill[slot];
+  if (!id || to < 0 || to >= state.sillOpen) return false;
+  return placeKeepsake(state, id, to);
+}
+
 export function removeFromSill(state: GameState, slot: number): boolean {
   if (!state.sill[slot]) return false;
   state.sill[slot] = null;

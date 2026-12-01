@@ -27,6 +27,9 @@ export default function PressbookScreen() {
     <Screen>
       <BackHeader title={STR.pressbook.title} />
       <Small dim>{STR.pressbook.count(total, KEEPSAKES.length)}</Small>
+      <Small dim style={styles.legend}>
+        {STR.keepsake.rarityLegend}
+      </Small>
       <FilterBar value={filters} onChange={setFilters} />
       {COMPANIONS.map((c) => {
         const group = list.filter((k) => k.companion === c.id);
@@ -49,5 +52,6 @@ export default function PressbookScreen() {
 
 const styles = StyleSheet.create({
   group: { marginTop: 16, gap: 8 },
+  legend: { fontSize: 13, lineHeight: 18, marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
 });

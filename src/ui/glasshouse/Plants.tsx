@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BALANCE } from '../../content/balance';
 import { PLANTS } from '../../content/plants';
 import { STR } from '../../content/strings';
@@ -7,7 +7,6 @@ import { bulkCost, buyPlant, buyQuantity, canBuyPlant, nextMilestone, type BuyMo
 import { plantAvailable } from '../../core/seasons';
 import type { PlantDef } from '../../core/types';
 import { act, useGame } from '../../state/store';
-import { Button } from '../Button';
 import { PlantIcon } from '../art/PlantIcon';
 import { softTick, useFmt } from '../hooks';
 import { Body, Heading, Small } from '../Text';
@@ -57,22 +56,43 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
           {owned > 0 ? ` · ${STR.glasshouse.plantRate(f.rate(rate))}` : ''}
         </Small>
         <Small dim style={[styles.meta, styles.faint]}>
-          {next ? STR.glasshouse.nextDouble(next, Math.round(BALANCE.plants.milestoneAllGlow * 100)) : STR.glasshouse.maxDoubled}
+          {STR.glasshouse.nextDouble(next, Math.round(BALANCE.plants.milestoneAllGlow * 100))}
         </Small>
       </View>
-      <Button
-        small
-        label={STR.glasshouse.buy(n, f.n(cost))}
-        disabled={!can}
+      <BuyButton
+        n={n}
+        cost={f.n(cost)}
+        can={can}
         onPress={() => {
           act((s) => buyPlant(s, p.id, mode));
           softTick();
         }}
-        style={styles.buy}
       />
     </View>
   );
 });
+
+/** A fixed-width button (cost over count), so long numbers never reflow the row. */
+function BuyButton({ n, cost, can, onPress }: { n: number; cost: string; can: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={STR.glasshouse.buy(n, cost)}
+      accessibilityState={{ disabled: !can }}
+      disabled={!can}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => [styles.buyBtn, !can && styles.buyOff, pressed && can && styles.buyPressed]}
+    >
+      <Text style={styles.buyCost} numberOfLines={1}>
+        {cost}
+      </Text>
+      <Text style={styles.buyCount} numberOfLines={1}>
+        {n > 1 ? STR.glasshouse.buyMany(n) : STR.glasshouse.buyNone}
+      </Text>
+    </Pressable>
+  );
+}
 
 export function PlantList() {
   const year = useGame((s) => s.game.year);
@@ -127,5 +147,18 @@ const styles = StyleSheet.create({
   name: { fontFamily: F.serifBold, fontSize: 16, lineHeight: 21 },
   meta: { fontSize: 13, lineHeight: 18 },
   faint: { color: C.paperFaint },
-  buy: { flexShrink: 0, maxWidth: 190 },
+  buyBtn: {
+    width: 104,
+    minHeight: 46,
+    borderRadius: 14,
+    backgroundColor: C.paper,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  buyOff: { opacity: 0.38 },
+  buyPressed: { opacity: 0.75 },
+  buyCost: { fontFamily: F.sansBold, fontSize: 15, lineHeight: 19, color: C.ink, fontVariant: ['tabular-nums'] },
+  buyCount: { fontFamily: F.sansMedium, fontSize: 11, lineHeight: 14, color: C.inkSoft, letterSpacing: 0.3 },
 });

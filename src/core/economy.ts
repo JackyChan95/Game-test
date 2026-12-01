@@ -27,7 +27,8 @@ export function maxBuyable(p: PlantDef, owned: number, glow: N.Num): number {
   return N.maxAffordable(glow, plantCost(p, owned), P.costGrowth);
 }
 
-export { milestoneCount, milestoneMult, milestonesReached, nextMilestone } from './milestones';
+export { milestoneAt, milestoneCount, milestoneMult, milestonesReached, nextMilestone } from './milestones';
+import { milestoneAt } from './milestones';
 
 // ----------------------------------------------------------------- derived
 
@@ -131,14 +132,16 @@ function checkMilestones(state: GameState, p: PlantDef): void {
   const d = derive(state);
   let petals = 0;
   for (let i = reached; i < now; i++) {
-    petals += P.milestonePetals[i] * petalYearFactor(state.year) * d.bonuses.petalMult;
+    const base = P.milestonePetals[Math.min(i, P.milestonePetals.length - 1)];
+    petals += base * petalYearFactor(state.year) * d.bonuses.petalMult;
   }
   state.milestones[p.id] = now;
   const got = addPetals(state, petals);
-  pushNotice(state, STR.notices.milestone(p.name, P.milestones[now - 1], Math.round(P.milestoneAllGlow * 100 * (now - reached)), got));
-  if (P.milestones[now - 1] >= 25) grantFirst(state, 'milestone-25');
-  if (P.milestones[now - 1] >= 100) grantFirst(state, 'milestone-100');
-  if (P.milestones[now - 1] >= 200) grantFirst(state, 'milestone-200');
+  const at = milestoneAt(now - 1);
+  pushNotice(state, STR.notices.milestone(p.name, at, Math.round(P.milestoneAllGlow * 100 * (now - reached)), got));
+  if (at >= 25) grantFirst(state, 'milestone-25');
+  if (at >= 100) grantFirst(state, 'milestone-100');
+  if (at >= 200) grantFirst(state, 'milestone-200');
 }
 
 // ---------------------------------------------------------------- upgrades

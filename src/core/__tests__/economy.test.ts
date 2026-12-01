@@ -68,9 +68,13 @@ describe('plant output', () => {
     expect(milestoneMult(100)).toBe(8);
     expect(milestoneMult(150)).toBe(16);
     expect(milestoneMult(200)).toBe(32);
-    expect(milestoneMult(500)).toBe(32);
+    // Then one every 50: 250, 300, …
+    expect(milestoneMult(249)).toBe(32);
+    expect(milestoneMult(250)).toBe(64);
+    expect(milestoneMult(500)).toBe(2 ** 11); // 5 listed + 250…500
     expect(nextMilestone(30)).toBe(50);
-    expect(nextMilestone(200)).toBeNull();
+    expect(nextMilestone(200)).toBe(250);
+    expect(nextMilestone(260)).toBe(300);
   });
 
   it('Glow/s sums plants with their multipliers', () => {
