@@ -44,7 +44,9 @@ Lamp Rose track from Chapter 9, Winter Rest after the Fair, plants with ×1 / ×
 
 **Windowsill.** Six slots read left to right (three open; slots 4, 5 and 6 open in Chapters 2, 4
 and 5), Harmony, A Whole Day (all four times of day, in any order), Bonds, Correspondence and knacks,
-a readout of what's active and what is one keepsake away, the People row, three saved arrangements,
+a readout of what's active and what is one keepsake away, the People row, arrangements (up to 12,
+named by you, with rename, save-over and delete, plus one-tap "Most Growth" and "Most Pebbles" for
+this season's event, worked out from your collection),
 the collection with filters and a rarity legend, and keepsake details (stats, level, bloom stars,
 knack, which set and pair it belongs to, level up, read the moment). Tap a keepsake on the sill to
 move it left or right or take it down; an empty slot lists keepsakes already on the sill too, to move
@@ -68,8 +70,12 @@ portrait and, for pairs, a ½ badge; each person's sheet (tap them on the People
 or the hard-season card) shows their plant and why, their Bond tiers with live numbers, their set,
 their pairs, and their scenes to read again. Once you answer someone's Correspondence, they have
 two more scenes in their season, a Year apart, with lines that differ for a friend and a sweetheart.
-**Friends** (anyone whose letter you answered who isn't your sweetheart) get their Bond one tier
-higher: a Bond with none of their keepsakes on the sill, a Full Bond from four. Each person also has a
+Answering someone's letter makes you close: their Bond counts one tier higher (a Bond with none of
+their keepsakes on the sill, a Full Bond from four), and if you answered as something more, it also
+counts double. There is one sweetheart at a time; answering another letter with something more makes
+the old one a friend, and the answer screen says so. Each person's sheet explains how their letter
+comes (both halves of their pair on the sill together) and lets you read it again to change your
+answer. Each person also has a
 ninth keepsake, a Gilded one that turns up in envelopes after the story's finale.
 
 **Post.** Envelopes one at a time or in tens (a ten always has a Watercolor or better), rates and
@@ -205,8 +211,9 @@ formulas are the spec's, with the tuned constants below.
 - **Almanac**: 13 nodes / 16 ranks in four branches; cost doubles down each branch (1, 2, 4, 8, 16).
   The Coast branch (Endless) has three nodes with no last rank: rank r costs 3 + (r − 1) Seeds for
   Lantern Craft, 2 + (r − 1) for Heirloom Strains, 3 + 2(r − 1) for Pressed Deeper.
-- **Friends**: a friend's Bond counts one tier higher (0 / 2 / 4 keepsakes for Bond / Close / Full);
-  their plant arrives from Spring like any Bond's. Your sweetheart's Bond counts double instead.
+- **Friends and sweethearts**: anyone whose letter you answered gets their Bond one tier higher
+  (0 / 2 / 4 keepsakes for Bond / Close / Full); their plant arrives from Spring like any Bond's. Your
+  sweetheart's Bond also counts double.
 - **Lamp Rose**: First Leaf (Year 3, 24 keepsakes) +10% Glow; Bud (Year 3 Autumn, 28) +25% Glow and
   +285 Charm; Lamp Rose (Year 4, 32) +50% Glow and Charm ×2 at events. Effects add up. Offerings are a
   quarter of this Year's goal for the stage's earliest season.
@@ -235,6 +242,12 @@ Where the spec was ambiguous or its parts conflicted, these were settled with th
   season's goal counts only Glow earned since it began**, and goals are a table by Year and season,
   tuned so seasons last about the same time (8–13 minutes).
 
+- Third round: "Custom options, not just 3 preset saves" (arrangements were three fixed names) and
+  "not sure if a relationship can start again, how it was triggered, or what partner vs friend
+  gives" (answering Juniper's letter had quietly replaced Dilly as sweetheart). Arrangements are now
+  named by you, up to 12, with suggestions; the character sheet explains letters and bonuses and
+  re-opens a letter to change the answer; a sweetheart now gets the friend's extra tier too (before,
+  a friend's Bond was on with no keepsakes placed but a sweetheart's wasn't).
 - After the second round of playtesting: "Capped, no more upgrades" (every Almanac node bought, Seeds
   piling up) and "Seems unbeatable" (the coastal rivals grew ×1.8 a Year while Pebbles, which use
   log10 of Glow, barely move once keepsakes are maxed). The coast now grows slowly, Act IV gives each

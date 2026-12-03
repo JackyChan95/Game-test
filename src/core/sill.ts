@@ -25,7 +25,7 @@ export interface SlotEval {
 export type Synergy =
   | { kind: 'harmony'; hue: Hue; count: number; full: boolean; growth: number; charm: number }
   | { kind: 'wholeDay'; growth: number; charm: number }
-  | { kind: 'bond'; companion: BondCompanion; count: number; tier: 1 | 2 | 3; friend?: boolean }
+  | { kind: 'bond'; companion: BondCompanion; count: number; tier: 1 | 2 | 3; close?: boolean }
   | { kind: 'correspondence'; companion: CompanionId; a: string; b: string; growth: number; charm: number };
 
 export interface KnackTotals {
@@ -78,16 +78,22 @@ export function bondTierFor(count: number, friend = false): BondTier {
 }
 
 /**
- * A friend: someone whose Correspondence you answered who isn't your
- * sweetheart (a former sweetheart stays a friend). Their Bond is always on.
+ * Close: you answered their Correspondence, as a friend or as something more.
+ * Their Bond counts one tier higher, so it is on even with none of their
+ * keepsakes on the sill. Your sweetheart's Bond also counts double.
  */
-export function isFriend(flags: Record<string, string>, who: CompanionId): boolean {
-  return !!flags[`reply:${who}`] && flags.sweetheart !== who;
+export function isClose(flags: Record<string, string>, who: CompanionId): boolean {
+  return !!flags[`reply:${who}`];
 }
 
-/** Their Bond right now: keepsakes on the sill, plus a tier if they're a friend. */
+/** A friend: close, but not your sweetheart (a former sweetheart stays a friend). */
+export function isFriend(flags: Record<string, string>, who: CompanionId): boolean {
+  return isClose(flags, who) && flags.sweetheart !== who;
+}
+
+/** Their Bond right now: keepsakes on the sill, plus a tier if you're close. */
 export function bondTierNow(state: Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes' | 'flags'>, who: BondCompanion): BondTier {
-  return bondTierFor(sillCountOf(state, who), isFriend(state.flags, who));
+  return bondTierFor(sillCountOf(state, who), isClose(state.flags, who));
 }
 
 /** How many of this person's keepsakes are on the open sill. */
@@ -121,7 +127,7 @@ export function bestPlantRate(
     if (state.year < p.availableFrom.year) continue;
     if (p.unlockChapter && (state.chapter ?? 0) < p.unlockChapter) continue;
     const heart = HEART_FOR_PLANT[p.id];
-    const bonded = !!heart && ((counts[heart] ?? 0) >= S.bonds.tiers[0] || (!!state.flags && isFriend(state.flags, heart)));
+    const bonded = !!heart && ((counts[heart] ?? 0) >= S.bonds.tiers[0] || (!!state.flags && isClose(state.flags, heart)));
     const here = p.availableFrom.year > 1 || si >= SEASONS.indexOf(p.availableFrom.season) || bonded;
     if (here && p.rate > best) best = p.rate;
   }
@@ -259,11 +265,11 @@ export function evaluateSill(state: GameState, eventHue?: Hue): SillEval {
   const best = bestPlantRate(state, companionCount);
   for (const c of BOND_COMPANIONS) {
     const n = companionCount[c];
-    const friend = isFriend(state.flags, c);
-    const tier = bondTierFor(n, friend);
+    const close = isClose(state.flags, c);
+    const tier = bondTierFor(n, close);
     bonds[c] = tier;
     if (tier !== 0) {
-      synergies.push({ kind: 'bond', companion: c, count: n, tier, friend });
+      synergies.push({ kind: 'bond', companion: c, count: n, tier, close });
       const plant = CHARACTERS[c].plant;
       if (plant) {
         const x = bondLift(c, best, tier, sweetheart === c);
@@ -356,8 +362,8 @@ export function sillHints(state: GameState): SillHint[] {
       if (hueCount[hue] === S.harmony.full.count - 1) hints.push({ kind: 'harmony', hue, full: true });
     }
     for (const c of BOND_COMPANIONS) {
-      // A friend's tiers come one step sooner: their next tier needs the keepsake count one tier down.
-      const friend = isFriend(state.flags, c);
+      // When you're close, tiers come one step sooner: the next needs the keepsake count one tier down.
+      const friend = isClose(state.flags, c);
       S.bonds.tiers.forEach((need, i) => {
         const tier = (friend ? i + 2 : i + 1) as 1 | 2 | 3 | 4;
         if (tier <= 3 && comp[c] === need - 1) hints.push({ kind: 'bond', companion: c, tier: tier as 1 | 2 | 3 });

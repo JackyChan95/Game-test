@@ -130,3 +130,13 @@ export function applyFlag(state: GameState, flag: [string, string]): void {
   }
   state.flags[key] = value;
 }
+
+/**
+ * On a letter's answer screen: who stops being your sweetheart if you write
+ * back as something more (null when nobody would).
+ */
+export function sweetheartSwap(sceneId: string, flags: Record<string, string>): string | null {
+  const m = /^epilogue-(\w+)$/.exec(sceneId);
+  if (!m || !flags.sweetheart || flags.sweetheart === m[1]) return null;
+  return flags.sweetheart;
+}

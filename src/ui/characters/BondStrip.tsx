@@ -5,7 +5,7 @@ import { CHARACTERS, HEARTS, type HeartId } from '../../content/characters';
 import { PLANT_BY_ID } from '../../content/plants';
 import { STR } from '../../content/strings';
 import { activeStruggle } from '../../core/hearts';
-import { bondTierFor, isFriend, sillCountOf, sweetheartOf } from '../../core/sill';
+import { bondTierFor, isClose, isFriend, sillCountOf, sweetheartOf } from '../../core/sill';
 import { useGame } from '../../state/store';
 import { Avatar } from '../art/Avatar';
 import { Small } from '../Text';
@@ -24,6 +24,7 @@ export function BondStrip({ onOpen }: { onOpen: (who: HeartId) => void }) {
   const sweet = useGame((s) => sweetheartOf(s.game));
   const troubled = useGame((s) => activeStruggle(s.game));
   const friends = useGame(useShallow((s) => HEARTS.map((h) => isFriend(s.game.flags, h))));
+  const closeTo = useGame(useShallow((s) => HEARTS.map((h) => isClose(s.game.flags, h))));
   const tiers = BALANCE.sill.bonds.tiers;
   return (
     <View style={styles.row}>
@@ -31,7 +32,7 @@ export function BondStrip({ onOpen }: { onOpen: (who: HeartId) => void }) {
         const c = CHARACTERS[h];
         const n = counts[i];
         const friend = friends[i];
-        const tier = bondTierFor(n, friend);
+        const tier = bondTierFor(n, closeTo[i]);
         return (
           <Pressable
             key={h}

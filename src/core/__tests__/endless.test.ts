@@ -14,7 +14,7 @@ import { poolOf } from '../post';
 import { finishScene } from '../scenesQueue';
 import { coastPlantsUnlocked, plantAvailable, seasonGoal } from '../seasons';
 import { bondTierFor, evaluateSill, isFriend } from '../sill';
-import { checkChapters } from '../story';
+import { checkChapters, sweetheartSwap } from '../story';
 import type { EventResult, GameState } from '../types';
 import { newGame, own, sill } from './helpers';
 
@@ -182,6 +182,27 @@ describe('friends', () => {
     expect(evaluateSill(s).bonds.ansel).toBe(1);
     expect(derive(s).plantRates.moonmelon).toBeGreaterThan(base * 2);
     expect(evaluateSill(s).bondBonus.petalsAndTending).toBeCloseTo(BALANCE.sill.bonds.ansel.petalsAndTending[0]);
+  });
+
+  it('a sweetheart gets the same extra tier as a friend, and theirs counts double', () => {
+    const s = endless();
+    s.plants = { moonmelon: 10 };
+    s.flags['reply:ansel'] = 'more';
+    s.flags.sweetheart = 'ansel';
+    expect(evaluateSill(s).bonds.ansel).toBe(1); // on with none of his keepsakes on the sill
+    expect(evaluateSill(s).bondBonus.petalsAndTending).toBeCloseTo(BALANCE.sill.bonds.ansel.petalsAndTending[0] * BALANCE.sill.bonds.sweetheart);
+    const asSweet = evaluateSill(s).bondPlants.moonmelon;
+    s.flags.sweetheart = 'dilly'; // someone else's letter answered with something more
+    expect(isFriend(s.flags, 'ansel')).toBe(true);
+    expect(evaluateSill(s).bonds.ansel).toBe(1);
+    expect(evaluateSill(s).bondPlants.moonmelon).toBeCloseTo(asSweet / BALANCE.sill.bonds.sweetheart);
+  });
+
+  it("a letter's answer screen names the sweetheart it would replace", () => {
+    expect(sweetheartSwap('epilogue-dilly', { sweetheart: 'juniper' })).toBe('juniper');
+    expect(sweetheartSwap('epilogue-dilly', { sweetheart: 'dilly' })).toBeNull();
+    expect(sweetheartSwap('epilogue-dilly', {})).toBeNull();
+    expect(sweetheartSwap('k-a-page-back', { sweetheart: 'juniper' })).toBeNull();
   });
 
   it("a friend's plant arrives from Spring", () => {

@@ -7,13 +7,14 @@ import { lampRoseCharm } from '../../src/core/lampRose';
 import { formatPct } from '../../src/core/num';
 import { eventFor } from '../../src/core/seasons';
 import { evaluateSill } from '../../src/core/sill';
-import { loadArrangement, placeKeepsake, saveArrangement } from '../../src/core/windowsill';
+import { placeKeepsake } from '../../src/core/windowsill';
 import { act, useGame } from '../../src/state/store';
 import { Button } from '../../src/ui/Button';
 import { BondStrip } from '../../src/ui/characters/BondStrip';
 import { CharacterSheet } from '../../src/ui/characters/CharacterSheet';
 import type { CompanionId } from '../../src/core/types';
 import { applyFilters, FilterBar, NO_FILTERS, type Filters } from '../../src/ui/FilterBar';
+import { Arrangements } from '../../src/ui/keepsakes/Arrangements';
 import { KeepsakeCard } from '../../src/ui/keepsakes/KeepsakeCard';
 import { KeepsakeDetail } from '../../src/ui/keepsakes/KeepsakeDetail';
 import { SillRow } from '../../src/ui/keepsakes/SillRow';
@@ -28,24 +29,23 @@ export default function WindowsillScreen() {
   const content = Math.min(width, S.maxWidth) - S.gutter * 2;
   const [detail, setDetail] = useState<string | null>(null);
   const [pickSlot, setPickSlot] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
   const [person, setPerson] = useState<CompanionId | null>(null);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const keepsakes = useGame((s) => s.game.keepsakes);
   const sill = useGame((s) => s.game.sill);
-  const arrangements = useGame((s) => s.game.arrangements);
   const sillOpen = useGame((s) => s.game.sillOpen);
   const lampRose = useGame((s) => s.game.lampRose);
   const season = useGame((s) => s.game.season);
   const event = eventFor(season);
   // Recompute only when the sill or collection changes, not every tick.
-  const ev = useMemo(() => evaluateSill(useGame.getState().game), [sill, keepsakes, sillOpen]);
+  const flags = useGame((s) => s.game.flags);
+  const ev = useMemo(() => evaluateSill(useGame.getState().game), [sill, keepsakes, sillOpen, flags]);
   const eventCharm = useMemo(() => {
     const g = useGame.getState().game;
     const e = evaluateSill(g, event.hue);
     const bonus = e.bondBonus.pebbles + e.knacks.eventPebblesPct[event.hue];
     return { charm: e.charm + lampRoseCharm(g), bonus };
-  }, [sill, keepsakes, sillOpen, lampRose, event.hue]);
+  }, [sill, keepsakes, sillOpen, lampRose, event.hue, flags]);
   const owned = useMemo(
     () => KEEPSAKES.filter((k) => keepsakes[k.id]).sort((a, b) => keepsakes[a.id].n - keepsakes[b.id].n),
     [keepsakes],
@@ -85,17 +85,10 @@ export default function WindowsillScreen() {
           {STR.people.blurb}
         </Small>
         <BondStrip onOpen={setPerson} />
+        <Small dim>{STR.people.legend}</Small>
       </View>
 
-      <View style={styles.arrangements}>
-        <Label>{STR.windowsill.arrangements}</Label>
-        <View style={styles.arrRow}>
-          {arrangements.map((a, i) => (
-            <Button key={i} small variant="ghost" label={STR.windowsill.load(a.name)} onPress={() => act((s) => loadArrangement(s, i))} />
-          ))}
-          <Button small variant="quiet" label={STR.windowsill.save} onPress={() => setSaving(true)} />
-        </View>
-      </View>
+      <Arrangements />
 
       <Heading style={styles.section}>{STR.windowsill.collection}</Heading>
       <Small dim style={styles.legend}>
@@ -145,20 +138,6 @@ export default function WindowsillScreen() {
         {owned.some((k) => sill.includes(k.id)) ? <Small dim>{STR.keepsake.pickMoves}</Small> : null}
       </Sheet>
 
-      <Sheet visible={saving} onClose={() => setSaving(false)} paper={false}>
-        <Heading>{STR.windowsill.saveTitle}</Heading>
-        {STR.windowsill.arrangementNames.slice(0, BALANCE.sill.maxArrangements).map((name, i) => (
-          <Button
-            key={name}
-            variant="ghost"
-            label={STR.windowsill.saveHere(arrangements[i]?.name ?? name)}
-            onPress={() => {
-              act((s) => saveArrangement(s, Math.min(i, s.arrangements.length), arrangements[i]?.name ?? name));
-              setSaving(false);
-            }}
-          />
-        ))}
-      </Sheet>
     </Screen>
   );
 }
@@ -167,9 +146,7 @@ const styles = StyleSheet.create({
   head: { paddingTop: 12, paddingBottom: 14, gap: 4 },
   totals: { marginTop: 12, gap: 2 },
   totalText: { fontFamily: F.serifBold, color: C.glow },
-  arrangements: { marginTop: 16, gap: 6 },
   people: { marginTop: 18, gap: 6 },
-  arrRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   section: { marginTop: 22 },
   legend: { fontSize: 13, lineHeight: 18, marginTop: 4, marginBottom: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },

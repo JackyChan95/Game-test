@@ -54,6 +54,7 @@ export default function ChaptersScreen() {
           <Button small variant="ghost" label={STR.chapters.replay} onPress={() => playScene({ sceneId: 'upset', kind: 'bonus' })} />
         </View>
       ) : null}
+      {epilogues.length > 0 ? <Small dim>{STR.chapters.epiloguesNote}</Small> : null}
       {epilogues.map((c) => {
         const id = EPILOGUE_SCENE[c]!;
         if (!SCENES[id]) return null;

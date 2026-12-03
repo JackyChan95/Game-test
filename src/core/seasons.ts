@@ -4,7 +4,7 @@ import type { EventDef, GameState, PlantDef, SeasonId } from './types';
 import { SEASONS } from './types';
 import { almanacTotal } from './almanac';
 import { HEART_FOR_PLANT } from '../content/characters';
-import { isFriend, sillCountOf } from './sill';
+import { isClose, sillCountOf } from './sill';
 
 export function seasonIndex(s: SeasonId): number {
   return SEASONS.indexOf(s);
@@ -92,8 +92,8 @@ export function hereEarly(
 export function bondedEarly(p: PlantDef, state: Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes' | 'flags'>>): boolean {
   const heart = HEART_FOR_PLANT[p.id];
   if (!heart) return false;
-  // A friend's Bond is always on, keepsakes or not.
-  if (state.flags && isFriend(state.flags, heart)) return true;
+  // Once you're close (their letter answered), their Bond is always on.
+  if (state.flags && isClose(state.flags, heart)) return true;
   if (!state.sill || !state.keepsakes || state.sillOpen === undefined) return false;
   return sillCountOf({ sill: state.sill, sillOpen: state.sillOpen, keepsakes: state.keepsakes }, heart) >= BALANCE.sill.bonds.tiers[0];
 }

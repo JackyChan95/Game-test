@@ -48,12 +48,29 @@ export function setSill(state: GameState, sill: SillSlots): void {
   afterSillChange(state);
 }
 
+/** A name for an arrangement: trimmed, short, and never empty. */
+export function arrangementName(name: string, fallback: string): string {
+  const t = name.trim().slice(0, BALANCE.sill.arrangementNameMax);
+  return t || fallback;
+}
+
+/**
+ * Save the sill as it is now: over an existing arrangement (index < count) or
+ * as a new one at the end (index === count), up to maxArrangements.
+ */
 export function saveArrangement(state: GameState, index: number, name: string): boolean {
-  if (index < 0 || index >= BALANCE.sill.maxArrangements) return false;
-  const a = { name, sill: state.sill.slice() };
+  if (index < 0 || index > state.arrangements.length || index >= BALANCE.sill.maxArrangements) return false;
+  const a = { name: arrangementName(name, `#${index + 1}`), sill: state.sill.slice() };
   if (index < state.arrangements.length) state.arrangements[index] = a;
   else state.arrangements.push(a);
   grantFirst(state, 'first-arrangement');
+  return true;
+}
+
+export function renameArrangement(state: GameState, index: number, name: string): boolean {
+  const a = state.arrangements[index];
+  if (!a) return false;
+  a.name = arrangementName(name, a.name);
   return true;
 }
 

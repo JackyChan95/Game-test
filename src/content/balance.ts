@@ -167,7 +167,9 @@ export const BALANCE = {
       sweetheart: 2,
     },
     correspondence: { growth: 0.2, charm: 20 },
-    maxArrangements: 3,
+    /** Saved sill arrangements, each named by you. */
+    maxArrangements: 12,
+    arrangementNameMax: 24,
   },
 
   /** The four people's own stories: why their plant matters, and one hard season each. */

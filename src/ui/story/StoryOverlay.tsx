@@ -10,7 +10,7 @@ import { SPEAKER_NAME } from '../../content/speakers';
 import { STR } from '../../content/strings';
 import { advance, choose, currentBeat, isDone, skip, startScene, type Runner, type SceneContext } from '../../core/sceneRunner';
 import { finishScene } from '../../core/scenesQueue';
-import { applyFlag } from '../../core/story';
+import { applyFlag, sweetheartSwap } from '../../core/story';
 import type { PendingScene, Reward } from '../../core/types';
 import { act, useGame } from '../../state/store';
 import { Avatar, hasPortrait } from '../art/Avatar';
@@ -141,6 +141,8 @@ function StoryView({ pending }: { pending: PendingScene & { replay: boolean } })
   const isNote = beat?.kind === 'line' && beat.who === 'note';
   const isNarration = beat?.kind === 'line' && beat.who === 'narration';
   const lineKey = JSON.stringify(runner.stack.map((fr) => fr.i));
+  // Answering a letter with something more would replace your sweetheart: say so on the answer screen.
+  const swapWith = beat?.kind === 'choice' ? sweetheartSwap(pending.sceneId, flags) : null;
 
   return (
     <Modal visible animationType={reduce ? 'none' : 'fade'} onRequestClose={finish} statusBarTranslucent>
@@ -209,6 +211,11 @@ function StoryView({ pending }: { pending: PendingScene & { replay: boolean } })
                   </Pressable>
                 ) : (
                   <View style={styles.choices}>
+                    {swapWith ? (
+                      <Small ink style={styles.swapNote}>
+                        {STR.story.sweetheartSwap(SPEAKER_NAME[swapWith] ?? swapWith)}
+                      </Small>
+                    ) : null}
                     {beat.options.map((o, i) => (
                       <Button key={i} variant="ink" label={o.label} onPress={() => pick(i)} style={styles.choice} />
                     ))}
@@ -271,6 +278,7 @@ const styles = StyleSheet.create({
   noteText: { fontFamily: F.serifItalic, color: C.ink },
   narration: { color: C.inkSoft },
   choices: { gap: 10 },
+  swapNote: { fontFamily: F.serifItalic, color: '#9A4B3C', textAlign: 'center' },
   lineArea: { gap: 8 },
   choice: { alignSelf: 'stretch' },
   endTitle: { fontFamily: F.serifBold, fontSize: 22, lineHeight: 28, marginBottom: 6 },

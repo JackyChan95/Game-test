@@ -1,6 +1,7 @@
 import { BALANCE } from '../../content/balance';
 import { evaluateSill, hasWholeDay, sillHints } from '../sill';
-import { loadArrangement, placeKeepsake, removeFromSill, saveArrangement } from '../windowsill';
+import { deleteArrangement, loadArrangement, placeKeepsake, removeFromSill, renameArrangement, saveArrangement, setSill } from '../windowsill';
+import { suggestedSill } from '../suggest';
 import { derive } from '../economy';
 import { plantAvailable } from '../seasons';
 import { PLANT_BY_ID } from '../../content/plants';
@@ -176,17 +177,47 @@ describe('placing and arrangements', () => {
     expect(s.firsts['first-placed']).toBe(true);
   });
 
-  it('saves up to three arrangements and loads them', () => {
+  it('saves named arrangements (up to the limit), renames, saves over and deletes them', () => {
     const s = newGame();
     own(s, ['rows', 'gloves-on', 'thermos']);
     placeKeepsake(s, 'rows', 0);
-    saveArrangement(s, 0, 'Growing');
+    expect(saveArrangement(s, 0, '  Growing  ')).toBe(true);
+    expect(s.arrangements[0].name).toBe('Growing'); // trimmed
     placeKeepsake(s, 'gloves-on', 0);
     placeKeepsake(s, 'thermos', 1);
-    saveArrangement(s, 1, 'Fair night');
-    expect(saveArrangement(s, 3, 'Too many')).toBe(false);
+    expect(saveArrangement(s, 2, 'Skips a place')).toBe(false); // new ones go at the end
+    expect(saveArrangement(s, 1, 'Fair night')).toBe(true);
     loadArrangement(s, 0);
     expect(s.sill.slice(0, 3)).toEqual(['rows', null, null]);
+    expect(renameArrangement(s, 1, 'Harvest')).toBe(true);
+    expect(renameArrangement(s, 1, '   ')).toBe(true);
+    expect(s.arrangements[1].name).toBe('Harvest'); // a blank name keeps the old one
+    saveArrangement(s, 1, 'Harvest'); // save the current sill over it
+    expect(s.arrangements[1].sill.slice(0, 3)).toEqual(['rows', null, null]);
+    deleteArrangement(s, 0);
+    expect(s.arrangements.map((a) => a.name)).toEqual(['Harvest']);
+    const max = BALANCE.sill.maxArrangements;
+    for (let i = s.arrangements.length; i < max; i++) expect(saveArrangement(s, i, `No. ${i}`)).toBe(true);
+    expect(saveArrangement(s, max, 'Too many')).toBe(false);
+    expect(s.arrangements).toHaveLength(max);
+  });
+
+  it('suggests a sill from your own keepsakes: the most Growth, or the most Pebbles at the event', () => {
+    const s = newGame();
+    s.sillOpen = 6;
+    s.plants = { lampLily: 30, emberFern: 10 };
+    own(s, ['rows', 'gloves-on', 'thermos', 'coast-road', 'flour-handprint', 'ship-lights', 'bee-in-your-hair', 'stamp-album'], 5);
+    for (const kind of ['growth', 'event'] as const) {
+      const sill = suggestedSill(s, kind);
+      const ids = sill.filter((x): x is string => !!x);
+      expect(ids.length).toBe(6);
+      expect(new Set(ids).size).toBe(6);
+      for (const id of ids) expect(s.keepsakes[id]).toBeDefined();
+    }
+    setSill(s, suggestedSill(s, 'growth'));
+    const best = evaluateSill(s).growth;
+    sill(s, ['rows', 'gloves-on', 'thermos', null, null, null], 5);
+    expect(evaluateSill(s).growth).toBeLessThan(best);
   });
 
   it('queues the epilogue the first time a pair completes', () => {
