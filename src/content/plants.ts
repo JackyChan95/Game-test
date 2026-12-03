@@ -73,7 +73,7 @@ export const PLANTS: PlantDef[] = [
     flavor: 'Wren brought the cutting back from the far north. Its light moves when nothing else does.',
     art: { form: 'willow', glow: '#B9E3C9', leaf: '#4F6656' },
   },
-  // Endless placeholder tiers (9 and up). Names are stand-ins until a content drop.
+  // Endless tiers (9 and up), from the coastal towns. The last three arrive with Act IV's relit lamps.
   {
     id: 'saltglassReed',
     name: 'Saltglass Reed',
@@ -81,7 +81,7 @@ export const PLANTS: PlantDef[] = [
     rate: 2.72e6,
     availableFrom: { year: 5, season: 'spring' },
     endless: true,
-    flavor: 'From the Saltmarsh beds. Placeholder tier: a proper write-up is on its way by post.',
+    flavor: 'From the Saltmarsh beds, where the tide leaves salt on every stem. It catches the light like glass.',
     art: { form: 'reed', glow: '#E6E1C8', leaf: '#5C6A55' },
   },
   {
@@ -91,7 +91,7 @@ export const PLANTS: PlantDef[] = [
     rate: 2.18e7,
     availableFrom: { year: 5, season: 'spring' },
     endless: true,
-    flavor: "Rings, very faintly, when the fog comes in. Placeholder tier from Gull's Reach.",
+    flavor: "From the Gull's Reach cliffs. Rings, very faintly, when the fog comes in, which is how the cliff houses know to light up.",
     art: { form: 'bell', glow: '#C9D6EC', leaf: '#556273' },
   },
   {
@@ -101,8 +101,41 @@ export const PLANTS: PlantDef[] = [
     rate: 1.74e8,
     availableFrom: { year: 5, season: 'spring' },
     endless: true,
-    flavor: 'Grown in barrels of seawater at Port Ember. Placeholder tier.',
+    flavor: 'Grown in barrels of seawater in the old foundry at Port Ember. Warm to the touch, even in winter.',
     art: { form: 'kelp', glow: '#F1B89A', leaf: '#5A5E4A' },
+  },
+  {
+    id: 'marshCandle',
+    name: 'Marsh Candle',
+    baseCost: 1e13,
+    rate: 1.39e9,
+    availableFrom: { year: 5, season: 'spring' },
+    endless: true,
+    unlockChapter: 14,
+    flavor: "Saltmarsh rushes that light themselves. Nell's grandmother dipped them in tallow; these don't need it.",
+    art: { form: 'reed', glow: '#F4D58D', leaf: '#5E6B4A' },
+  },
+  {
+    id: 'cliffThrift',
+    name: 'Cliff Thrift',
+    baseCost: 1.3e14,
+    rate: 1.11e10,
+    availableFrom: { year: 5, season: 'spring' },
+    endless: true,
+    unlockChapter: 15,
+    flavor: "Sea pinks from the Gull's Reach headland. They grow in a crack of rock and glow hardest in a gale.",
+    art: { form: 'thistle', glow: '#F2A7C3', leaf: '#5B6E5E' },
+  },
+  {
+    id: 'foundryFig',
+    name: 'Foundry Fig',
+    baseCost: 1.69e15,
+    rate: 8.9e10,
+    availableFrom: { year: 5, season: 'spring' },
+    endless: true,
+    unlockChapter: 16,
+    flavor: "Augustin's fig, grown against the warm side of the old chimney. The fruit glows like banked coals.",
+    art: { form: 'willow', glow: '#F0A06A', leaf: '#4E4A3A' },
   },
 ];
 

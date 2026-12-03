@@ -5,8 +5,8 @@ import { KEEPSAKE_BY_ID, KEEPSAKES } from '../../content/keepsakes';
 import { SCENES } from '../../content/scenes';
 import { PLANT_BY_ID } from '../../content/plants';
 import { STR } from '../../content/strings';
-import { mendSceneId, plantSceneId, struggleSceneId } from '../../core/hearts';
-import { bondLiftNow, bondTierFor, sillCountOf, sweetheartOf, type BondTier } from '../../core/sill';
+import { heartSceneIds } from '../../core/hearts';
+import { bondLiftNow, bondTierFor, isFriend, sillCountOf, sweetheartOf, type BondTier } from '../../core/sill';
 import type { CompanionId } from '../../core/types';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame } from '../../state/store';
@@ -25,6 +25,7 @@ export function CharacterSheet({ who, onClose, onKeepsake }: { who: CompanionId 
   const keepsakes = useGame((s) => s.game.keepsakes);
   const count = useGame((s) => (who ? sillCountOf(s.game, who) : 0));
   const sweet = useGame((s) => (who ? sweetheartOf(s.game) === who : false));
+  const friend = useGame((s) => (who ? isFriend(s.game.flags, who) : false));
   const trouble = useGame((s) => (who && who !== 'wren' ? s.game.struggles[who]?.status ?? null : null));
   const seen = useGame((s) => s.game.scenesSeen);
   // What each tier would lift their plant to, against your best plant right now.
@@ -34,7 +35,7 @@ export function CharacterSheet({ who, onClose, onKeepsake }: { who: CompanionId 
   if (!who) return null;
   const c = CHARACTERS[who];
   const heart = (HEARTS as string[]).includes(who) ? (who as HeartId) : null;
-  const tier = bondTierFor(count);
+  const tier = bondTierFor(count, friend);
   const set = KEEPSAKES.filter((k) => k.companion === who);
   const pressed = set.filter((k) => keepsakes[k.id]).length;
   const pairs = set.filter((k) => k.pairId && k.pairHalf === 'A');
@@ -96,7 +97,7 @@ export function CharacterSheet({ who, onClose, onKeepsake }: { who: CompanionId 
       {heart ? (
         <View style={styles.block}>
           <Label ink>{STR.hearts.moments}</Label>
-          {[plantSceneId(heart), struggleSceneId(heart), mendSceneId(heart)].map((id) =>
+          {heartSceneIds(heart).map((id) =>
             seen[id] ? (
               <Button
                 key={id}
@@ -127,10 +128,17 @@ export function CharacterSheet({ who, onClose, onKeepsake }: { who: CompanionId 
           </Small>
           {([1, 2, 3] as BondTier[]).map((t) => (
             <Small key={t} ink dim={t !== tier} style={t === tier ? styles.current : undefined}>
-              {STR.people.tierRow(BALANCE.sill.bonds.tiers[t - 1], bondTierName(t), bondEffect(heart, t, sweet, lifts[t - 1] ?? 1))}
+              {STR.people.tierRow(
+                // A friend's tiers come a step sooner: none, two, then four on the sill.
+                friend ? (t === 1 ? 0 : BALANCE.sill.bonds.tiers[t - 2]) : BALANCE.sill.bonds.tiers[t - 1],
+                bondTierName(t),
+                bondEffect(heart, t, sweet, lifts[t - 1] ?? 1),
+              )}
             </Small>
           ))}
-          <Small ink style={sweet ? styles.sweet : undefined}>{sweet ? STR.people.sweetheart : STR.people.notYet}</Small>
+          <Small ink style={sweet || friend ? styles.sweet : undefined}>
+            {sweet ? STR.people.sweetheart : friend ? STR.people.friend : STR.people.notYet}
+          </Small>
         </View>
       ) : null}
 

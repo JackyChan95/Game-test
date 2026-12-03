@@ -12,4 +12,7 @@ export const SPEAKER_NAME: Record<string, string> = {
   brannigans: 'The Brannigans',
   kettering: 'Mayor Kettering',
   vantongeren: 'Prof. Vantongeren',
+  saltmarsh: 'Nell Carrow',
+  gullsreach: 'Wynn Talbot',
+  portember: 'Augustin Ferro',
 };

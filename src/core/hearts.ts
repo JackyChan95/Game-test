@@ -19,6 +19,13 @@ const H = BALANCE.hearts;
 export const plantSceneId = (who: HeartId) => `plant-${who}`;
 export const struggleSceneId = (who: HeartId) => `struggle-${who}`;
 export const mendSceneId = (who: HeartId) => `mend-${who}`;
+/** After their Correspondence is answered: two more scenes, in their season, a Year apart. */
+export const afterSceneId = (who: HeartId, n: 1 | 2) => `after${n}-${who}`;
+
+/** All of someone's own scenes, in the order they play. */
+export function heartSceneIds(who: HeartId): string[] {
+  return [plantSceneId(who), struggleSceneId(who), mendSceneId(who), afterSceneId(who, 1), afterSceneId(who, 2)];
+}
 
 function plantOf(who: HeartId): PlantId {
   return CHARACTERS[who].plant!;
@@ -115,6 +122,19 @@ export function checkHearts(state: GameState): void {
       state.struggles[who] = { status: 'on', year: state.year, companyMs: 0 };
       queueHeartScene(state, struggleSceneId(who));
       pushNotice(state, STR.hearts.startedNotice(c.name, PLANT_BY_ID[plant].name));
+      continue;
+    }
+
+    // After the letter: their next scenes come in their season, one a Year.
+    if (state.flags[`reply:${who}`] && state.season === c.season && state.seasonPlayMs >= H.afterDelaySec * 1000 && quietMoment(state)) {
+      const first = state.flags[`after1:${who}`];
+      if (!first) {
+        state.flags[`after1:${who}`] = String(state.year);
+        queueHeartScene(state, afterSceneId(who, 1));
+      } else if (!state.flags[`after2:${who}`] && state.year > Number(first)) {
+        state.flags[`after2:${who}`] = String(state.year);
+        queueHeartScene(state, afterSceneId(who, 2));
+      }
     }
   }
 }

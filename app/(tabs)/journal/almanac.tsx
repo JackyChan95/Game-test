@@ -2,7 +2,8 @@ import { StyleSheet, View } from 'react-native';
 import { ALMANAC_BRANCHES } from '../../../src/content/almanac';
 import { BALANCE } from '../../../src/content/balance';
 import { STR } from '../../../src/content/strings';
-import { almanacStatus, branchNodes, branchOpen } from '../../../src/core/almanac';
+import { almanacStatus, branchNodes, branchOpen, effectValue } from '../../../src/core/almanac';
+import type { AlmanacNode } from '../../../src/core/types';
 import { buyAlmanacAction } from '../../../src/core/game';
 import { formatPct } from '../../../src/core/num';
 import { act, useGame } from '../../../src/state/store';
@@ -12,6 +13,12 @@ import { useFmt } from '../../../src/ui/hooks';
 import { Screen } from '../../../src/ui/Screen';
 import { Body, Heading, Label, Small } from '../../../src/ui/Text';
 import { C, F } from '../../../src/ui/theme';
+
+/** What a Coast node's ranks add up to so far, in words. */
+function almanacSoFar(node: AlmanacNode, rank: number): string {
+  const total = effectValue(node.effect) * rank;
+  return STR.almanac.soFar[node.effect.kind as keyof typeof STR.almanac.soFar]?.(total) ?? '';
+}
 
 export default function AlmanacScreen() {
   const f = useFmt();
@@ -37,7 +44,7 @@ export default function AlmanacScreen() {
                 {b.blurb}
               </Small>
               {!branchOpen(game, b.id) ? (
-                <Small dim>{b.id === 'lamp' ? STR.almanac.closedLamp : STR.almanac.closed}</Small>
+                <Small dim>{b.id === 'lamp' ? STR.almanac.closedLamp : b.id === 'coast' ? STR.almanac.closedCoast : STR.almanac.closed}</Small>
               ) : (
                 branchNodes(b.id).map((node) => {
                   const st = almanacStatus({ ...game, almanac, seeds, features }, node.id);
@@ -46,7 +53,11 @@ export default function AlmanacScreen() {
                       <View style={styles.nodeText}>
                         <Body style={styles.nodeName}>{node.name}</Body>
                         <Small dim>{node.desc}</Small>
-                        {node.ranks > 1 && <Label>{STR.almanac.rank(st.rank, node.ranks)}</Label>}
+                        {node.repeat ? (
+                          <Label>{STR.almanac.rankOpen(st.rank, almanacSoFar(node, st.rank))}</Label>
+                        ) : (
+                          node.ranks > 1 && <Label>{STR.almanac.rank(st.rank, node.ranks)}</Label>
+                        )}
                         {st.status === 'locked' && <Small dim>{STR.almanac.locked}</Small>}
                       </View>
                       {st.status === 'owned' ? (

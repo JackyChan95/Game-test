@@ -76,12 +76,13 @@ export const STR = {
     noUpgradesNext: 'All mended for now. New plants, and care for them, arrive next season. Until then, plants keep their milestones coming.',
     plantLocked: (season: string) => `Arrives in ${season}`,
     plantLockedYear: (year: number) => `Arrives in Year ${year}`,
+    plantLockedChapter: (title: string) => `Arrives when ${title.replace(/^The /, 'the ')} is relit`,
   },
 
   league: {
     title: 'The Lantern League',
     titleEndless: 'The Coastal League',
-    endlessBlurb: "Saltmarsh, Gull's Reach and Port Ember have joined. They grow faster every Year than Wickhaven ever did.",
+    endlessBlurb: "Saltmarsh, Gull's Reach and Port Ember have joined. Each town once had a lamp like Wickhaven's; beat its grower and you can bring them a cutting.",
     yearEvent: (year: number, event: string) => `Year ${year} · ${event}`,
     locked: (goal: string, event: string) => `Reach ${goal} Glow this season to open the ${event}.`,
     open: 'Open now. Enter whenever you are ready.',
@@ -96,6 +97,8 @@ export const STR = {
     waitHint: 'Staying longer lets your Glow/s, and so your Pebbles, keep growing. Entering moves you on to next season\'s plants.',
     pebblesExplain:
       'Pebbles are your score here: townsfolk drop them in the bowls of the lanterns they like best. You get more from higher Glow/s and more Charm (the keepsakes on your windowsill). They decide your place; they aren\'t spent.',
+    coastHint:
+      "The coast's growers improve a little every Year. To keep up: Lantern Craft in Wren's Almanac (Coast), better-levelled keepsakes (Pressed Deeper raises the cap), and every lamp you relight along the coast.",
     breakdown: (logPart: string, charm: string, bonus: string) => `Glow ${logPart} × Charm ${charm}${bonus}`,
     board: 'The board',
     you: 'You',
@@ -190,7 +193,7 @@ export const STR = {
     synergy: {
       harmony: (hue: string, full: boolean) => (full ? `Full Harmony (${hue}): +30% Growth, +30 Charm` : `Harmony (${hue}): +10% Growth`),
       wholeDay: 'A Whole Day: +20% Growth, +20 Charm',
-      bond: (name: string, tierName: string, effect: string) => `${name}'s ${tierName}: ${effect}`,
+      bond: (name: string, tierName: string, effect: string, friend = false) => `${name}'s ${tierName}${friend ? ' (a friend: one tier higher)' : ''}: ${effect}`,
       correspondence: (a: string, b: string) => `Correspondence, ${a} & ${b}: +20% Growth, +20 Charm`,
     },
     bondTiers: ['Bond', 'Close Bond', 'Full Bond'],
@@ -289,6 +292,13 @@ export const STR = {
     owned: 'Learned',
     locked: 'Learn the one above first',
     closedLamp: 'These pages are still glued shut.',
+    closedCoast: 'Wren writes these pages at sea. She will bring them home once the Lamp Rose is lit.',
+    rankOpen: (r: number, soFar: string) => (r > 0 ? `Rank ${r} · ${soFar} so far` : 'Not learned yet · no last rank'),
+    soFar: {
+      pebblePct: (n: number) => `+${n}% Pebbles`,
+      allPlants: (n: number) => `+${n}% all plants`,
+      maxLevel: (n: number) => `+${n} levels`,
+    },
     closed: "You haven't found the almanac yet.",
   },
 
@@ -400,7 +410,8 @@ export const STR = {
     tiersTitle: 'Bonds',
     tierRow: (need: number, name: string, effect: string) => `${need} on the sill · ${name}: ${effect}`,
     sweetheart: 'Your sweetheart. Their Bond counts double.',
-    friend: 'A good friend.',
+    friend: 'A good friend. Their Bond counts one tier higher, so it is on even with none of their keepsakes on the sill.',
+    friendMark: 'Friend',
     notYet: 'Their story is still unfolding. Pressing both halves of their pair on the sill opens a letter.',
     set: (n: number, total: number) => `${n} of ${total} keepsakes pressed`,
     setTitle: 'Their keepsakes',

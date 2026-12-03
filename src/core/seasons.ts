@@ -4,7 +4,7 @@ import type { EventDef, GameState, PlantDef, SeasonId } from './types';
 import { SEASONS } from './types';
 import { almanacTotal } from './almanac';
 import { HEART_FOR_PLANT } from '../content/characters';
-import { sillCountOf } from './sill';
+import { isFriend, sillCountOf } from './sill';
 
 export function seasonIndex(s: SeasonId): number {
   return SEASONS.indexOf(s);
@@ -21,8 +21,14 @@ export function isAtOrAfter(year: number, season: SeasonId, minYear: number, min
  * who misses the Year 4 win can always catch up). Endless Years, which start
  * the Year after the story ends, have goals of their own that grow each Year.
  */
+/** How many of Act IV's coastal plants have arrived (each comes with its chapter). */
+export function coastPlantsUnlocked(state: Partial<Pick<GameState, 'chapter'>>): number {
+  const ch = state.chapter ?? 0;
+  return BALANCE.seasons.coastPlantChapters.filter((c) => ch >= c).length;
+}
+
 export function seasonGoal(
-  state: Pick<GameState, 'almanac' | 'endless' | 'storyDoneYear'>,
+  state: Pick<GameState, 'almanac' | 'endless' | 'storyDoneYear'> & Partial<Pick<GameState, 'chapter'>>,
   year: number,
   season: SeasonId,
 ): number {
@@ -30,9 +36,11 @@ export function seasonGoal(
   const y = Math.max(1, year);
   const i = seasonIndex(season);
   const firstEndless = Math.max(S.goals.length, state.storyDoneYear || 0) + 1;
+  // Endless goals grow each Year, and again with each coastal plant you've been given
+  // (a chapter plays at an event, so the bigger goal starts with the next season).
   const base =
     state.endless && y >= firstEndless
-      ? S.endlessGoals[i] * Math.pow(S.endlessGrowth, y - firstEndless)
+      ? S.endlessGoals[i] * Math.pow(S.endlessGrowth, y - firstEndless) * Math.pow(S.coastPlantGoal, coastPlantsUnlocked(state))
       : S.goals[Math.min(y, S.goals.length) - 1][i];
   const discount = almanacTotal(state, 'goalDiscount') / 100;
   return base * (1 - discount);
@@ -60,9 +68,10 @@ export function nextSeason(season: SeasonId): SeasonId | null {
  */
 export function plantAvailable(
   p: PlantDef,
-  state: Pick<GameState, 'year' | 'season' | 'endless'> & Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes'>>,
+  state: Pick<GameState, 'year' | 'season' | 'endless'> & Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes' | 'chapter' | 'flags'>>,
 ): boolean {
   if (p.endless && !state.endless) return false;
+  if (p.unlockChapter && (state.chapter ?? 0) < p.unlockChapter) return false;
   if (state.year < p.availableFrom.year) return false;
   if (p.availableFrom.year > 1) return true;
   if (seasonIndex(state.season) >= seasonIndex(p.availableFrom.season)) return true;
@@ -72,7 +81,7 @@ export function plantAvailable(
 /** Here only because a Bond brought it in ahead of its season. */
 export function hereEarly(
   p: PlantDef,
-  state: Pick<GameState, 'year' | 'season' | 'endless'> & Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes'>>,
+  state: Pick<GameState, 'year' | 'season' | 'endless'> & Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes' | 'flags'>>,
 ): boolean {
   if (p.availableFrom.year > 1 || state.year < p.availableFrom.year) return false;
   if (seasonIndex(state.season) >= seasonIndex(p.availableFrom.season)) return false;
@@ -80,8 +89,11 @@ export function hereEarly(
 }
 
 /** Is this plant here early because of a Bond? */
-export function bondedEarly(p: PlantDef, state: Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes'>>): boolean {
+export function bondedEarly(p: PlantDef, state: Partial<Pick<GameState, 'sill' | 'sillOpen' | 'keepsakes' | 'flags'>>): boolean {
   const heart = HEART_FOR_PLANT[p.id];
-  if (!heart || !state.sill || !state.keepsakes || state.sillOpen === undefined) return false;
+  if (!heart) return false;
+  // A friend's Bond is always on, keepsakes or not.
+  if (state.flags && isFriend(state.flags, heart)) return true;
+  if (!state.sill || !state.keepsakes || state.sillOpen === undefined) return false;
   return sillCountOf({ sill: state.sill, sillOpen: state.sillOpen, keepsakes: state.keepsakes }, heart) >= BALANCE.sill.bonds.tiers[0];
 }

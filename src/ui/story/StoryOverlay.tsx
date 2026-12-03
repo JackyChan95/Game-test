@@ -84,7 +84,7 @@ function StoryView({ pending }: { pending: PendingScene & { replay: boolean } })
   const [portrait, setPortrait] = useState<string | null>(() => {
     const k = KEEPSAKES.find((x) => x.sceneId === pending.sceneId);
     if (k) return k.companion;
-    const m = /^(?:epilogue|plant|struggle|mend)-(\w+)$/.exec(pending.sceneId);
+    const m = /^(?:epilogue|plant|struggle|mend|after1|after2)-(\w+)$/.exec(pending.sceneId);
     return m && hasPortrait(m[1]) ? m[1] : null;
   });
   useEffect(() => {

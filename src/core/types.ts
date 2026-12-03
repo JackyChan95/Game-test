@@ -44,6 +44,8 @@ export interface PlantDef {
   availableFrom: { year: number; season: SeasonId };
   /** Endless-only tiers (9 and up). */
   endless?: boolean;
+  /** Arrives only once this chapter has played (the coastal towns' gifts). */
+  unlockChapter?: number;
   flavor: string;
   art: PlantArt;
 }
@@ -112,6 +114,8 @@ export type Condition =
   | { placement: Placement }
   | { notPlacement: Placement }
   | { notSweetheart: true }
+  /** Anyone but this person is your sweetheart (or nobody is): their friend lines. */
+  | { notSweetheartOf: CompanionId }
   | { flag: string; value: string };
 
 export type Beat =
@@ -136,7 +140,11 @@ export type ChapterTrigger =
   | { kind: 'eventEntered'; season: SeasonId; minYear: number }
   | { kind: 'yearBegins'; minYear: number }
   | { kind: 'lampRoseStage'; stage: number }
-  | { kind: 'fairWon'; minYear: number; lampRoseStage: number };
+  | { kind: 'fairWon'; minYear: number; lampRoseStage: number }
+  /** The first Year after the story's finale (Endless). */
+  | { kind: 'endlessYear' }
+  /** Place above this rival at one of these events (any event if none are given). */
+  | { kind: 'beatRival'; rival: RivalId; events?: EventId[] };
 
 export type Reward =
   | { kind: 'keepsake'; id: string }
@@ -146,7 +154,18 @@ export type Reward =
   | { kind: 'sillSlot'; slot: number }
   | { kind: 'unlock'; feature: Feature };
 
-export type Feature = 'league' | 'winterRest' | 'almanac' | 'almanacLamp' | 'lampRose' | 'endless';
+export type Feature =
+  | 'league'
+  | 'winterRest'
+  | 'almanac'
+  | 'almanacLamp'
+  | 'lampRose'
+  | 'endless'
+  /** The coastal towns' lamps, relit with Rose cuttings in Act IV. */
+  | 'lightSaltmarsh'
+  | 'lightGullsReach'
+  | 'lightPortEmber'
+  | 'coastLit';
 
 export interface Chapter {
   id: number;
@@ -169,9 +188,14 @@ export interface Rival {
   glasshouse: string;
   note: string;
   hue: Hue;
+  /** Lantern Fair Pebbles in `baseYear` (Year 1 unless given). */
   fairScoreY1: number;
   growthPerYear: number;
-  banter: { default: Banter; byYear?: Partial<Record<1 | 2 | 3 | 4, Banter>>; sweetheart?: Banter };
+  /** The Year `fairScoreY1` is for (the Coastal League starts from Year 5). */
+  baseYear?: number;
+  /** Once their town's lamp is relit (a feature), they speak as friends. */
+  litBy?: Feature;
+  banter: { default: Banter; byYear?: Partial<Record<1 | 2 | 3 | 4, Banter>>; sweetheart?: Banter; lit?: Banter };
   /** Coastal League rivals only appear in Endless. */
   coastal?: boolean;
   /** Visiting growers imported from share codes. */
@@ -234,9 +258,13 @@ export type AlmanacEffect =
   | { kind: 'perKeepsakeGlow'; pct: number }
   | { kind: 'offeringDiscount'; pct: number }
   | { kind: 'petalMult'; pct: number }
-  | { kind: 'tendMult'; pct: number };
+  | { kind: 'tendMult'; pct: number }
+  /** Pebbles at every event (the Coast branch). */
+  | { kind: 'pebblePct'; pct: number }
+  /** Every keepsake's level cap goes up. */
+  | { kind: 'maxLevel'; levels: number };
 
-export type AlmanacBranch = 'soil' | 'post' | 'weather' | 'lamp';
+export type AlmanacBranch = 'soil' | 'post' | 'weather' | 'lamp' | 'coast';
 
 export interface AlmanacNode {
   id: string;
@@ -247,6 +275,8 @@ export interface AlmanacNode {
   /** Depth of this node's first rank within its branch (1-based). Cost doubles with depth. */
   depth: number;
   effect: AlmanacEffect;
+  /** Coast branch: no last rank; rank r costs base + step × (r − 1) Seeds. */
+  repeat?: { base: number; step: number };
 }
 
 // ---------------------------------------------------------------- lamp rose

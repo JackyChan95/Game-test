@@ -71,12 +71,19 @@ export const BALANCE = {
     endlessGoals: [3.9e19, 9.8e19, 1.1e20, 1.22e20] as [number, number, number, number],
     /** Each later Endless Year, every goal grows this much. */
     endlessGrowth: 1.3,
+    /** …and this much more for each of Act IV's coastal plants you've been given (they arrive with these chapters). */
+    coastPlantGoal: 8,
+    coastPlantChapters: [14, 15, 16],
   },
 
   events: {
     /** Wickhaven rivals stop improving after this Year, so a player who misses
      *  the Year 4 win can still catch up (no fail states). Coastal rivals keep growing. */
     rivalPeakYear: 4,
+    /** The Coastal League (Endless) grows ×1.15 a Year until this one… */
+    coastalPeakYear: 8,
+    /** …and after it only this much a Year: slower than Lantern Craft and levels can carry you. */
+    coastalLateGrowth: 1.03,
     scale: { spring: 0.3, summer: 0.5, autumn: 0.75, winter: 1 } as Record<SeasonId, number>,
     /** Rivals score ×1.2 at a Show whose hue matches theirs (not at the Fair). */
     rivalHueMatch: 1.2,
@@ -85,6 +92,12 @@ export const BALANCE = {
     /** Petals by place, × petalYearScale^(Year−1). Fair pays double. */
     petals: [40, 34, 30, 26, 23, 20, 18, 16], // spec: 'plus Petals' (amounts tuned)
     losersTablePetals: 10,
+  },
+
+  /** Act IV: each relit coastal lamp adds Pebbles at every event; the whole coast lit adds more. */
+  coast: {
+    lightPebbles: 0.04,
+    litPebbles: 0.08,
   },
 
   /** Petal rewards (events, milestones) grow each Year so the sill keeps levelling. */
@@ -163,6 +176,8 @@ export const BALANCE = {
     plantSceneAt: 10,
     /** Play time between two of these scenes, so they don't arrive in a heap. */
     gapSec: 45,
+    /** After their Correspondence: play time into their season before each of their next two scenes. */
+    afterDelaySec: 40,
     struggle: {
       /** Each person's hard season comes in their own season, from this Year. */
       fromYear: 2,

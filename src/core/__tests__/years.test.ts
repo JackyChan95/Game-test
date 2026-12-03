@@ -178,7 +178,9 @@ describe('the whole story', () => {
       for (const r of c.rewards) {
         if (r.kind === 'keepsake') expect(KEEPSAKES.find((k) => k.id === r.id)!.source.kind).toBe('story');
       }
-      expect(['newGame', 'goalReached', 'seasonBegins', 'eventEntered', 'yearBegins', 'lampRoseStage', 'fairWon']).toContain(c.trigger.kind);
+      expect(['newGame', 'goalReached', 'seasonBegins', 'eventEntered', 'yearBegins', 'lampRoseStage', 'fairWon', 'endlessYear', 'beatRival']).toContain(
+        c.trigger.kind,
+      );
     }
   });
 

@@ -78,6 +78,19 @@ const LOOKS: Record<string, Look> = {
     skin: '#E2A98A', hair: '#8A4B2F', hairStyle: 'fisher', eyes: 'smile', mouth: 'grin', clothes: '#2F5266', collar: 'jumper',
     bg: ['#CFE1EA', '#7FA3B6'], motif: 'sea', accent: '#E3B341', beard: true, blush: 0.35,
   },
+  // The Coastal League.
+  saltmarsh: {
+    skin: '#D6A784', hair: '#7A6A58', hairStyle: 'bun', eyes: 'kind', mouth: 'flat', clothes: '#5E6B4A', collar: 'jumper',
+    bg: ['#E3D6C2', '#A99BC8'], motif: 'leaves', accent: '#C9A96A', lines: true,
+  },
+  gullsreach: {
+    skin: '#F0C9A8', hair: '#C46A3A', hairStyle: 'cap', eyes: 'smile', mouth: 'grin', clothes: '#E3B341', collar: 'seacoat',
+    bg: ['#CFE6F3', '#7FB3D6'], motif: 'sea', accent: '#2E4068', freckles: true, blush: 0.35,
+  },
+  portember: {
+    skin: '#C68E6A', hair: '#2B2321', hairStyle: 'swept', eyes: 'narrow', mouth: 'smile', clothes: '#5A2E2A', collar: 'suit',
+    bg: ['#F4C7A8', '#C2643A'], motif: 'sun', accent: '#D4AF37', mustache: true, browUp: true,
+  },
 };
 
 /** Whether this person has a drawn portrait (everyone else gets initials). */

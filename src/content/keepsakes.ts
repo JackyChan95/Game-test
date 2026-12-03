@@ -48,6 +48,12 @@ export const KEEPSAKES: Keepsake[] = [
     source: pull(2), sceneId: 'k-return-post', seed: 'You write back and choose the P.S.',
   },
 
+  {
+    id: 'gloves-off', title: 'Gloves Off', companion: 'juniper', rarity: 'gilded', hue: 'dusk', lean: 'charm',
+    knack: { type: 'eventPebbles', hue: 'dusk', pct: 12 },
+    source: pull(12), sceneId: 'k-gloves-off', seed: "Grafting by hand. Her gloves go in the ribbon drawer.",
+  },
+
   // ---------------------------------------------------------------- Theo
   {
     id: 'night-10957', title: 'Night 10,957', companion: 'theo', rarity: 'sketch', hue: 'night', lean: 'growth',
@@ -87,6 +93,12 @@ export const KEEPSAKES: Keepsake[] = [
     knack: { type: 'perHue', hue: 'night', charm: 5 },
     pairId: 'torn-out-page', pairHalf: 'B',
     source: pull(3), sceneId: 'k-a-page-back', seed: 'You write an entry in his logbook.',
+  },
+
+  {
+    id: 'lamp-room-lunch', title: 'Lamp-Room Lunch', companion: 'theo', rarity: 'gilded', hue: 'noon', lean: 'charm',
+    knack: { type: 'eventPebbles', hue: 'night', pct: 12 },
+    source: pull(12), sceneId: 'k-lamp-room-lunch', seed: 'Soup by the Rose, and a second chair.',
   },
 
   // --------------------------------------------------------------- Dilly
@@ -130,6 +142,12 @@ export const KEEPSAKES: Keepsake[] = [
     source: pull(11), sceneId: 'k-dear-dilly', seed: "Margot's reply, read in the sorting room, laughing and crying.",
   },
 
+  {
+    id: 'two-short-blasts', title: 'Two Short Blasts', companion: 'dilly', rarity: 'gilded', hue: 'night', lean: 'charm',
+    knack: { type: 'eventPebbles', hue: 'dawn', pct: 12 },
+    source: pull(12), sceneId: 'k-two-short-blasts', seed: "The ferry's goodnight to the postmistress.",
+  },
+
   // --------------------------------------------------------------- Ansel
   {
     id: 'flour-handprint', title: 'Flour Handprint', companion: 'ansel', rarity: 'sketch', hue: 'dawn', lean: 'growth',
@@ -171,6 +189,12 @@ export const KEEPSAKES: Keepsake[] = [
     source: pull(2), sceneId: 'k-your-variation', seed: 'Your note in the margin; he bakes it.',
   },
 
+  {
+    id: 'glowing-honey', title: 'Glowing Honey', companion: 'ansel', rarity: 'gilded', hue: 'dawn', lean: 'charm',
+    knack: { type: 'eventPebbles', hue: 'noon', pct: 12 },
+    source: pull(12), sceneId: 'k-glowing-honey', seed: 'The first jar of every harvest, on your windowsill.',
+  },
+
   // ------------------------------------------------ Wren (Postmarked, story-only)
   {
     id: 'free-to-a-good-grower', title: 'Free to a Good Grower', companion: 'wren', rarity: 'postmarked', hue: 'dawn', lean: 'growth',
@@ -201,6 +225,11 @@ export const KEEPSAKES: Keepsake[] = [
     id: 'coming-home', title: 'Coming Home', companion: 'wren', rarity: 'postmarked', hue: 'night', lean: 'charm',
     knack: { type: 'plantMult', plantId: 'lanternGourd', x: 1.5 },
     source: story(12), sceneId: 'k-coming-home', seed: 'Written on the ship, delivered by hand.',
+  },
+  {
+    id: 'every-light-on-the-coast', title: 'Every Light on the Coast', companion: 'wren', rarity: 'postmarked', hue: 'night', lean: 'balanced',
+    knack: { type: 'plantMult', plantId: 'foundryFig', x: 1.5 },
+    source: story(17), sceneId: 'k-every-light-on-the-coast', seed: 'Three postcards, three relit lamps.',
   },
 ];
 

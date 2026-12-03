@@ -290,9 +290,12 @@ const ALMANAC_ORDER = [
   'night-shift',
 ];
 
+/** The Coast branch, once everything else is learned: Pebbles first, then Glow and level caps in turn. */
+const COAST_ORDER = ['lantern-craft', 'heirloom-strains', 'lantern-craft', 'pressed-deeper'];
+
 function buyAlmanacGreedy(s: GameState): void {
   if (!s.features.almanac) return;
-  for (let guard = 0; guard < 20; guard++) {
+  for (let guard = 0; guard < 200; guard++) {
     let bought = false;
     for (const id of ALMANAC_ORDER) {
       if (!ALMANAC.some((n) => n.id === id)) continue;
@@ -300,6 +303,12 @@ function buyAlmanacGreedy(s: GameState): void {
         bought = true;
         break;
       }
+    }
+    if (!bought && ALMANAC_ORDER.every((id) => almanacStatus(s, id).status === 'owned')) {
+      // Cycle through the Coast nodes, buying the next one in turn whenever it's affordable.
+      const total = COAST_ORDER.reduce((n, id) => n + (s.almanac[id] ?? 0), 0);
+      const id = COAST_ORDER[total % COAST_ORDER.length];
+      if (almanacStatus(s, id).status === 'available' && buyAlmanacAction(s, id)) bought = true;
     }
     if (!bought) return;
   }

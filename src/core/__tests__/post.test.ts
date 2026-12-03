@@ -18,13 +18,14 @@ import {
 import { newGame, own } from './helpers';
 
 describe('keepsake data', () => {
-  it('has 38 keepsakes: pool of 10 Sketch, 8 Watercolor, 8 Gilded; 12 story', () => {
-    expect(KEEPSAKES).toHaveLength(38);
+  it('has 43 keepsakes: pool of 10 Sketch, 8 Watercolor, 12 Gilded (4 from the Endless Years); 13 story', () => {
+    expect(KEEPSAKES).toHaveLength(43);
     const count = (r: string) => PULLABLE.filter((k) => k.rarity === r).length;
     expect(count('sketch')).toBe(10);
     expect(count('watercolor')).toBe(8);
-    expect(count('gilded')).toBe(8);
-    expect(KEEPSAKES.filter((k) => k.source.kind === 'story')).toHaveLength(12);
+    expect(count('gilded')).toBe(12);
+    expect(PULLABLE.filter((k) => k.source.kind === 'pull' && k.source.poolAfterChapter >= 12)).toHaveLength(4);
+    expect(KEEPSAKES.filter((k) => k.source.kind === 'story')).toHaveLength(13);
   });
 
   it('every Watercolor, Gilded and Postmarked keepsake has a knack; pairs point at each other', () => {

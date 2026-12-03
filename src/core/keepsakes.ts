@@ -34,8 +34,9 @@ export function ownedStats(state: GameState, id: string): KeepsakeStats {
   return keepsakeStats(KEEPSAKE_BY_ID[id], o?.level ?? 1, o?.stars ?? 0);
 }
 
-export function maxLevel(def: Keepsake): number {
-  return K.rarity[def.rarity].maxLevel;
+/** A keepsake's level cap: its rarity's, raised by Pressed Deeper (the Almanac's Coast branch). */
+export function maxLevel(def: Keepsake, state?: Pick<GameState, 'almanac'>): number {
+  return K.rarity[def.rarity].maxLevel + (state ? almanacTotal(state, 'maxLevel') : 0);
 }
 
 /** Petals to go from `level` to `level + 1`: ceil(5 × 1.22^(level − 1)), less Pressing Paper. */
@@ -47,7 +48,7 @@ export function levelCost(state: Pick<GameState, 'almanac'>, level: number): num
 export function canLevelUp(state: GameState, id: string): boolean {
   const o = state.keepsakes[id];
   if (!o) return false;
-  if (o.level >= maxLevel(KEEPSAKE_BY_ID[id])) return false;
+  if (o.level >= maxLevel(KEEPSAKE_BY_ID[id], state)) return false;
   return state.petals >= levelCost(state, o.level);
 }
 

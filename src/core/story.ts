@@ -40,6 +40,15 @@ function triggerMet(state: GameState, ch: Chapter, ctx: StoryContext): boolean {
         ctx.event.year >= t.minYear &&
         state.lampRose >= t.lampRoseStage
       );
+    case 'endlessYear':
+      return state.endless && state.storyDoneYear > 0 && state.year > state.storyDoneYear;
+    case 'beatRival': {
+      if (!ctx.event) return false;
+      if (t.events && !t.events.includes(ctx.event.eventId)) return false;
+      const you = ctx.event.board.findIndex((e) => e.isPlayer);
+      const them = ctx.event.board.findIndex((e) => e.id === t.rival);
+      return you >= 0 && them >= 0 && you < them;
+    }
   }
 }
 

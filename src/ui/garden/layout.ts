@@ -39,6 +39,10 @@ export const SPOTS: Record<string, Spot> = {
   auroraWillow: { x: 0.5, y: GEOM.shelf, w: 0.4, h: 0.52, kind: 'up', z: 1, sway: 0.8 },
   emberKelp: { x: 0.67, y: GEOM.shelf, w: 0.12, h: 0.34, kind: 'up', z: 2, sway: 1.8 },
   fogbell: { x: 0.77, y: GEOM.shelf, w: 0.11, h: 0.3, kind: 'up', z: 2, sway: 1.4 },
+  // Act IV's coastal gifts, at the ends of the shelf and behind the willow.
+  marshCandle: { x: 0.075, y: GEOM.shelf, w: 0.1, h: 0.3, kind: 'up', z: 1, sway: 1.5 },
+  cliffThrift: { x: 0.905, y: GEOM.shelf, w: 0.1, h: 0.22, kind: 'up', z: 2, sway: 1 },
+  foundryFig: { x: 0.42, y: GEOM.shelf, w: 0.14, h: 0.42, kind: 'up', z: 0, sway: 0.6 },
   // From the eave beam.
   lanternGourd: { x: 0.5, y: GEOM.eave - 0.01, w: 0.86, h: 0.3, kind: 'hang', z: 3, sway: 1.2 },
   // Front bed.

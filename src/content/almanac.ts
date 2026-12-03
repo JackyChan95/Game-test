@@ -8,6 +8,7 @@ export const ALMANAC_BRANCHES: { id: AlmanacBranch; name: string; blurb: string 
   { id: 'post', name: 'Post', blurb: 'Notes on letters, envelopes and the pressing of things.' },
   { id: 'weather', name: 'Weather', blurb: 'Fog, frost and how to leave a glasshouse alone.' },
   { id: 'lamp', name: 'Lamp', blurb: 'The back pages, unglued.' },
+  { id: 'coast', name: 'Coast', blurb: "Wren's sea notes, written on the long way home. No last page: every rank can be learned again." },
 ];
 
 export const ALMANAC: AlmanacNode[] = [
@@ -75,6 +76,25 @@ export const ALMANAC: AlmanacNode[] = [
     id: 'every-window-lit', branch: 'lamp', depth: 3, ranks: 1, name: 'Every Window Lit',
     desc: 'Another +1% Glow for every unique keepsake you own.',
     effect: { kind: 'perKeepsakeGlow', pct: 1 },
+  },
+  // The Coast branch opens with Endless. Each node stands alone and never runs out.
+  {
+    id: 'lantern-craft', branch: 'coast', depth: 1, ranks: 0, name: 'Lantern Craft',
+    desc: '+4% Pebbles at every event, per rank.',
+    effect: { kind: 'pebblePct', pct: 4 },
+    repeat: { base: 3, step: 1 },
+  },
+  {
+    id: 'heirloom-strains', branch: 'coast', depth: 1, ranks: 0, name: 'Heirloom Strains',
+    desc: 'All plants +20% per rank.',
+    effect: { kind: 'allPlants', pct: 20 },
+    repeat: { base: 2, step: 1 },
+  },
+  {
+    id: 'pressed-deeper', branch: 'coast', depth: 1, ranks: 0, name: 'Pressed Deeper',
+    desc: 'Every keepsake can level 5 higher, per rank.',
+    effect: { kind: 'maxLevel', levels: 5 },
+    repeat: { base: 3, step: 2 },
   },
 ];
 

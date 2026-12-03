@@ -12,6 +12,8 @@ export function effectValue(e: AlmanacEffect): number {
       return e.count;
     case 'offlineCapHours':
       return e.hours;
+    case 'maxLevel':
+      return e.levels;
     default:
       return e.pct;
   }
@@ -35,15 +37,18 @@ export function branchNodes(branch: AlmanacBranch): AlmanacNode[] {
   return ALMANAC.filter((n) => n.branch === branch).sort((a, b) => a.depth - b.depth);
 }
 
-/** Seeds for the given 1-based rank of a node. Cost doubles with depth in the branch. */
+/** Seeds for the given 1-based rank of a node. Cost doubles with depth in the branch; Coast ranks rise by a step. */
 export function almanacRankCost(node: AlmanacNode, rank: number): number {
+  if (node.repeat) return node.repeat.base + node.repeat.step * (rank - 1);
   const depth = node.depth + rank - 1;
   return BALANCE.almanac.costBase * Math.pow(BALANCE.almanac.costGrowth, depth - 1);
 }
 
 export function branchOpen(state: Pick<GameState, 'features'>, branch: AlmanacBranch): boolean {
   if (!state.features.almanac) return false;
-  return branch !== 'lamp' || !!state.features.almanacLamp;
+  if (branch === 'lamp') return !!state.features.almanacLamp;
+  if (branch === 'coast') return !!state.features.endless;
+  return true;
 }
 
 export type AlmanacStatus = 'owned' | 'available' | 'locked' | 'closed' | 'poor';
@@ -51,10 +56,11 @@ export type AlmanacStatus = 'owned' | 'available' | 'locked' | 'closed' | 'poor'
 export function almanacStatus(state: GameState, id: string): { status: AlmanacStatus; cost: number; rank: number } {
   const node = ALMANAC_BY_ID[id];
   const rank = almanacRank(state, id);
-  if (rank >= node.ranks) return { status: 'owned', cost: 0, rank };
+  if (!node.repeat && rank >= node.ranks) return { status: 'owned', cost: 0, rank };
   const cost = almanacRankCost(node, rank + 1);
   if (!branchOpen(state, node.branch)) return { status: 'closed', cost, rank };
-  if (rank === 0) {
+  // Coast nodes stand alone: each can be ranked up forever.
+  if (rank === 0 && !node.repeat) {
     const chain = branchNodes(node.branch);
     const i = chain.findIndex((n) => n.id === id);
     const prev = chain[i - 1];
@@ -72,8 +78,9 @@ export function buyAlmanac(state: GameState, id: string): boolean {
   return true;
 }
 
+/** Seeds to buy every rank of every node that has a last rank (the Coast branch never ends). */
 export function almanacTotalCost(): number {
   let total = 0;
-  for (const n of ALMANAC) for (let r = 1; r <= n.ranks; r++) total += almanacRankCost(n, r);
+  for (const n of ALMANAC) if (!n.repeat) for (let r = 1; r <= n.ranks; r++) total += almanacRankCost(n, r);
   return total;
 }

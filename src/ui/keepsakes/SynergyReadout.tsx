@@ -22,6 +22,7 @@ export function synergyText(s: Synergy, ev?: Pick<SillEval, 'sweetheart' | 'bond
         COMPANION_NAME[s.companion],
         bondTierName(s.tier),
         bondEffect(s.companion, s.tier, ev?.sweetheart === s.companion, ev?.bondPlants[CHARACTERS[s.companion].plant!] ?? 1),
+        s.friend,
       );
     case 'correspondence':
       return W.synergy.correspondence(KEEPSAKE_BY_ID[s.a].title, KEEPSAKE_BY_ID[s.b].title);

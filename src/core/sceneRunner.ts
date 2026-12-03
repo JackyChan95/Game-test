@@ -24,6 +24,7 @@ export function conditionOk(c: Condition | undefined, ctx: SceneContext): boolea
   if (!c) return true;
   if ('sweetheart' in c) return ctx.sweetheart === c.sweetheart;
   if ('notSweetheart' in c) return !ctx.sweetheart;
+  if ('notSweetheartOf' in c) return ctx.sweetheart !== c.notSweetheartOf;
   if ('placement' in c) return ctx.placement === c.placement;
   if ('notPlacement' in c) return ctx.placement !== c.notPlacement;
   if ('flag' in c) return ctx.flags[c.flag] === c.value;

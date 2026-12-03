@@ -5,7 +5,7 @@ import { CHARACTERS, HEARTS, type HeartId } from '../../content/characters';
 import { PLANT_BY_ID } from '../../content/plants';
 import { STR } from '../../content/strings';
 import { activeStruggle } from '../../core/hearts';
-import { bondTierFor, sillCountOf, sweetheartOf } from '../../core/sill';
+import { bondTierFor, isFriend, sillCountOf, sweetheartOf } from '../../core/sill';
 import { useGame } from '../../state/store';
 import { Avatar } from '../art/Avatar';
 import { Small } from '../Text';
@@ -23,25 +23,27 @@ export function BondStrip({ onOpen }: { onOpen: (who: HeartId) => void }) {
   const counts = useGame(useShallow((s) => HEARTS.map((h) => sillCountOf(s.game, h))));
   const sweet = useGame((s) => sweetheartOf(s.game));
   const troubled = useGame((s) => activeStruggle(s.game));
+  const friends = useGame(useShallow((s) => HEARTS.map((h) => isFriend(s.game.flags, h))));
   const tiers = BALANCE.sill.bonds.tiers;
   return (
     <View style={styles.row}>
       {HEARTS.map((h, i) => {
         const c = CHARACTERS[h];
         const n = counts[i];
-        const tier = bondTierFor(n);
+        const friend = friends[i];
+        const tier = bondTierFor(n, friend);
         return (
           <Pressable
             key={h}
             accessibilityRole="button"
-            accessibilityLabel={`${STR.people.open(c.name)}. ${STR.people.onSill(n)}${troubled === h ? `. ${STR.hearts.cardTitle(c.name)}` : ''}`}
+            accessibilityLabel={`${STR.people.open(c.name)}. ${STR.people.onSill(n)}${friend ? `. ${STR.people.friendMark}` : ''}${troubled === h ? `. ${STR.hearts.cardTitle(c.name)}` : ''}`}
             onPress={() => onOpen(h)}
             style={({ pressed }) => [styles.card, { backgroundColor: SEASON_TINT[c.season!] }, tier > 0 && styles.bonded, troubled === h && styles.troubled, pressed && styles.pressed]}
           >
             <Avatar who={h} size={46} ring={sweet === h ? C.glow : undefined} />
             <Small style={styles.name} numberOfLines={1}>
               {c.name}
-              {sweet === h ? ' ♥' : ''}
+              {sweet === h ? ' ♥' : friend ? ' ✦' : ''}
             </Small>
             <View style={styles.pips}>
               {tiers.map((need, t) => (

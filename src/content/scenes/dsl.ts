@@ -1,4 +1,4 @@
-import type { Beat, Condition, Hue, Placement, Scene, Speaker } from '../../core/types';
+import type { Beat, CompanionId, Condition, Hue, Placement, Scene, Speaker } from '../../core/types';
 
 // Small helpers so scene files read like scripts.
 
@@ -20,3 +20,7 @@ export const podium: Condition = { placement: 'podium' };
 export const other: Condition = { placement: 'other' };
 export const notWin: Condition = { notPlacement: 'win' };
 export const placed = (p: Placement): Condition => ({ placement: p });
+
+/** Lines only for this person's sweetheart, and only for their friends. */
+export const sweet = (who: CompanionId): Condition => ({ sweetheart: who });
+export const friendOf = (who: CompanionId): Condition => ({ notSweetheartOf: who });

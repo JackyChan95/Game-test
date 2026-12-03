@@ -31,7 +31,9 @@ export function KeepsakeDetail({ id, onClose }: { id: string | null; onClose: ()
   if (!id) return null;
   const k = KEEPSAKE_BY_ID[id];
   const st = owned ? keepsakeStats(k, owned.level, owned.stars) : keepsakeStats(k, 1, 0);
-  const next = owned && owned.level < maxLevel(k) ? keepsakeStats(k, owned.level + 1, owned.stars) : null;
+  const almanac = useGame((s) => s.game.almanac);
+  const cap = maxLevel(k, { almanac });
+  const next = owned && owned.level < cap ? keepsakeStats(k, owned.level + 1, owned.stars) : null;
   const close = () => {
     setChoosing(false);
     onClose();
@@ -73,7 +75,7 @@ export function KeepsakeDetail({ id, onClose }: { id: string | null; onClose: ()
           </Small>
           {owned ? (
             <>
-              <Small ink>{STR.keepsake.level(owned.level, maxLevel(k))}</Small>
+              <Small ink>{STR.keepsake.level(owned.level, cap)}</Small>
               <Small ink dim>
                 {k.rarity === 'postmarked' ? STR.keepsake.postcardNoBloom : STR.keepsake.bloom(owned.stars)}
               </Small>

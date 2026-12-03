@@ -16,7 +16,7 @@
 | Unique keepsakes (end of Year) | 17 / 19 / 21 | 26 / 27 / 29 | 31 / 33 / 35 | 34 / 36 / 37 |
 | Sill level (end of Year) | 5.0 / 5.4 / 6.2 | 10.3 / 11.2 / 12.0 | 17.3 / 18.0 / 18.7 | 23.2 / 24.0 / 24.5 |
 | Paid envelopes | 20 / 30 / 30 | 30 / 40 / 50 | 30 / 40 / 40 | 40 / 40 / 40 |
-| Stamps earned | 2865 / 3125 / 3374 | 3657 / 3955 / 4334 | 3389 / 3539 / 3812 | 4015 / 4060 / 4165 |
+| Stamps earned | 2865 / 3125 / 3374 | 3657 / 3955 / 4334 | 3389 / 3539 / 3812 | 4015 / 4060 / 4150 |
 | Petals earned | 334 / 379 / 439 | 1413 / 1638 / 1870 | 5064 / 5662 / 6220 | 18693 / 19080 / 21453 |
 | Seeds gathered | 15 / 16 / 17 | 13 / 13 / 13 | 14 / 14 / 14 | 0 / 0 / 0 |
 
@@ -46,7 +46,7 @@
 - PASS  About 35 paid envelopes in Year 3 (median 40)
 - PASS  About 35 paid envelopes in Year 4 (median 40)
 
-(200 seeds in 32 s)
+(200 seeds in 54 s)
 
 ### Routes — 12 luck seeds each (medians at the Lantern Fair)
 
@@ -73,4 +73,17 @@
 | Theo | 3 | 30.1 | 2 | Full | Tidepool Orchid 70%, Aurora Willow 29%, Starthistle 1% |
 | Theo | 4 | 32.7 | 1 | Full | Tidepool Orchid 80%, Aurora Willow 19%, Starthistle 1% |
 
-(12 seeds × 5 routes in 42 s)
+(12 seeds × 5 routes in 69 s)
+
+### Endless — 12 luck seeds (medians unless noted)
+
+| Year | Minutes to the Fair | Place: spring / summer / autumn / Fair | Fair place P10–P90 | Your Fair Pebbles vs best coastal | Chapter at Year end (P10 / median / P90) | Lantern Craft ranks | Seeds gathered |
+|---|---|---|---|---|---|---|---|
+| 5 | 36.0 | 1 / 1 / 1 / 2 | 1–2 | 15074 vs 16500 | 15 / 15 / 16 | 0 | 13 |
+| 6 | 29.9 | 1 / 1 / 1 / 1 | 1–2 | 19135 vs 18975 | 16 / 17 / 17 | 1 | 14 |
+| 7 | 28.5 | 1 / 1 / 1 / 1 | 1–2 | 23184 vs 21821 | 16 / 17 / 17 | 3 | 15 |
+| 8 | 28.6 | 1 / 1 / 1 / 1 | 1–2 | 27484 vs 25094 | 17 / 17 / 17 | 5 | 15 |
+| 9 | 29.7 | 1 / 1 / 1 / 1 | 1–1 | 28679 vs 25847 | 17 / 17 / 17 | 7 | 15 |
+| 10 | 33.2 | 1 / 1 / 1 / 1 | 1–1 | 30035 vs 26622 | 17 / 17 / 17 | 8 | 15 |
+
+(12 seeds in 32 s)

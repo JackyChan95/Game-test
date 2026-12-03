@@ -85,6 +85,11 @@ export default function LeagueScreen() {
               <Small dim style={styles.explain}>
                 {STR.league.pebblesExplain}
               </Small>
+              {endless ? (
+                <Small dim style={styles.explain}>
+                  {STR.league.coastHint}
+                </Small>
+              ) : null}
             </>
           ) : (
             <>
@@ -94,6 +99,11 @@ export default function LeagueScreen() {
               <Small dim style={styles.explain}>
                 {STR.league.pebblesExplain}
               </Small>
+              {endless ? (
+                <Small dim style={styles.explain}>
+                  {STR.league.coastHint}
+                </Small>
+              ) : null}
             </>
           )}
         </View>

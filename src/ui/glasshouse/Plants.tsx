@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BALANCE } from '../../content/balance';
+import { CHAPTER_BY_ID } from '../../content/chapters';
 import { PLANTS } from '../../content/plants';
 import { STR } from '../../content/strings';
 import { bulkCost, buyPlant, buyQuantity, canBuyPlant, nextMilestone, type BuyMode } from '../../core/economy';
@@ -11,6 +12,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { PlantIcon } from '../art/PlantIcon';
 import { Avatar } from '../art/Avatar';
 import { CHARACTERS, HEART_FOR_PLANT } from '../../content/characters';
+import { fmtX } from '../characters/bondText';
 import { softTick, useFmt } from '../hooks';
 import { Body, Heading, Small } from '../Text';
 import { C, F, S } from '../theme';
@@ -61,7 +63,7 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
         <View style={styles.nameRow}>
           <Body style={styles.name}>{p.name}</Body>
           {heart ? <Avatar who={heart} size={18} /> : null}
-          {bond > 1 ? <Small style={styles.bond}>{STR.people.bonded(bond >= 10 ? bond.toFixed(0) : bond.toFixed(1).replace(/\.0$/, ''))}</Small> : null}
+          {bond > 1 ? <Small style={styles.bond}>{STR.people.bonded(fmtX(bond))}</Small> : null}
           {story === 'mended' ? <Small style={styles.bond}>{STR.hearts.mended(BALANCE.hearts.struggle.mended, CHARACTERS[heart!].name)}</Small> : null}
         </View>
         {story === 'on' ? <Small style={styles.dimmed}>{STR.hearts.dimmed(CHARACTERS[heart!].troubleShort)}</Small> : null}
@@ -116,9 +118,20 @@ export function PlantList() {
   // With the whole game, so a Bond's early plant shows up.
   const availableIds = useGame(useShallow((s) => PLANTS.filter((p) => plantAvailable(p, s.game)).map((p) => p.id)));
   const available = PLANTS.filter((p) => availableIds.includes(p.id));
+  const chapter = useGame((s) => s.game.chapter);
+  // A coastal gift waits for its chapter; anything else waits for its season (or next Year's).
+  const waitsForChapter = (p: PlantDef) => !!p.unlockChapter && chapter < p.unlockChapter;
+  // The next plant by season (or Year), and separately the next coastal gift (Act IV).
   const nextLocked = PLANTS.find(
-    (p) => !availableIds.includes(p.id) && (!p.endless || endless) && p.availableFrom.year <= Math.max(year, 1) && (season !== 'winter' || p.availableFrom.year > year),
+    (p) =>
+      !availableIds.includes(p.id) &&
+      !waitsForChapter(p) &&
+      (!p.endless || endless) &&
+      p.availableFrom.year <= Math.max(year, 1) &&
+      (season !== 'winter' || p.availableFrom.year > year),
   );
+  const nextGift = endless ? PLANTS.find((p) => !availableIds.includes(p.id) && waitsForChapter(p) && p.availableFrom.year <= year) : undefined;
+  const locked = [nextLocked, nextGift].filter((p): p is PlantDef => !!p);
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
@@ -128,20 +141,22 @@ export function PlantList() {
       {available.map((p) => (
         <PlantRow key={p.id} p={p} />
       ))}
-      {nextLocked ? (
-        <View style={[styles.row, styles.lockedRow]}>
+      {locked.map((p) => (
+        <View key={p.id} style={[styles.row, styles.lockedRow]}>
           <View style={styles.rowText}>
             <Body dim style={styles.name}>
-              {nextLocked.name}
+              {p.name}
             </Body>
             <Small dim>
-              {nextLocked.availableFrom.year > year
-                ? STR.glasshouse.plantLockedYear(nextLocked.availableFrom.year)
-                : STR.glasshouse.plantLocked(STR.seasons[nextLocked.availableFrom.season])}
+              {waitsForChapter(p)
+                ? STR.glasshouse.plantLockedChapter(CHAPTER_BY_ID[p.unlockChapter!].title)
+                : p.availableFrom.year > year
+                  ? STR.glasshouse.plantLockedYear(p.availableFrom.year)
+                  : STR.glasshouse.plantLocked(STR.seasons[p.availableFrom.season])}
             </Small>
           </View>
         </View>
-      ) : null}
+      ))}
     </View>
   );
 }

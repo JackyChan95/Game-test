@@ -66,7 +66,11 @@ reason on the plant list, a card on the Glasshouse and their plant dimmed in the
 the season end; afterwards their plant glows ×2 for good. Every keepsake card shows its person's
 portrait and, for pairs, a ½ badge; each person's sheet (tap them on the People row, the Pressbook
 or the hard-season card) shows their plant and why, their Bond tiers with live numbers, their set,
-their pairs, and their scenes to read again.
+their pairs, and their scenes to read again. Once you answer someone's Correspondence, they have
+two more scenes in their season, a Year apart, with lines that differ for a friend and a sweetheart.
+**Friends** (anyone whose letter you answered who isn't your sweetheart) get their Bond one tier
+higher: a Bond with none of their keepsakes on the sill, a Full Bond from four. Each person also has a
+ninth keepsake, a Gilded one that turns up in envelopes after the story's finale.
 
 **Post.** Envelopes one at a time or in tens (a ten always has a Watercolor or better), rates and
 pity always on screen, the featured companion, pair weighting ("the reply is on its way"), Special
@@ -76,14 +80,17 @@ of Dilly's satchel; a Gilded warms slowly at the seal.
 **League.** The board with all eight glasshouses ranked for the next event and your live
 projection ("Enter now: 1,034 Pebbles, 5th"), the Pebbles breakdown, Enter, and past results.
 Results play as the harbor walk: lanterns, pebble bowls, the ranking, banter from whoever placed
-just above and below you, rewards, and cake at Ansel's losers' table for last place.
+just above and below you, rewards, and cake at Ansel's losers' table for last place. In Endless the
+coastal growers join the board with portraits of their own; once their town's lamp is relit they talk
+to you as friends.
 
 **Journal.** Chapters (all replayable, plus bonus scenes and Correspondence epilogues), the
 Pressbook (every keepsake, silhouettes for missing ones, story titles hidden until earned), Wren's
-Almanac (from Chapter 5), and Settings.
+Almanac (from Chapter 5; its Coast branch opens with Endless and never runs out), and Settings.
 
-**Story.** 12 chapters over 4 Years, the Upset bonus scene, 38 keepsake moments, 12 scenes of the
-four people's own (their plant, their hard season, the mend), four Correspondence epilogues ending in a friend-or-something-more reply, Wren's postcards, banter for
+**Story.** 12 chapters over 4 Years and five more in Endless (Act IV), the Upset bonus scene, 43
+keepsake moments, 20 scenes of the four people's own (their plant, their hard season, the mend, and
+two after their letter), four Correspondence epilogues ending in a friend-or-something-more reply, Wren's postcards, banter for
 seven rivals (Juniper's warms by Year and turns rival-friend at Chapter 10), sweetheart variants for
 banter, Daily Post sign-offs and the finale, town news, offline notes and twig lines. The story
 overlay is a storybook panel over a time-of-day gradient with the speaker's portrait: tap to
@@ -94,10 +101,17 @@ scientific notation, motion (follow device / reduce / full), story auto-advance,
 and share codes, Visiting Growers (export your best Fair as a code, add a friend's), save export and
 import as a text code, and start over behind a confirmation.
 
-**Endless.** After Chapter 12 the Coastal League joins (Saltmarsh, Gull's Reach, Port Ember,
-placeholder rivals growing ×1.8 a Year) and plant tiers 9–11 arrive from Year 5 (placeholders, with a
-generator-friendly structure for more). Keepsakes, scenes and rivals are typed data, so new sets drop
-in as content.
+**Endless.** After Chapter 12 the Coastal League joins: Nell Carrow of Saltmarsh, Wynn Talbot of
+Gull's Reach and Augustin Ferro of Port Ember. Every harbor on the coast had a lamp like Wickhaven's,
+and the same storm put them all out. **Act IV** (Chapters 13–17): letters arrive from the coast; beat
+each grower at a Summer Show, Harvest Show or Fair and you carry a Rose cutting to relight their
+town's lamp (the Marsh Light, the Cliff Light, the Foundry Light). Each relit lamp adds Pebbles at
+every event and brings that town's plant (Marsh Candle, Cliff Thrift, Foundry Fig: tiers 12–14).
+Winning a Fair against the whole coast ends the act. Plant tiers 9–11 (Saltglass Reed, Fogbell,
+Ember Kelp) still arrive in Year 5. Wren's Almanac grows a **Coast** branch whose ranks never run
+out: Lantern Craft (+4% Pebbles), Heirloom Strains (+20% all plants) and Pressed Deeper (every
+keepsake can level 5 higher). Keepsakes, scenes and rivals are typed data, so new sets drop in as
+content.
 
 ## Layout
 
@@ -112,20 +126,25 @@ src/core/             Pure TypeScript game logic (no React Native imports): unit
   league.ts           Pebbles, rivals, board, entering, banter      seasons.ts  Goals, gating
   story.ts / sceneRunner.ts / scenesQueue.ts   Chapter triggers / scene cursor / scene queue
   winter.ts / almanac.ts / lampRose.ts         Winter Rest / Almanac / the Lamp Rose
+  hearts.ts           The four people's own scenes, hard seasons and their help
   save.ts / base64.ts / share.ts               Versioned saves, migrations, export codes, share codes
   bot.ts              The headless player for the sim and the debug screen
 src/content/          Typed data: plants, upgrades, keepsakes, scenes/, chapters, rivals, events,
-                      almanac, firsts, daily post, twig lines, strings (all UI text), balance.ts
+                      almanac, characters, firsts, daily post, twig lines, strings (all UI text), balance.ts
+  scenes/             year1, years2to4, act4 (Endless), one file per person, hearts, after, wren
 src/state/            Zustand store (immer), the 100 ms loop, AsyncStorage persistence, account saves
 src/ui/               Components and procedural SVG art (plants, card faces, lanterns)
 src/ui/garden/        The living garden on the home screen: layout, plant drawings, sky and frame,
                       particles (motes, weather) and growth bursts
-scripts/sim.ts        Balance sim          scripts/make-icons.js / make-sounds.ts  Asset generators
+scripts/sim.ts        Balance sim (Years 1–4)   routes.ts  One run per person   endless.ts  Years 5+
+scripts/make-icons.js / make-sounds.ts      Asset generators
 docs/sim-report.md    Latest sim report
 ```
 
 Loop: a fixed 100 ms tick using measured delta time, paused in the background; on resume (and on
-launch) the time away is credited as offline progress. Saves are one versioned JSON blob in
+launch) the time away is credited as offline progress. Every tab mounts at launch and hidden tabs are
+frozen: on a big late-game save a tab first rendered on demand could keep losing to the Glasshouse's
+ten-a-second updates and stay blank. Saves are one versioned JSON blob in
 AsyncStorage (with a backup), written every 10 s and on backgrounding; older saves migrate and missing
 fields fill from a fresh game.
 
@@ -157,8 +176,9 @@ formulas are the spec's, with the tuned constants below.
   come from a table by Year (spring / summer / autumn / winter), tuned so seasons last about the same:
   Year 1 3.3e8 / 5.4e11 / 1.5e13 / 2.55e14; Year 2 5.4e11 / 4.05e14 / 3.1e15 / 1.01e16; Year 3 1.3e15 /
   1.9e16 / 3.05e16 / 4.8e16; Year 4 2.6e16 / 1.08e17 / 1.34e17 / 1.69e17. Later Years hold at Year 4's
-  until the story is finished; Endless Years start at 3.9e19 / 9.8e19 / 1.1e20 / 1.22e20 and grow ×1.3
-  a Year.
+  until the story is finished; Endless Years start at 3.9e19 / 9.8e19 / 1.1e20 / 1.22e20, grow ×1.3
+  a Year, and ×8 more for each coastal plant you've been given (they arrive with Chapters 14–16; a
+  chapter plays at an event, so the bigger goal starts with the next season).
 - **Bonds** (2 / 4 / 6 of one person's keepsakes on the sill): their plant × scale × (best plant's
   rate ÷ theirs)^0.85, at least ×1.25 / ×2 / ×3. Scales: Dilly 0.06 / 0.5 / 1.2, Ansel 0.06 / 0.25 /
   0.9, Juniper 0.06 / 0.3 / 0.9, Theo 0.06 / 0.3 / 1.0 (in Year 3, a Full Bond is Lamp Lily ×40K,
@@ -172,7 +192,10 @@ formulas are the spec's, with the tuned constants below.
   Their plant scene plays at 10 of their plant; these scenes wait for a quiet moment (45 s apart).
 - **Pebbles** = floor(32 × log10(1 + Glow/s) × (1 + Charm/100) × bonuses). Matching-hue keepsakes
   count ×1.3. Rivals: Year-1 Fair score × growth^(Year − 1) × event scale (×1.2 at a Show of their hue);
-  1.55 a Year, Juniper 1.7. Wickhaven rivals stop improving after Year 4.
+  1.55 a Year, Juniper 1.7. Wickhaven rivals stop improving after Year 4. The coast starts from its
+  Year 5 Fair scores (Saltmarsh 12,500, Gull's Reach 14,500, Port Ember 16,500), grows ×1.15 a Year
+  to Year 8, then ×1.03. Bonuses: each relit coastal lamp +4% Pebbles, the whole coast lit +8%,
+  Lantern Craft +4% per rank.
 - **Keepsakes** (Growth / Charm at level 1): Sketch 4% / 11, Watercolor 8% / 10, Gilded 15% / 18,
   Postmarked 20% / 10; lean ×1.5 / ×0.5; +10% of base per level and +15% per bloom star; level cost
   ceil(5 × 1.22^(level − 1)) Petals.
@@ -180,6 +203,10 @@ formulas are the spec's, with the tuned constants below.
   pair ×2, a Special Order slip every 60 envelopes.
 - **Seeds** = floor(12 × (Glow earned this Year ÷ Winter goal)^¼); each Seed ever earned +2% Glow.
 - **Almanac**: 13 nodes / 16 ranks in four branches; cost doubles down each branch (1, 2, 4, 8, 16).
+  The Coast branch (Endless) has three nodes with no last rank: rank r costs 3 + (r − 1) Seeds for
+  Lantern Craft, 2 + (r − 1) for Heirloom Strains, 3 + 2(r − 1) for Pressed Deeper.
+- **Friends**: a friend's Bond counts one tier higher (0 / 2 / 4 keepsakes for Bond / Close / Full);
+  their plant arrives from Spring like any Bond's. Your sweetheart's Bond counts double instead.
 - **Lamp Rose**: First Leaf (Year 3, 24 keepsakes) +10% Glow; Bud (Year 3 Autumn, 28) +25% Glow and
   +285 Charm; Lamp Rose (Year 4, 32) +50% Glow and Charm ×2 at events. Effects add up. Offerings are a
   quarter of this Year's goal for the stage's earliest season.
@@ -208,6 +235,13 @@ Where the spec was ambiguous or its parts conflicted, these were settled with th
   season's goal counts only Glow earned since it began**, and goals are a table by Year and season,
   tuned so seasons last about the same time (8–13 minutes).
 
+- After the second round of playtesting: "Capped, no more upgrades" (every Almanac node bought, Seeds
+  piling up) and "Seems unbeatable" (the coastal rivals grew ×1.8 a Year while Pebbles, which use
+  log10 of Glow, barely move once keepsakes are maxed). The coast now grows slowly, Act IV gives each
+  win a reason and a reward, and the Coast branch turns Seeds into Pebbles, Glow and higher level
+  caps forever. The owner also asked for **more content past Year 4, more relationship content, and
+  friend bonuses for people who aren't your sweetheart**: hence Act IV, the after-the-letter scenes,
+  a ninth keepsake each, and friends' Bonds counting one tier higher.
 - After playtesting (artifact comments): the four companions became **seasons with their own
   plants** (Dilly Spring / Lamp Lily, Ansel Summer / Moonmelon, Juniper Autumn / Starthistle, Theo
   Winter / Tidepool Orchid; Wren keeps the willow), with portraits. **Bonds at 2 / 4 / 6 keepsakes**
@@ -280,7 +314,7 @@ peaks. The run ends at the Fair where Chapter 12 plays. 200 luck seeds, P10 / me
 | Unique keepsakes (end of Year) | 17 / 19 / 21 | 26 / 27 / 29 | 31 / 33 / 35 | 34 / 36 / 37 |
 | Sill level (end of Year) | 5.0 / 5.4 / 6.2 | 10.3 / 11.2 / 12.0 | 17.3 / 18.0 / 18.7 | 23.2 / 24.0 / 24.5 |
 | Paid envelopes | 20 / 30 / 30 | 30 / 40 / 50 | 30 / 40 / 40 | 40 / 40 / 40 |
-| Stamps earned | 2865 / 3125 / 3374 | 3657 / 3955 / 4334 | 3389 / 3539 / 3812 | 4015 / 4060 / 4165 |
+| Stamps earned | 2865 / 3125 / 3374 | 3657 / 3955 / 4334 | 3389 / 3539 / 3812 | 4015 / 4060 / 4150 |
 | Petals earned | 334 / 379 / 439 | 1413 / 1638 / 1870 | 5064 / 5662 / 6220 | 18693 / 19080 / 21453 |
 | Seeds gathered | 15 / 16 / 17 | 13 / 13 / 13 | 14 / 14 / 14 | 0 / 0 / 0 |
 
@@ -310,7 +344,7 @@ peaks. The run ends at the Fair where Chapter 12 plays. 200 luck seeds, P10 / me
 - PASS  About 35 paid envelopes in Year 3 (median 40)
 - PASS  About 35 paid envelopes in Year 4 (median 40)
 
-(200 seeds in 32 s)
+(200 seeds in 54 s)
 
 **Routes.** `npx tsx scripts/routes.ts` plays the story once per person, keeping that person's
 keepsakes on the growing sill (their highest Bond that fits; events still pick freely), and once
@@ -343,7 +377,23 @@ after Chapter 2); Bonds come into their own from Year 2.
 | Theo | 3 | 30.1 | 2 | Full | Tidepool Orchid 70%, Aurora Willow 29%, Starthistle 1% |
 | Theo | 4 | 32.7 | 1 | Full | Tidepool Orchid 80%, Aurora Willow 19%, Starthistle 1% |
 
-(12 seeds × 5 routes in 42 s)
+(12 seeds × 5 routes in 69 s)
+
+**Endless.** `npx tsx scripts/endless.ts` plays the story to Chapter 12, then six Endless Years
+(the bot learns Coast ranks once the other branches are full). Fairs stay at about 30 minutes; you
+place 2nd at the first coastal Fair and win from the second, by about a tenth; Act IV ends in Year
+6 or 7.
+
+| Year | Minutes to the Fair | Place: spring / summer / autumn / Fair | Fair place P10–P90 | Your Fair Pebbles vs best coastal | Chapter at Year end (P10 / median / P90) | Lantern Craft ranks | Seeds gathered |
+|---|---|---|---|---|---|---|---|
+| 5 | 36.0 | 1 / 1 / 1 / 2 | 1–2 | 15074 vs 16500 | 15 / 15 / 16 | 0 | 13 |
+| 6 | 29.9 | 1 / 1 / 1 / 1 | 1–2 | 19135 vs 18975 | 16 / 17 / 17 | 1 | 14 |
+| 7 | 28.5 | 1 / 1 / 1 / 1 | 1–2 | 23184 vs 21821 | 16 / 17 / 17 | 3 | 15 |
+| 8 | 28.6 | 1 / 1 / 1 / 1 | 1–2 | 27484 vs 25094 | 17 / 17 / 17 | 5 | 15 |
+| 9 | 29.7 | 1 / 1 / 1 / 1 | 1–1 | 28679 vs 25847 | 17 / 17 / 17 | 7 | 15 |
+| 10 | 33.2 | 1 / 1 / 1 / 1 | 1–1 | 30035 vs 26622 | 17 / 17 / 17 | 8 | 15 |
+
+(12 seeds in 32 s)
 
 ## Done means
 
@@ -368,5 +418,4 @@ after Chapter 2); Bonds come into their own from Year 2.
   says so implicitly ("after a while") and shows the time left while it runs.
 - Card illustrations are empty slots (as specified); the art is procedural SVG.
 - Sounds are three small procedural WAVs (`scripts/make-sounds.ts`); swap in recorded sounds later.
-- Endless rivals and tiers 9–11 are placeholders, ready for a content drop.
 - Device performance has been checked in throttled Chromium, not yet on a physical mid-range phone.

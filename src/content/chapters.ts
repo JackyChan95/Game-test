@@ -105,6 +105,44 @@ export const CHAPTERS: Chapter[] = [
     ],
     hint: 'Win the Lantern Fair with the Lamp Rose in full bloom.',
   },
+
+  // ------------------------------------------------ Act IV — The Coastal League (Endless)
+  {
+    id: 13, title: 'Letters from the Coast', year: 5, sceneId: 'ch13',
+    trigger: { kind: 'endlessYear' },
+    rewards: [{ kind: 'envelopes', count: 10, guarantee: true }],
+    hint: 'Begin a new Year after the Lamp Rose is lit.',
+  },
+  {
+    id: 14, title: 'The Marsh Light', year: 5, sceneId: 'ch14',
+    trigger: { kind: 'beatRival', rival: 'saltmarsh', events: ['summer-show', 'harvest-show', 'lantern-fair'] },
+    rewards: [{ kind: 'unlock', feature: 'lightSaltmarsh' }],
+    hint: 'Place above Nell Carrow of Saltmarsh at any event after the Spring Show.',
+  },
+  {
+    id: 15, title: 'The Cliff Light', year: 5, sceneId: 'ch15',
+    trigger: { kind: 'beatRival', rival: 'gullsreach', events: ['summer-show', 'harvest-show', 'lantern-fair'] },
+    rewards: [{ kind: 'unlock', feature: 'lightGullsReach' }],
+    hint: "Place above Wynn Talbot of Gull's Reach at any event after the Spring Show.",
+  },
+  {
+    id: 16, title: 'The Foundry Light', year: 6, sceneId: 'ch16',
+    trigger: { kind: 'beatRival', rival: 'portember', events: ['summer-show', 'harvest-show', 'lantern-fair'] },
+    rewards: [{ kind: 'unlock', feature: 'lightPortEmber' }],
+    hint: 'Place above Augustin Ferro of Port Ember at any event after the Spring Show.',
+  },
+  {
+    id: 17, title: 'Every Light on the Coast', year: 6, sceneId: 'ch17',
+    trigger: { kind: 'fairWon', minYear: 5, lampRoseStage: 3 },
+    rewards: [
+      { kind: 'keepsake', id: 'every-light-on-the-coast' },
+      { kind: 'unlock', feature: 'coastLit' },
+    ],
+    hint: 'Win a Lantern Fair against the whole coast.',
+  },
 ];
+
+/** The chapter whose scene ends the main story (Endless opens after it). */
+export const FINALE_CHAPTER = 12;
 
 export const CHAPTER_BY_ID: Record<number, Chapter> = Object.fromEntries(CHAPTERS.map((c) => [c.id, c]));

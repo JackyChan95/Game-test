@@ -35,10 +35,19 @@ export function pebbleBreakdown(state: GameState, ev: EventDef, d?: Derived): Pe
   const sill = evaluateSill(state, ev.hue);
   const SB = BALANCE.sill.bonds;
   const charm = (sill.charm + lampRoseCharm(state)) * (state.lampRose >= 3 ? BALANCE.lampRose.fullBloomCharmMult : 1);
-  const bonus = sill.bondBonus.pebbles + sill.knacks.eventPebblesPct[ev.hue];
+  const bonus = sill.bondBonus.pebbles + sill.knacks.eventPebblesPct[ev.hue] + almanacTotal(state, 'pebblePct') / 100 + coastPebbles(state);
   const logPart = BALANCE.pebbles.base * Math.log10(1 + glowPerSec);
   const pebbles = Math.floor(logPart * (1 + charm / BALANCE.pebbles.charmDivisor) * (1 + bonus));
   return { glowPerSec, logPart, charm, bonus, pebbles };
+}
+
+/** The relit coastal lamps: the whole coast walks a little further for your lantern. */
+export function coastPebbles(state: Pick<GameState, 'features'>): number {
+  const C = BALANCE.coast;
+  let pct = 0;
+  for (const f of ['lightSaltmarsh', 'lightGullsReach', 'lightPortEmber'] as const) if (state.features[f]) pct += C.lightPebbles;
+  if (state.features.coastLit) pct += C.litPebbles;
+  return pct;
 }
 
 export function playerPebbles(state: GameState, ev: EventDef, d?: Derived): number {
@@ -47,11 +56,20 @@ export function playerPebbles(state: GameState, ev: EventDef, d?: Derived): numb
 
 // ------------------------------------------------------------------ rivals
 
-/** Year-1 Fair score × growth^(Year − 1) × event scale, ×1.2 at a Show matching their hue. */
+/**
+ * Fair score in their base Year × growth^(Year − base) × event scale, ×1.2 at
+ * a Show matching their hue. Wickhaven rivals stop improving after Year 4;
+ * the coast slows to coastalLateGrowth after coastalPeakYear, so nobody pulls
+ * away for good.
+ */
 export function rivalScore(r: Rival, year: number, ev: EventDef): number {
   const hue = !ev.isFair && r.hue === ev.hue ? BALANCE.events.rivalHueMatch : 1;
-  const y = r.coastal || r.visiting ? year : Math.min(year, BALANCE.events.rivalPeakYear);
-  return Math.floor(r.fairScoreY1 * Math.pow(r.growthPerYear, y - 1) * ev.scale * hue);
+  const E = BALANCE.events;
+  const peak = r.visiting ? Infinity : r.coastal ? E.coastalPeakYear : E.rivalPeakYear;
+  const y = Math.min(year, peak);
+  // The coast keeps improving after its peak, but only as fast as a grower who keeps at it.
+  const late = r.coastal ? Math.pow(E.coastalLateGrowth, Math.max(0, year - peak)) : 1;
+  return Math.floor(r.fairScoreY1 * Math.pow(r.growthPerYear, y - (r.baseYear ?? 1)) * late * ev.scale * hue);
 }
 
 export function visitorAsRival(v: GameState['visitors'][number]): Rival {
@@ -128,6 +146,7 @@ export function canEnter(state: GameState): boolean {
 
 export function banterFor(r: Rival, state: GameState): Banter {
   if (state.flags.sweetheart === r.id && r.banter.sweetheart) return r.banter.sweetheart;
+  if (r.litBy && state.features[r.litBy] && r.banter.lit) return r.banter.lit;
   let year = Math.min(4, state.year);
   // Juniper's tone shifts to rival-friend at Chapter 10, not before.
   if (r.id === 'juniper' && year >= 3 && state.chapter < 10) year = 2;

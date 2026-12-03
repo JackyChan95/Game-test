@@ -273,52 +273,115 @@ export const RIVALS: Rival[] = [
 
 // Endless: neighbouring towns join a Coastal League. Placeholder rivals until
 // a content drop gives them proper write-ups.
+// The Coastal League joins in Endless. Each town had a lamp like Wickhaven's,
+// and each went dark in the same storm thirty years ago (Act IV relights them).
+// Their Fair scores are for Year 5 and grow slowly, until coastalPeakYear.
 export const COASTAL_RIVALS: Rival[] = [
   {
     id: 'saltmarsh',
-    name: 'The Saltmarsh Growers',
+    name: 'Nell Carrow',
     glasshouse: 'the reed beds, Saltmarsh',
-    note: 'Placeholder rival from Saltmarsh.',
+    note: 'Reed-cutter. Grows rushlights in a glasshouse built from old boat windows.',
     hue: 'dusk',
-    fairScoreY1: 1200,
-    growthPerYear: 1.8,
+    fairScoreY1: 12500,
+    baseYear: 5,
+    growthPerYear: 1.15,
     coastal: true,
+    litBy: 'lightSaltmarsh',
     banter: {
       default: {
-        above: ['Saltmarsh sends its regards. And its lanterns.', 'The reeds grow tall where we come from.'],
-        below: ['Wickhaven grows them bright. We will remember.', 'A long walk home along the marsh, then.'],
+        above: [
+          "Reeds don't hurry. Neither do I. Still got there first.",
+          'Slow and wet, that is how Saltmarsh wins.',
+          'The marsh says thank you for the walk.',
+        ],
+        below: [
+          "Well grown. I'll tell the reeds; they'll sulk.",
+          'Long walk home through the marsh. I will think about your lantern the whole way.',
+          'Fair beat. Saltmarsh remembers a fair beat.',
+        ],
+      },
+      lit: {
+        above: [
+          'Above you, with the Marsh Light on behind me. Strange year.',
+          "Our tower's lit thanks to you. I'll still take the win.",
+        ],
+        below: [
+          "Beaten again. The eel boats came home by your light last week, so I can't complain.",
+          "Below you, and glad of it. The tower's lit.",
+        ],
       },
     },
   },
   {
     id: 'gullsreach',
-    name: "Gull's Reach Co-operative",
+    name: 'Wynn Talbot',
     glasshouse: "the cliff houses, Gull's Reach",
-    note: "Placeholder rival from Gull's Reach.",
+    note: 'Climbs to her glasshouse on a rope. Talks to the gulls; they talk back.',
     hue: 'noon',
-    fairScoreY1: 1400,
-    growthPerYear: 1.8,
+    fairScoreY1: 14500,
+    baseYear: 5,
+    growthPerYear: 1.15,
     coastal: true,
+    litBy: 'lightGullsReach',
     banter: {
       default: {
-        above: ['Up on the cliffs we get the light first.', 'The gulls will be unbearable about this.'],
-        below: ['Well grown, Wickhaven. The gulls are sulking.', 'We will be back with a taller lantern.'],
+        above: [
+          'Up on the cliffs we get the light first. Sorry. Not sorry.',
+          'The gulls are unbearable about this. So am I.',
+          "Gull's Reach climbs. It's what we do.",
+        ],
+        below: [
+          'Well grown, Wickhaven. The gulls are sulking.',
+          "I'll be back with a taller lantern. And a longer rope.",
+          'Fine. Fine! The gulls and I will discuss it.',
+        ],
+      },
+      lit: {
+        above: [
+          'Beat you, then went home and looked at our light for an hour. Both good.',
+          'The Cliff Light says hello. So do I, from up here.',
+        ],
+        below: [
+          "Lost to the one who gave us our light back. I'll allow it.",
+          "Below you. The gulls say it's fair. The gulls are never fair.",
+        ],
       },
     },
   },
   {
     id: 'portember',
-    name: 'Port Ember Conservatory',
+    name: 'Augustin Ferro',
     glasshouse: 'the old foundry, Port Ember',
-    note: 'Placeholder rival from Port Ember.',
+    note: 'Keeps a conservatory in a cold foundry. Has never once lost graciously, but tries.',
     hue: 'dawn',
-    fairScoreY1: 1600,
-    growthPerYear: 1.8,
+    fairScoreY1: 16500,
+    baseYear: 5,
+    growthPerYear: 1.15,
     coastal: true,
+    litBy: 'lightPortEmber',
     banter: {
       default: {
-        above: ['Port Ember keeps its furnaces warm all winter.', 'The foundry thanks you for a fine contest.'],
-        below: ['Hot work, losing to you. We will cool off on the ferry.', 'The furnaces are banked. Until next year.'],
+        above: [
+          'Port Ember keeps its furnaces warm all winter. And its trophies polished.',
+          'A magnificent effort. Mine was more magnificent.',
+          'The foundry thanks you for a fine contest, and will display your second place with pride.',
+        ],
+        below: [
+          'Hot work, losing to you. I shall cool off on the ferry.',
+          'The furnaces are banked. Until next year, my friend.',
+          'Extraordinary. Unforgivable. Extraordinary.',
+        ],
+      },
+      lit: {
+        above: [
+          'Forgive me. The Foundry Light makes me feel invincible.',
+          'First, and the chimney lit! Port Ember has not had a week like this in thirty years.',
+        ],
+        below: [
+          'Beaten by the one who relit our chimney. I bow, deeply. My back regrets it.',
+          'Below you, and grateful. The ore boats came in by our light.',
+        ],
       },
     },
   },
