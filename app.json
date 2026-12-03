@@ -31,7 +31,15 @@
       "backgroundColor": "#1E2433"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false,
+            "default": false
+          }
+        }
+      ],
       "expo-status-bar",
       "expo-font",
       [

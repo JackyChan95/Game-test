@@ -142,9 +142,9 @@ docs/sim-report.md    Latest sim report
 ```
 
 Loop: a fixed 100 ms tick using measured delta time, paused in the background; on resume (and on
-launch) the time away is credited as offline progress. Every tab mounts at launch and hidden tabs are
-frozen: on a big late-game save a tab first rendered on demand could keep losing to the Glasshouse's
-ten-a-second updates and stay blank. Saves are one versioned JSON blob in
+launch) the time away is credited as offline progress. On the web every screen ships in the main
+bundle (`asyncRoutes` off in `app.json`): a screen loaded on demand renders at a priority React never
+expires, and on a big late-game save the ten-a-second updates kept restarting it, leaving it blank. Saves are one versioned JSON blob in
 AsyncStorage (with a backup), written every 10 s and on backgrounding; older saves migrate and missing
 fields fill from a fresh game.
 

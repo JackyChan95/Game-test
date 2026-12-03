@@ -8,11 +8,6 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        // Mount every tab up front: a tab first rendered on demand can starve behind the
-        // Glasshouse's ten-a-second updates on a big save and never appear. Hidden tabs
-        // are frozen, so they cost nothing while you're elsewhere.
-        lazy: false,
-        freezeOnBlur: true,
         sceneStyle: { backgroundColor: C.dusk },
         tabBarStyle: { backgroundColor: C.dusk, borderTopColor: C.line, minHeight: 60 },
         tabBarActiveTintColor: C.paper,

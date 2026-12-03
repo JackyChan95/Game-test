@@ -28,10 +28,11 @@ export function KeepsakeDetail({ id, onClose }: { id: string | null; onClose: ()
   const canLevel = useGame((s) => (id ? canLevelUp(s.game, id) : false));
   const keepsakes = useGame((s) => s.game.keepsakes);
   const cost = useGame((s) => (owned ? levelCost(s.game, owned.level) : 0));
+  const almanac = useGame((s) => s.game.almanac);
+  // Every hook above this line: the sheet renders nothing until a keepsake is picked.
   if (!id) return null;
   const k = KEEPSAKE_BY_ID[id];
   const st = owned ? keepsakeStats(k, owned.level, owned.stars) : keepsakeStats(k, 1, 0);
-  const almanac = useGame((s) => s.game.almanac);
   const cap = maxLevel(k, { almanac });
   const next = owned && owned.level < cap ? keepsakeStats(k, owned.level + 1, owned.stars) : null;
   const close = () => {
