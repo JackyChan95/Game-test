@@ -1,9 +1,13 @@
-// STAGE 3 - THE GREENHOUSE LAB
-// Tricks: invisible ink that only shows up if you change the game's COLOR
-// palette in OPTIONS (the in-world blacklight is broken); a word that must be
-// dialled on a phone keypad (letters -> digits); a secret passage through a
-// cracked wall; crates on pressure plates; and a shy sunflower that only
-// grows while nobody is looking at it.
+// CHAPTER 3 - THE GREENHOUSE (plants)
+// - Bees see ultraviolet: flowers hide "nectar guides" only bees can see. The
+//   blacklight is broken, so you switch the game's COLOR to VIOLET in OPTIONS
+//   and follow the glowing bee trail from flower to flower to the planter
+//   where Aunt Wren buried her pruning shears.
+// - Shears cut the ivy over the potting shed door: a watering can inside.
+// - Sun-lover vs shade-lover: push the cactus into the sunbeam and the fern
+//   into the shade to make the Plant Happiness Sensor open Sunny's gate.
+// - Water Sunny, the shy sunflower, then let her grow while you're NOT
+//   watching. She blooms around the workshop keycard.
 (function () {
   const { gfx, font } = window.ER;
   const D = gfx.define;
@@ -109,49 +113,102 @@
     }
   }
   for (let st = 0; st < 5; st++) D('sunny_' + st, 16, 32, (p) => sunny(p, st));
+  D('cactuspot', 16, 16, (p) => {
+    p.box(4, 10, 8, 6, 2, 3); p.hline(5, 11, 6, 1);
+    p.rbox(6, 1, 4, 10, 1, 3); p.rbox(2, 4, 3, 5, 1, 3); p.rbox(11, 3, 3, 5, 1, 3);
+    p.px(7, 3, 0); p.px(8, 6, 0); p.px(7, 8, 0); p.px(3, 6, 0); p.px(12, 5, 0);
+  });
+  D('fernpot', 16, 16, (p) => {
+    p.box(4, 10, 8, 6, 2, 3); p.hline(5, 11, 6, 1);
+    for (const [x0, y0, x1, y1] of [[8, 10, 2, 3], [8, 10, 14, 3], [8, 10, 8, 0], [8, 10, 1, 8], [8, 10, 15, 8]]) {
+      p.line(x0, y0, x1, y1, 3);
+      p.line(x0, y0 - 1, x1, y1 + 1, 1);
+    }
+  });
+  D('sunpatch', 16, 16, (p) => {
+    p.rect(0, 0, 16, 16, 1); p.rect(1, 1, 14, 14, 0); p.circle(8, 8, 2, 1); p.line(2, 2, 5, 5, 1); p.line(13, 2, 10, 5, 1); p.line(2, 13, 5, 10, 1); p.line(13, 13, 10, 10, 1);
+  });
+  D('shadepatch', 16, 16, (p) => { p.rect(0, 0, 16, 16, 2); p.dither(0, 0, 16, 16, 3); p.rect(3, 3, 10, 10, 2); });
+  D('ivydoor', 16, 16, (p) => {
+    p.rect(0, 0, 16, 16, 3); p.rect(2, 1, 12, 15, 1);
+    for (const [x, y] of [[2, 1], [7, 2], [11, 0], [4, 6], [10, 7], [1, 10], [6, 11], [12, 12], [3, 14], [9, 14]]) { p.circle(x + 1, y + 1, 2, 2); p.px(x + 1, y, 0); }
+    p.line(1, 0, 4, 15, 3); p.line(14, 0, 11, 15, 3); p.line(4, 4, 12, 9, 3);
+  });
+  D('barrel', 16, 16, (p) => {
+    p.rbox(2, 2, 12, 14, 1, 3); p.hline(3, 5, 10, 3); p.hline(3, 12, 10, 3);
+    p.rect(3, 2, 10, 3, 2); p.hline(4, 3, 8, 0); p.vline(6, 6, 5, 2); p.vline(10, 6, 5, 2);
+  });
+  D('flowerpot', 16, 16, (p) => {
+    p.box(4, 11, 8, 5, 2, 3); p.vline(8, 6, 5, 3); p.px(6, 8, 1); p.px(7, 8, 1); p.px(9, 9, 1); p.px(10, 9, 1);
+    for (let a = 0; a < 6; a++) { const an = a / 6 * Math.PI * 2; p.circle(Math.round(8 + Math.cos(an) * 3), Math.round(4 + Math.sin(an) * 3), 1, 0); }
+    p.ring(8, 4, 4, 3); p.circle(8, 4, 1, 2);
+  });
+  D('beeposter', 16, 16, (p) => {
+    p.box(1, 1, 14, 12, 0, 3);
+    p.rbox(5, 4, 6, 5, 1, 3); p.vline(7, 4, 5, 3); p.vline(9, 4, 5, 3);
+    p.circle(4, 4, 2, 0); p.ring(4, 4, 2, 2); p.circle(12, 4, 2, 0); p.ring(12, 4, 2, 2);
+    p.hline(3, 10, 10, 2);
+  });
+
+  // ---------------------------------------------------------------- the bee trail (UV ink)
+  // Nectar guides on flower A point right; dots lead to flower B, whose guide
+  // points down; dots lead to the planter holding the shears.
+  const TARGET = [6, 11];
+  function drawGuides(g, sx, sy) {
+    const P = gfx.painter(g);
+    const arrow = (x, y, dir) => {
+      if (dir === 'r') { P.hline(x - 3, y, 7, 'I'); P.px(x + 2, y - 1, 'I'); P.px(x + 2, y + 1, 'I'); P.px(x + 1, y - 2, 'I'); P.px(x + 1, y + 2, 'I'); }
+      else { P.vline(x, y - 3, 7, 'I'); P.px(x - 1, y + 2, 'I'); P.px(x + 1, y + 2, 'I'); P.px(x - 2, y + 1, 'I'); P.px(x + 2, y + 1, 'I'); }
+    };
+    arrow(sx + 24, sy + 116, 'r');
+    arrow(sx + 104, sy + 116, 'd');
+    P.ring(sx + 104, sy + 184, 7, 'I');
+  }
+  function drawTrail(g, sx, sy) {
+    const P = gfx.painter(g);
+    for (let x = 36; x <= 92; x += 8) { P.px(sx + x, sy + 120, 'I'); P.px(sx + x + 1, sy + 120, 'I'); P.px(sx + x, sy + 121, 'I'); P.px(sx + x + 1, sy + 121, 'I'); }
+    for (let y = 132; y <= 172; y += 8) { P.px(sx + 104, sy + y, 'I'); P.px(sx + 105, sy + y, 'I'); P.px(sx + 104, sy + y + 1, 'I'); P.px(sx + 105, sy + y + 1, 'I'); }
+  }
 
   // ---------------------------------------------------------------- helpers
-  const PLATES = [[2, 9], [7, 5]];
-  const CRATES = { crateA: [3, 4], crateB: [6, 8] };
+  const SUN = [3, 5], SHADE = [7, 4];
+  const POTS = { cactus: [3, 3], fern: [5, 5] };
   const GROW_STEP = 220; // frames of "not watching" per growth stage
   const sunnyStage = (ctx) => (ctx.flag('cardTaken') ? 4 : Math.min(3, Math.floor((ctx.flag('grow') || 0) / GROW_STEP)));
   const inGreenhouse = (ctx) => ctx.room === 'lab' && ctx.player.x >= 9;
+  const at = (ctx, id, [x, y]) => { const o = ctx.obj(id); return o.x === x && o.y === y; };
 
-  function ink(text, px, py) {
-    return {
-      x: Math.floor(px / 16), y: Math.floor(py / 16), ink: true, layer: 'floor',
-      draw: (g, sx, sy) => font.draw(g, text, sx + (px % 16), sy + (py % 16), gfx.color('I')),
-    };
-  }
-
-  async function checkPlates(ctx) {
+  async function checkPlants(ctx) {
     if (ctx.flag('gateOpen')) return;
-    const covered = PLATES.every(([x, y]) => ctx.objectsAt(x, y).some((o) => o.id === 'crateA' || o.id === 'crateB'));
-    if (!covered) { if (PLATES.some(([x, y]) => ctx.objectsAt(x, y).some((o) => o.pushable))) ctx.sfx('click'); return; }
-    ctx.set('gateOpen');
-    const gate = ctx.obj('gate'); gate.walkable = true;
-    await ctx.wait(250);
-    ctx.sfx('door'); ctx.shake(16);
-    await ctx.say('CLUNK! Both plates are down. The greenhouse gate grinds open.');
+    const cactusSun = at(ctx, 'cactus', SUN), fernShade = at(ctx, 'fern', SHADE);
+    if (cactusSun && fernShade) {
+      ctx.set('gateOpen'); ctx.obj('gate').walkable = true;
+      await ctx.wait(250); ctx.sfx('door'); ctx.shake(16);
+      await ctx.say('The Plant Happiness Sensor chimes: "ALL PLANTS HAPPY!" The gate to Sunny\'s corner slides open.');
+      return;
+    }
+    if (at(ctx, 'cactus', SHADE) || at(ctx, 'fern', SUN)) {
+      ctx.sfx('error');
+      await ctx.say('The Plant Happiness Sensor buzzes: "UNHAPPY PLANT DETECTED." Check its tag.');
+    }
   }
 
   // ---------------------------------------------------------------- stage
   ER.registerStage({
     id: 'greenhouse',
-    title: 'The Greenhouse Lab',
-    short: 'Lab',
-    blurb: "You're house-sitting Dr. Moss's lab. The door locked itself, and her keycard is nowhere to be found.",
+    title: 'The Greenhouse',
+    short: 'Greenhouse',
+    blurb: "Aunt Wren's greenhouse. Her workshop door is here... and it wants a keycard.",
     music: 'room',
     start: { room: 'lab', x: 4, y: 9, dir: 'up' },
     intro: [
-      "You promised Dr. Moss you'd water her plants while she's away.",
-      'Then the lab door hissed shut behind you. "KEYCARD REQUIRED," it says, smugly.',
+      "Warm, damp air. Aunt Wren's greenhouse is overflowing with plants.",
+      'At the far wall: her WORKSHOP door, with a card reader. A sticky note on it: "Sunny is minding my keycard. Be nice to her. -W"',
     ],
-    tiles: { G: { sprite: 'glass', solid: true, text: 'A wall of thick glass. Behind it, the greenhouse.' } },
+    tiles: { G: { sprite: 'glass', solid: true, text: 'A wall of thick glass. Behind it, a sunflower in a pot.' } },
 
-    // Seeing the world in VIOLET counts as finding the ink.
     onFrame(ctx) {
-      if (ctx.palette === 'VIOLET' && !ctx.flag('sawInk')) ctx.set('sawInk');
+      if (ctx.palette === 'VIOLET' && ctx.room === 'lab' && !ctx.flag('sawInk')) ctx.set('sawInk');
       // Sunny grows only while you're not watching.
       if (ctx.flag('watered') && !ctx.flag('bloomed') && !inGreenhouse(ctx)) {
         const before = sunnyStage(ctx);
@@ -160,12 +217,13 @@
         if (sunnyStage(ctx) >= 3) ctx.set('bloomed');
       }
     },
-    onPush: checkPlates,
+    onPush: checkPlants,
 
     items: {
+      shears: { name: 'Pruning shears', desc: 'Sharp garden shears, a little muddy.' },
       can: { name: 'Watering can', desc: 'An empty watering can.' },
-      canFull: { name: 'Full watering can', desc: 'A watering can, sloshing with water.' },
-      keycard: { name: 'Keycard', desc: 'DR. MOSS - LEVEL 3 ACCESS. A little damp, and smells of sunflower.' },
+      canFull: { name: 'Full watering can', desc: 'A watering can, sloshing with rainwater.' },
+      keycard: { name: 'Keycard', desc: 'E. WREN - WORKSHOP. A little damp, and smells of sunflower.' },
     },
 
     rooms: {
@@ -185,84 +243,101 @@
           ',,,,,,,,,G""""',
         ],
         objects: [
-          Object.assign(ink('PHONE ME: M-O-S-S-L-A-B', 4, 181), { id: 'ink1' }),
-          Object.assign(ink('NO STARING', 162, 118), { id: 'ink2' }),
-          ...PLATES.map(([x, y], i) => ({ id: 'plate' + i, x, y, sprite: 'plate', solid: false, layer: 'floor', text: 'A pressure plate set into the floor. It needs something heavy on it.' })),
-          { id: 'scuffs', x: 5, y: 1, h: 2, solid: false, layer: 'floor', draw: (g, sx, sy) => { gfx.blit(g, 'scuffs', sx, sy); gfx.blit(g, 'scuffs', sx, sy + 16); } },
+          { id: 'trail', x: 2, y: 7, ink: true, layer: 'floor', draw: (g, sx, sy) => drawTrail(g, sx - 32, sy - 112) },
+          { id: 'sun', x: SUN[0], y: SUN[1], sprite: 'sunpatch', solid: false, layer: 'floor', text: 'A bright patch of sunlight from the skylight. Well, moonlight right now, but the sensor counts it.' },
+          { id: 'shade', x: SHADE[0], y: SHADE[1], sprite: 'shadepatch', solid: false, layer: 'floor', text: 'A cool, deep patch of shade under a hanging shelf.' },
           {
             id: 'door', x: 1, y: 0, sprite: (ctx) => (ctx.flag('out') ? 'door_open' : 'door'),
-            text: 'The lab door. A red light blinks on the card reader beside it.',
+            text: 'The WORKSHOP door. Light glows under it. A card reader blinks beside it.',
             onUse: { keycard: (ctx) => swipe(ctx) },
           },
           {
             id: 'reader', x: 2, y: 0, sprite: (ctx) => (ctx.flag('out') ? 'reader_ok' : 'reader'),
             onInteract: async (ctx) => {
               if (ctx.has('keycard')) { if (await ctx.yes('Swipe the keycard?')) await swipe(ctx); return; }
-              ctx.sfx('error'); await ctx.say('"KEYCARD REQUIRED." The little light blinks red, smugly.');
+              ctx.sfx('error'); await ctx.say('"KEYCARD REQUIRED." The little light blinks red.');
             },
             onUse: { keycard: (ctx) => swipe(ctx) },
           },
           {
-            id: 'crack', x: 5, y: 0, sprite: 'crackwall', walkable: true,
-            text: 'The wall here is cracked, and you can feel a faint draft...',
-            onEnter: async (ctx) => {
-              if (!ctx.flag('foundCloset')) ctx.set('foundCloset');
-              await ctx.warp('closet', 2, 3, 'up');
-              if (!ctx.flag('closetSeen')) { ctx.set('closetSeen'); await ctx.say("You push right through the wall! It's just a painted curtain.", "Dr. Moss's secret supply closet."); }
+            id: 'poster', x: 4, y: 0, sprite: 'beeposter',
+            onInteract: async (ctx) => {
+              await ctx.paper({
+                title: 'BEES SEE ULTRAVIOLET',
+                lines: ['Flowers hide patterns', 'called NECTAR GUIDES.', 'We can\'t see them.', 'Bees see ultraviolet,', 'so to bees they glow:', 'arrows to the nectar!', '"My shears are where', ' a bee would end up."', '              -W'],
+              });
+              ctx.set('readPoster');
             },
           },
-          { id: 'board', x: 6, y: 0, w: 2, sprite: 'whiteboard', text: ['Equations, and a doodle of a sunflower wearing sunglasses.', '"SUNNY: DAY 41. STILL SHY."'] },
+          {
+            id: 'ivy', x: 5, y: 0, sprite: (ctx) => (ctx.flag('ivyCut') ? 'door_open' : 'ivydoor'),
+            onInteract: async (ctx) => {
+              if (ctx.flag('ivyCut')) return;
+              await ctx.say('A door labeled "POTTING SHED", completely smothered in thick, woody ivy.', "You can't pull it off by hand. You'd need something to cut it.");
+            },
+            onUse: {
+              shears: async (ctx) => {
+                ctx.set('ivyCut'); ctx.obj('ivy').walkable = true; ctx.sfx('rustle');
+                await ctx.say('Snip, snip, SNIP! You hack through the ivy. The potting shed door creaks open.');
+              },
+            },
+            onEnter: async (ctx) => {
+              await ctx.warp('shed', 2, 3, 'up');
+            },
+          },
+          {
+            id: 'uv', x: 3, y: 1, sprite: 'uvlamp',
+            text: (ctx) => ctx.palette === 'VIOLET'
+              ? ['A broken blacklight.', "...Though right now the whole world looks like it's under one."]
+              : ['A blacklight lamp, for seeing what bees see. The bulb is smashed to bits.', 'If only you could change how EVERYTHING looks...'],
+          },
+          { id: 'barrel', x: 7, y: 1, sprite: 'barrel', text: 'A rain barrel, full to the brim with rainwater. Plants love rainwater.',
+            onUse: {
+              can: async (ctx) => { ctx.swap('can', 'canFull'); ctx.sfx('splash'); await ctx.say('You dunk the watering can and fill it with rainwater.'); },
+              canFull: (ctx) => ctx.say("It's already full."),
+            } },
           {
             id: 'reset', x: 8, y: 0, sprite: 'resetbtn',
             onInteract: async (ctx) => {
-              if (ctx.flag('gateOpen')) return ctx.say('A big button labeled "CRATE RESET". The gate is already open, though.');
-              if (await ctx.yes('A button labeled "CRATE RESET". Press it?')) {
+              if (ctx.flag('gateOpen')) return ctx.say('A button labeled "RESET POTS". No need now.');
+              if (await ctx.yes('A button labeled "RESET POTS". Press it?')) {
                 const p = ctx.player;
-                if (Object.values(CRATES).some(([x, y]) => p.x === x && p.y === y)) return ctx.say("You're standing where a crate needs to go. Step aside first.");
-                for (const id in CRATES) { const o = ctx.obj(id); [o.x, o.y] = CRATES[id]; }
+                if (Object.values(POTS).some(([x, y]) => p.x === x && p.y === y)) return ctx.say("You're standing where a pot goes back. Step aside first.");
+                for (const id in POTS) { const o = ctx.obj(id); [o.x, o.y] = POTS[id]; }
                 ctx.sfx('push'); ctx.flash();
               }
             },
           },
-          { id: 'beakers', x: 0, y: 0, h: 2, sprite: 'beakers', text: ['Shelves of bubbling beakers.', 'One is labeled "DO NOT DRINK (AGAIN)".'] },
-          {
-            id: 'uv', x: 3, y: 1, sprite: 'uvlamp',
-            text: (ctx) => ctx.palette === 'VIOLET'
-              ? ['A broken blacklight lamp.', '...Though right now, the whole world looks like it\'s under one.']
-              : ['A blacklight lamp, for reading invisible ink. Its bulb is smashed to bits.', 'If only you could change how EVERYTHING looks...'],
-          },
-          { id: 'counter1', x: 6, y: 1, sprite: 'counter', text: 'A lab counter. Spotless, apart from a coffee ring.' },
-          {
-            id: 'sink', x: 7, y: 1, sprite: 'sink', text: 'A deep lab sink. The tap works.',
-            onUse: {
-              can: async (ctx) => { ctx.swap('can', 'canFull'); ctx.sfx('splash'); await ctx.say('You fill the watering can to the brim.'); },
-              canFull: (ctx) => ctx.say("It's already full."),
-            },
-          },
-          { id: 'counter2', x: 8, y: 1, sprite: 'counter', text: 'A lab counter. There is a jar of sunflower seeds labeled "SNACKS (MINE)".' },
-          {
-            id: 'desk', x: 0, y: 4, w: 2, sprite: 'labdesk',
+          { id: 'seeds', x: 0, y: 0, h: 2, sprite: 'seedboxes', text: 'Seed boxes, labeled by how much sun each plant wants: FULL SUN, PART SHADE, FULL SHADE.' },
+          { id: 'bench', x: 0, y: 4, w: 2, sprite: 'labbench', text: ['A potting bench covered in soil.', 'A note: "Stop writing in invisible ink, Eloise! You keep breaking the blacklight." (She wrote it to herself.)'] },
+          { id: 'cactus', x: POTS.cactus[0], y: POTS.cactus[1], sprite: 'cactuspot', pushable: true, text: ['A potted cactus. Its tag: "DESERT PLANT. Needs FULL SUN. Hates damp shade."', 'It would slide if you pushed it.'] },
+          { id: 'fern', x: POTS.fern[0], y: POTS.fern[1], sprite: 'fernpot', pushable: true, text: ['A potted fern. Its tag: "FOREST-FLOOR PLANT. Loves SHADE. Strong sun scorches it."', 'It would slide if you pushed it.'] },
+          { id: 'flowerA', x: 1, y: 7, sprite: 'flowerpot', text: 'A pot of bright flowers. A bee would love these.' },
+          { id: 'flowerB', x: 6, y: 7, sprite: 'flowerpot', text: 'Another pot of flowers, buzzing faintly.' },
+          { id: 'guides', x: 1, y: 7, ink: true, layer: 'top', draw: (g, sx, sy) => drawGuides(g, sx - 16, sy - 112) },
+          ...[1, 2, 3, 4, 5, 6, 7].map((x) => ({
+            id: 'herb' + x, x, y: 11, sprite: 'planter',
             onInteract: async (ctx) => {
-              const [fx] = ctx.game.facing();
-              if (fx === 1) return ctx.say('A sticky note: "Note to self: STOP writing important things in invisible ink! You keep breaking the blacklight. -M"');
-              await phone(ctx);
+              const names = { 1: 'basil', 2: 'thyme', 3: 'mint', 4: 'sage', 5: 'parsley', 6: 'lavender', 7: 'chives' };
+              if (x === TARGET[0] && ctx.flag('sawInk') && !ctx.flag('gotShears')) {
+                await ctx.say('The bee trail ends right here, at the lavender. You dig into the soil...');
+                ctx.set('gotShears'); await ctx.give('shears'); return;
+              }
+              await ctx.say(`A planter of ${names[x]}.` + (x === TARGET[0] && !ctx.flag('gotShears') ? ' Bees would love it.' : ''));
             },
-          },
-          { id: 'bench', x: 4, y: 6, w: 2, sprite: 'labbench', text: 'A lab bench covered in seed trays and a microscope.' },
-          { id: 'crateA', x: 3, y: 4, sprite: 'crate', pushable: true, text: 'A heavy crate of potting soil. It slides if you push it.' },
-          { id: 'crateB', x: 6, y: 8, sprite: 'crate', pushable: true, text: 'A heavy crate of potting soil. It slides if you push it.' },
+          })),
           {
             id: 'gate', x: 9, y: 6, sprite: (ctx) => (ctx.flag('gateOpen') ? 'gate_open' : 'gate'),
-            text: (ctx) => (ctx.flag('gateOpen') ? 'The gate is open.' : ['A locked glass gate into the greenhouse.', 'A label: "OPENS WHEN BOTH PLATES ARE WEIGHED DOWN."']),
+            text: (ctx) => (ctx.flag('gateOpen') ? 'The gate is open.' : ['A glass gate wired to a gadget: the PLANT HAPPINESS SENSOR.', 'It watches a patch of sun and a patch of shade. "OPENS WHEN EVERY PLANT IS HAPPY."']),
           },
-          // Greenhouse
+          // Sunny's corner
           {
             id: 'sunny', x: 12, y: 4, h: 2, sprite: (ctx) => 'sunny_' + sunnyStage(ctx),
             onInteract: async (ctx) => {
               const st = sunnyStage(ctx);
-              if (st === 3) { ctx.set('cardTaken'); await ctx.say('Sunny has bloomed! Tucked in the middle of the flower...'); await ctx.give('keycard'); return; }
-              if (st === 4) return ctx.say('Sunny basks in the light, looking very pleased with herself.');
-              if (!ctx.flag('watered')) return ctx.say('A sunflower bud in a pot. Its soil is bone dry.', "Something glints deep inside the bud, but it's shut tight.");
+              if (st === 3) { ctx.set('cardTaken'); await ctx.say('Sunny has bloomed! Tucked in the middle of her flower...'); await ctx.give('keycard'); return; }
+              if (st === 4) return ctx.say('Sunny basks, very pleased with herself.');
+              if (!ctx.flag('watered')) return ctx.say('Sunny, a sunflower bud in a pot. Her soil is bone dry.', 'Something glints deep inside the bud, but it is shut tight.');
               if (!ctx.flag('stared')) { ctx.set('stared'); return ctx.say('Sunny has soaked up the water... and is just sitting there.', 'You stare at her. She seems to stare back. Awkward.'); }
               await ctx.say("Nothing's happening while you're watching.");
             },
@@ -275,15 +350,14 @@
               can: (ctx) => ctx.say('The watering can is empty.'),
             },
           },
-          { id: 'sign', x: 11, y: 2, sprite: 'sign', text: ['"SUNNY (Helianthus timidus)"', '"Water when dry. VERY shy: she will NOT grow while anyone is watching!"'] },
-          { id: 'p1', x: 10, y: 1, sprite: 'planter', text: 'A planter of basil. It smells amazing.' },
-          { id: 'p2', x: 13, y: 1, sprite: 'planter', text: 'A planter of tomatoes. Not ripe yet.' },
-          { id: 'p3', x: 13, y: 8, sprite: 'planter', text: 'Mint. It is trying to take over the whole greenhouse.' },
-          { id: 'p4', x: 10, y: 10, sprite: 'plant', text: 'A small lemon tree. One lemon.' },
-          { id: 'p5', x: 13, y: 11, sprite: 'planter', text: 'Strawberries! You resist. Barely.' },
+          { id: 'sign', x: 11, y: 2, sprite: 'sign', text: ['"SUNNY the sunflower. Keeper of my keycard."', '"Water when dry. VERY shy: she will NOT grow while anyone is watching! -W"'] },
+          { id: 'p1', x: 10, y: 1, sprite: 'planter', text: 'Tomatoes, not quite ripe.' },
+          { id: 'p2', x: 13, y: 1, sprite: 'planter', text: 'Strawberries! You resist. Barely.' },
+          { id: 'p3', x: 13, y: 8, sprite: 'planter', text: 'Mint, trying to take over the whole greenhouse.' },
+          { id: 'p4', x: 10, y: 10, sprite: 'plant', text: 'A small lemon tree with exactly one lemon.' },
         ],
       },
-      closet: {
+      shed: {
         map: [
           'LLLLLL',
           ',,,,,,',
@@ -297,10 +371,9 @@
             draw: (g, sx, sy) => { const p = gfx.painter(g); p.rect(sx, sy, 16, 16, 0); p.dither(sx, sy, 16, 16, 1); },
             onEnter: (ctx) => ctx.warp('lab', 5, 1, 'down'),
           },
-          { id: 'coats', x: 0, y: 0, w: 2, sprite: 'coats', text: 'Three lab coats. All of them have seeds in the pockets.' },
-          Object.assign(ink('HI! -M', 30, 4), { id: 'ink3', layer: 'top' }),
-          { id: 'seeds', x: 5, y: 0, h: 2, sprite: 'seedboxes', text: 'Boxes of seeds, sorted by how shy the plants are.' },
-          { id: 'mop', x: 0, y: 3, sprite: 'mop', text: 'A mop in a bucket. The water is suspiciously green.' },
+          { id: 'coats', x: 0, y: 0, w: 2, sprite: 'coats', text: 'Gardening aprons, every pocket full of seeds.' },
+          { id: 'seeds2', x: 5, y: 0, h: 2, sprite: 'seedboxes', text: 'More seed boxes. One is labeled "SUNNY\'S BABY PICTURES".' },
+          { id: 'mop', x: 0, y: 3, sprite: 'mop', text: 'A bucket of compost. It smells exactly like compost.' },
           {
             id: 'canObj', x: 3, y: 1, sprite: 'can', visible: (ctx) => !ctx.flag('gotCan'),
             onInteract: async (ctx) => { ctx.set('gotCan'); await ctx.say("A watering can! It's empty."); await ctx.give('can'); },
@@ -311,70 +384,42 @@
 
     hints: [
       {
-        done: (ctx) => ctx.flag('sawInk') || ctx.flag('calledMoss'),
+        done: (ctx) => ctx.flag('sawInk') || ctx.flag('gotShears'),
         hints: [
-          'Dr. Moss writes in invisible ink, but her blacklight is broken. Is there another way to change how everything looks?',
-          'Not everything can be solved inside the room. Check your START menu.',
-          'In OPTIONS, change COLOR to VIOLET, then look around the floor.',
+          'Read the bee poster. Aunt Wren hid her shears at the end of a trail only bees can see, but her blacklight is broken.',
+          "You can't fix the lamp. Is there another way to change how EVERYTHING looks? Check the MENU.",
+          'In MENU > OPTIONS, change COLOR to VIOLET, then look at the flowers.',
         ],
       },
       {
-        done: (ctx) => ctx.flag('calledMoss'),
-        hints: [
-          "The ink spells out letters, but phones dial numbers. Look at the phone's keys.",
-          'Each phone key has letters: M and O are on 6, S on 7, L on 5, A and B on 2.',
-          'Dial 6677522 on the desk phone.',
-        ],
+        done: (ctx) => ctx.flag('gotShears'),
+        hints: ['Follow the glowing nectar guides: flower, dots, flower, dots...', 'The trail ends at the lavender planter, second from the right along the bottom. Search it.'],
       },
-      {
-        done: (ctx) => ctx.flag('gotCan'),
-        hints: [
-          "The voicemail mentioned a closet behind a cracked wall. The scuff marks on the floor lead somewhere.",
-          'Walk straight into the cracked part of the top wall.',
-        ],
-      },
+      { done: (ctx) => ctx.flag('ivyCut'), hints: ['Use the pruning shears on the ivy-covered potting shed door.'] },
+      { done: (ctx) => ctx.flag('gotCan'), hints: ['Go into the potting shed and look around.'] },
       {
         done: (ctx) => ctx.flag('gateOpen'),
-        hints: ['The greenhouse gate opens when both floor plates are weighed down.', 'Push the two crates onto the two plates. Press CRATE RESET on the wall if one gets stuck.'],
+        hints: [
+          'The Plant Happiness Sensor watches the sun patch and the shade patch. Read the tags on the two pots.',
+          'The cactus needs sun; the fern needs shade. Push each pot onto its patch. RESET POTS is on the wall if one gets stuck.',
+        ],
       },
-      { done: (ctx) => ctx.has('canFull') || ctx.flag('watered'), hints: ['Sunny needs water. Fill the watering can at the sink.'] },
-      { done: (ctx) => ctx.flag('watered'), hints: ['USE the full watering can on Sunny, the sunflower bud in the greenhouse.'] },
+      { done: (ctx) => ctx.has('canFull') || ctx.flag('watered'), hints: ['Fill the watering can at the rain barrel.'] },
+      { done: (ctx) => ctx.flag('watered'), hints: ['USE the full watering can on Sunny.'] },
       {
         done: (ctx) => ctx.flag('bloomed'),
-        hints: ['Read the sign next to Sunny.', "She won't grow while you're watching. Leave the greenhouse for a while, then come back."],
+        hints: ['Read the sign next to Sunny.', "She won't grow while you're watching. Leave her corner for a while, then come back."],
       },
-      { done: (ctx) => ctx.has('keycard') || ctx.flag('out'), hints: ['Sunny has bloomed. Take a look inside the flower.'] },
-      { done: (ctx) => ctx.flag('out'), hints: ['Swipe the keycard at the reader next to the lab door.'] },
+      { done: (ctx) => ctx.has('keycard') || ctx.flag('out'), hints: ['Sunny has bloomed. Look inside the flower.'] },
+      { done: (ctx) => ctx.flag('out'), hints: ['Swipe the keycard at the reader beside the workshop door.'] },
     ],
   });
-
-  async function phone(ctx) {
-    await ctx.say('A desk phone, with a label: "LAB 555-0199".');
-    const n = await ctx.keypad({ title: 'LAB PHONE', max: 11 });
-    if (!n) return;
-    ctx.sfx('beep');
-    await ctx.wait(300);
-    if (n === '6677522') {
-      for (let k = 0; k < 2; k++) { ctx.tone(440, 0.4, { type: 'sine', vol: 0.05 }); ctx.tone(480, 0.4, { type: 'sine', vol: 0.05 }); await ctx.wait(900); }
-      ctx.set('calledMoss');
-      await ctx.say('*click* "Hiii, you\'ve reached Dr. Moss! Leave a message!"');
-      await ctx.say('"And if this is ME again, having forgotten AGAIN: the spare keycard is tucked inside Sunny\'s bud."');
-      await ctx.say('"She only opens up after a good drink. The watering can\'s in the supply closet, behind the cracked wall."', '"Oh, and don\'t STARE at her. She hates that. Byeee!" *beep*');
-    } else if (n === '5550199') {
-      ctx.tone(480, 0.25, { vol: 0.05 }); await ctx.wait(500); ctx.tone(480, 0.25, { vol: 0.05 });
-      await ctx.say("Busy tone. You're calling the phone you're holding.");
-    } else if (['911', '999', '112'].includes(n)) {
-      await ctx.say('"This is a game, so there are no emergency services here... but good instinct!"');
-    } else {
-      ctx.tone(950, 0.3, { vol: 0.04 }); await ctx.wait(330); ctx.tone(1400, 0.3, { vol: 0.04 }); await ctx.wait(330); ctx.tone(1800, 0.4, { vol: 0.04 });
-      await ctx.say('"The number you have dialed is not in service."');
-    }
-  }
 
   async function swipe(ctx) {
     if (!ctx.has('keycard')) return;
     ctx.sfx('unlock'); ctx.set('out');
-    await ctx.say('BEEP. The light turns green, and the door hisses open.');
-    await ctx.win(["You slip out, leaving a note: \"Watered Sunny. Didn't stare. Mostly.\""]);
+    await ctx.say('BEEP. The light turns green and the workshop door swings open.');
+    await ctx.say('Inside, surrounded by gadgets, sits Great-Aunt Wren with a birthday cake.', `"${ctx.name}! You found me! Stars, music AND plants. You really do think like me."`);
+    await ctx.win(['"Now, who wants cake? And maybe... the spare key to the manor?"', 'THE END. Happy birthday, Aunt Eloise.']);
   }
 })();

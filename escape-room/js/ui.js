@@ -177,11 +177,13 @@
         g.fillStyle = C(2); g.fillRect(x, y0, bw, 2); g.fillRect(x, y0 + 20, bw, 2);
         const sym = String(this.wheels[k][this.v[k]]);
         g.save(); g.beginPath(); g.rect(x, y0 + 2, bw, 18); g.clip();
-        txt(g, sym, x + Math.round((bw - sym.length * 6) / 2) + 1, y0 + 7 + this.anim[k], 3);
+        if (this.o.drawSymbol) this.o.drawSymbol(g, sym, x + bw / 2, y0 + 11 + this.anim[k]);
+        else txt(g, sym, x + Math.round((bw - sym.length * 6) / 2) + 1, y0 + 7 + this.anim[k], 3);
         g.restore();
-        if (k === this.i && (this.t >> 4) % 2 === 0) { txt(g, '▲', x + 6, y0 - 12, 3); txt(g, '▼', x + 6, y0 + 27, 3); }
+        const sh = k === this.i ? ((this.t >> 4) % 2 ? 2 : 3) : 1;
+        txt(g, '\u25b2', x + 6, y0 - 12, sh); txt(g, '\u25bc', x + 6, y0 + 27, sh);
       }
-      txt(g, 'A:OPEN  B:BACK', fx + 22, fy + fh - 14, 2);
+      ui.button(g, 'OPEN', 34, fy + fh - 18); ui.button(g, 'BACK', 92, fy + fh - 18);
     }
   }
   ui.DialLock = DialLock;
@@ -209,7 +211,7 @@
       const a = (this.h / 12) * Math.PI * 2 - Math.PI / 2;
       for (let d = -1; d <= 1; d++) p.line(cx + d * Math.round(Math.sin(a)), cy - d * Math.round(Math.cos(a)), Math.round(cx + Math.cos(a) * 24), Math.round(cy + Math.sin(a) * 24), 3);
       p.circle(cx, cy, 3, 3); p.px(cx, cy, 1);
-      txt(g, this.o.footer || '◀▶ TURN  A:SET', 36, 120, 2);
+      ui.button(g, 'SET', 34, 118); ui.button(g, 'BACK', 92, 118);
     }
   }
   ui.ClockFace = ClockFace;
@@ -260,7 +262,8 @@
         const L = LETTERS[key];
         if (L && this.o.letters !== false) txt(g, L, cx + 37 - L.length * 6, cy + 6, lit ? 0 : 2);
       }
-      txt(g, this.o.footer || '*:CLEAR #:' + (this.o.submit || 'CALL') + ' B:BACK', 18, 128, 2);
+      txt(g, this.o.footer || '*:CLEAR  #:' + (this.o.submit || 'CALL'), 18, 128, 2);
+      ui.button(g, 'BACK', 110, 125);
     }
   }
   ui.Keypad = Keypad;
@@ -310,7 +313,7 @@
       const y = 44 + NROWS.length * 12 + 4;
       txt(g, 'DEL', 34, y); txt(g, 'END', 100, y);
       if (this.r === NROWS.length) txt(g, '▶', this.c === 0 ? 27 : 93, y);
-      txt(g, 'or just type!', 42, 132, 2);
+      txt(g, 'tap letters, or type', 20, 132, 2);
     }
   }
   ui.NameEntry = NameEntry;
@@ -325,5 +328,62 @@
     ui.frame(g, (W - w) >> 1, 2, w, 16);
     txt(g, t.text, ((W - w) >> 1) + 6, 6);
     if (--t.t <= 0) ui.toasts.shift();
+  };
+
+  // ------------------------------------------------------------------ Taps
+  // Small framed button used by widgets so touch players can see what to tap.
+  ui.button = (g, label, x, y) => {
+    const w = label.length * 6 + 8;
+    g.fillStyle = C(2); g.fillRect(x, y, w, 13);
+    g.fillStyle = C(0); g.fillRect(x + 1, y + 1, w - 2, 11);
+    txt(g, label, x + 4, y + 3, 3);
+  };
+  const inR = (x, y, rx, ry, rw, rh) => x >= rx && x < rx + rw && y >= ry && y < ry + rh;
+  ui.inR = inR;
+
+  Dialog.prototype.click = function (x, y, inp) { inp.pulse('A'); };
+  Paper.prototype.click = function (x, y, inp) { inp.pulse('A'); };
+  Choice.prototype.click = function (x, y, inp) {
+    if (this.footer && y >= 96) return;
+    if (!inR(x, y, this.x, this.y, this.w, this.h)) { inp.pulse('B'); return; }
+    const i = Math.floor((y - this.y - 3) / 12);
+    if (i >= 0 && i < this.options.length) { this.i = i; inp.pulse('A'); }
+  };
+  DialLock.prototype.click = function (x, y, inp) {
+    const n = this.wheels.length, bw = 18, gap = 6, total = n * bw + (n - 1) * gap;
+    const x0 = Math.round((W - total) / 2), y0 = 56;
+    if (y >= 96) { inp.pulse(x < 80 ? 'A' : 'B'); return; }
+    for (let k = 0; k < n; k++) {
+      const wx = x0 + k * (bw + gap);
+      if (x >= wx - 3 && x < wx + bw + 3 && y >= y0 - 16 && y < y0 + 38) {
+        this.i = k;
+        const m = this.wheels[k].length;
+        if (y < y0 + 11) { this.v[k] = (this.v[k] + 1) % m; this.anim[k] = -4; }
+        else { this.v[k] = (this.v[k] + m - 1) % m; this.anim[k] = 4; }
+        audio.sfx('click');
+        return;
+      }
+    }
+  };
+  ClockFace.prototype.click = function (x, y, inp) {
+    if (y >= 114) { inp.pulse(x < 80 ? 'A' : 'B'); return; }
+    const dx = x - 80, dy = y - 66, d = Math.hypot(dx, dy);
+    if (d < 8 || d > 48) return;
+    let h = Math.round(((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2)) * 12);
+    h = ((h % 12) + 12) % 12 || 12;
+    this.h = h; audio.sfx('click');
+  };
+  Keypad.prototype.click = function (x, y) {
+    if (y >= 122 && x >= 106) { audio.sfx('cancel'); this.done(null); return; }
+    for (let k = 0; k < 12; k++) {
+      const cx = 17 + (k % 3) * 43, cy = 40 + Math.floor(k / 3) * 21;
+      if (inR(x, y, cx, cy, 40, 19)) { this.i = k; this.press(KEYPAD[k]); return; }
+    }
+  };
+  NameEntry.prototype.click = function (x, y, inp) {
+    const ey = 44 + NROWS.length * 12 + 4;
+    if (y >= ey - 3 && y < ey + 11) { this.r = NROWS.length; this.c = x < 80 ? 0 : 1; inp.pulse('A'); return; }
+    const r = Math.floor((y - 42) / 12), c = Math.floor((x - 18) / 13);
+    if (r >= 0 && r < NROWS.length && c >= 0 && c < 9) { this.r = r; this.c = c; inp.pulse('A'); }
   };
 })();

@@ -43,6 +43,7 @@
           else setScene(stageSelect());
         }
       },
+      click(x, y, inp) { inp.pulse('A'); },
       draw() {
         g.fillStyle = gfx.ui(0); g.fillRect(0, 0, W, H);
         for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) gfx.blit(g, 'floor_check', x, y, false, 'light');
@@ -52,7 +53,7 @@
         ctr('LOCKED', 22, 3, 2); ctr('IN', 42, 2, 2);
         gfx.blit(g, 'padlock_big', 116, 24, false, 'light');
         gfx.blit(g, 'key_big', 18, 30, false, 'light');
-        ctr('an escape room adventure', 74, 2);
+        ctr('a night at Wren Manor', 74, 2);
         const step = Math.floor(t / 16) % 4;
         gfx.blit(g, `player_down_${step % 2}`, 72, 90, step === 3, 'light');
         gfx.blit(g, 'door', 52, 88, false, 'light');
@@ -63,11 +64,11 @@
     };
   }
   async function nameIntro() {
-    await ui.say('Welcome! Before you get locked in somewhere...');
-    await ui.say('...what should we call you?');
+    await ui.say('Great-Aunt Wren has invited you to Wren Manor for her birthday. She is an inventor, an astronomer, a musician, a gardener... and a terrible prankster.');
+    await ui.say('She signed the invitation "to my favorite relative". What did she call you?');
     const n = await ui.open(new ui.NameEntry({ title: 'YOUR NAME?' }));
     ER.save.data.name = n; ER.save.write();
-    await ui.say(`${n}! Remember that name. It might matter more than you think.`);
+    await ui.say(`${n}! Pack a toothbrush. And maybe a flashlight.`);
     setScene(stageSelect());
   }
 
@@ -95,6 +96,14 @@
           ER.startStage(ER.stages[i]);
         }
         if (inp.pressed('B')) { setScene(titleScene()); }
+      },
+      click(x, y, inp) {
+        if (y >= 96) return;
+        const k = Math.floor((y - 21) / 14);
+        const optRow = Math.floor((y - (24 + ER.stages.length * 14 + 1)) / 14) === 0;
+        const row = k >= 0 && k < ER.stages.length ? k : optRow ? ER.stages.length : -1;
+        if (row < 0) return;
+        if (row === i) inp.pulse('A'); else { i = row; audio.sfx('move'); }
       },
       draw() {
         g.fillStyle = gfx.ui(0); g.fillRect(0, 0, W, H);
@@ -131,7 +140,7 @@
     gfx.mode = 'light';
     const game = new ER.Game(def);
     ER.game = game;
-    setScene({ update: (inp) => game.update(inp), draw: () => { game.draw(g); ui.draw(g); ui.drawToasts(g); }, game });
+    setScene({ update: (inp) => game.update(inp), click: (x, y) => game.click(x, y), draw: () => { game.draw(g); ui.draw(g); ui.drawToasts(g); }, game });
     audio.music('music' in def ? def.music : 'room');
     game.run(async (ctx) => {
       game.fade = 1; await ctx.fadeIn(16);
@@ -152,6 +161,7 @@
     let t = 0;
     setScene({
       update(inp) { t++; if (t > 40 && (inp.pressed('A') || inp.pressed('START'))) { audio.sfx('select'); ER.toStageSelect(); } },
+      click(x, y, inp) { inp.pulse('A'); },
       draw() {
         g.fillStyle = gfx.ui(0); g.fillRect(0, 0, W, H);
         ui.frame(g, 8, 8, 144, 128);
@@ -175,6 +185,13 @@
     // last update) is then on screen, so menus never flicker between steps.
     if (acc >= 1000 / 60) scene.draw();
     while (acc >= 1000 / 60) {
+      // One tap per step: widgets handle their own, else it's an A press.
+      const tap = input.taps.shift();
+      if (tap) {
+        const top = ui.top();
+        if (top) { if (top.click) top.click(tap[0], tap[1], input); else input.pulse('A'); }
+        else if (scene.click) scene.click(tap[0], tap[1], input);
+      }
       scene.update(input);
       input.endFrame();
       acc -= 1000 / 60;
@@ -188,7 +205,7 @@
   function fit() {
     const wrap = document.getElementById('lcd');
     const r = wrap.getBoundingClientRect();
-    let s = Math.min(r.width / W, r.height / H);
+    let s = Math.min((r.width - 16) / W, (r.height - 16) / H);
     if (s >= 2) s = Math.floor(s);
     canvas.style.width = Math.floor(W * s) + 'px';
     canvas.style.height = Math.floor(H * s) + 'px';
@@ -196,5 +213,6 @@
   window.addEventListener('resize', fit);
   new ResizeObserver(fit).observe(document.getElementById('lcd'));
   fit();
-  input.bindPad(document.getElementById('device'));
+  input.bindScreen(canvas);
+  document.getElementById('menuBtn').addEventListener('click', () => { audio.unlock(); input.pulse(ui.top() ? 'B' : 'START'); });
 })();

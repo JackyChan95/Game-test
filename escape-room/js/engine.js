@@ -133,6 +133,19 @@
       if (inp.pressed('START')) { this.run(startMenu); return; }
       if (inp.pressed('A')) { this.interact(); return; }
       const d = inp.dirHeld();
+      // Tap-to-walk: follow a queued path, then run its action on arrival.
+      if (d) { this.path = null; this.pathAction = null; }
+      else if (this.path) {
+        if (this.path.length) {
+          const nd = this.path.shift(), [dx, dy] = DIRS[nd];
+          p.dir = nd;
+          if (this.blocked(p.x + dx, p.y + dy)) { this.path = this.pathAction = null; return; }
+          this.tryMove(nd, inp); return;
+        }
+        const act = this.pathAction; this.path = this.pathAction = null;
+        if (act) act();
+        return;
+      }
       if (!d) { p.wasMoving = false; p.turned = false; return; }
       // Tap a new direction to turn on the spot; hold it to walk.
       if (d !== p.dir && !p.wasMoving) { p.dir = d; p.turned = true; return; }
@@ -190,6 +203,50 @@
         if (this.stage.onPush) await this.stage.onPush(ctx, o);
       });
       return true;
+    }
+    // A tap on the world: walk there, or walk up to the thing tapped and use it.
+    click(sx, sy) {
+      const p = this.player, r = this.room;
+      if (this.busy || this.won || p.moving) return;
+      const [cx, cy] = this.camera();
+      const tx = Math.floor((sx + cx) / T), ty = Math.floor((sy + cy) / T);
+      if (tx < 0 || ty < 0 || tx >= r.w || ty >= r.h) return;
+      if (tx === p.x && ty === p.y) { this.interact(); return; }
+      const dirFrom = (x, y) => (Math.abs(tx - x) > Math.abs(ty - y) ? (tx > x ? 'right' : 'left') : (ty > y ? 'down' : 'up'));
+      if (!this.blocked(tx, ty)) {
+        const path = this.findPath([[tx, ty]]);
+        if (path) { this.path = path; this.pathAction = null; } else audio.sfx('bump');
+        return;
+      }
+      const adjacent = Math.abs(tx - p.x) + Math.abs(ty - p.y) === 1;
+      if (adjacent && this.objectsAt(tx, ty).some((o) => o.pushable)) { p.dir = dirFrom(p.x, p.y); this.tryMove(p.dir); return; }
+      const act = () => { p.dir = dirFrom(p.x, p.y); this.interact(); };
+      if (adjacent) { act(); return; }
+      const goals = [[tx, ty + 1], [tx, ty - 1], [tx - 1, ty], [tx + 1, ty]].filter(([x, y]) => !this.blocked(x, y));
+      const path = goals.length && this.findPath(goals);
+      if (path) { this.path = path; this.pathAction = act; } else audio.sfx('bump');
+    }
+    // Cheapest path to any goal tile. Tiles that trigger something (warps,
+    // piano keys) cost extra, so taps don't set them off by accident.
+    findPath(goals) {
+      const r = this.room, p = this.player, key = (x, y) => y * r.w + x;
+      const goal = new Set(goals.map(([x, y]) => key(x, y)));
+      const dist = new Map([[key(p.x, p.y), 0]]), prev = new Map(), open = [[0, p.x, p.y]];
+      while (open.length) {
+        open.sort((a, b) => a[0] - b[0]);
+        const [d, x, y] = open.shift(), k = key(x, y);
+        if (d > dist.get(k)) continue;
+        if (goal.has(k)) { const path = []; let c = k; while (prev.has(c)) { const [pk, dir] = prev.get(c); path.unshift(dir); c = pk; } return path; }
+        for (const dir in DIRS) {
+          const nx = x + DIRS[dir][0], ny = y + DIRS[dir][1];
+          if (this.blocked(nx, ny)) continue;
+          const nk = key(nx, ny);
+          const trig = !goal.has(nk) && this.objectsAt(nx, ny).some((o) => o.onEnter);
+          const nd = d + 1 + (trig ? 40 : 0);
+          if (nd < (dist.has(nk) ? dist.get(nk) : Infinity)) { dist.set(nk, nd); prev.set(nk, [k, dir]); open.push([nd, nx, ny]); }
+        }
+      }
+      return null;
     }
     facing() { const p = this.player, [dx, dy] = DIRS[p.dir]; return [p.x + dx, p.y + dy]; }
     interact() {
@@ -378,6 +435,7 @@
       async warp(room, x, y, dir) {
         audio.sfx('door');
         await ctx.fadeOut(10);
+        game.path = game.pathAction = null;
         game.roomId = room; Object.assign(game.player, { x, y, moving: false, wasMoving: false });
         if (dir) game.player.dir = dir;
         const rd = game.rooms[room].def;
@@ -476,8 +534,9 @@
       t('TIME/', x + 40, y + 56, 2); t(fmtTime(game.frame / 60), x + 76, y + 56);
       t('STEPS/', x + 40, y + 70, 2); t(String(game.steps), x + 82, y + 70);
       t('HINTS/', x + 40, y + 84, 2); t(String(game.hintsUsed), x + 82, y + 84);
-      t('A:RENAME  B:BACK', x + 24, y + 110, 2);
+      ui.button(g, 'RENAME', x + 22, y + 108); ui.button(g, 'BACK', x + 84, y + 108);
     }
+    click(x, y, inp) { if (y >= 112 && y < 132 && x < 82) inp.pulse('A'); else inp.pulse('B'); }
   }
   async function playerCard(ctx) {
     const game = ctx.game;
@@ -510,6 +569,12 @@
       if (this.i < 4 && (inp.repeat('right') || inp.pressed('A'))) this.change(1);
       else if (this.i < 4 && inp.repeat('left')) this.change(-1);
       else if ((this.i === 4 && inp.pressed('A')) || inp.pressed('B') || inp.pressed('START')) { audio.sfx('cancel'); this.done(); }
+    }
+    click(x, y, inp) {
+      const i = Math.floor((y - 23) / 13);
+      if (x < 16 || x >= 144 || i < 0 || i > 4) { inp.pulse('B'); return; }
+      this.i = i;
+      if (i === 4) inp.pulse('A'); else this.change(x < 112 ? -1 : 1);
     }
     draw(g) {
       ui.frame(g, 16, 16, 128, 82);

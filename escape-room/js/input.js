@@ -39,23 +39,21 @@
   window.addEventListener('keyup', (e) => { const b = KEYS[e.code]; if (b) inp.release(b); });
   window.addEventListener('blur', () => inp.clear());
 
-  // On-screen controls: any element with data-btn.
-  function bindPad(root) {
-    const active = new Map(); // pointerId -> btn
-    const btnAt = (x, y) => { const el = document.elementFromPoint(x, y); const b = el && el.closest('[data-btn]'); return b ? b.dataset.btn : null; };
-    const set = (id, b) => {
-      const prev = active.get(id);
-      if (prev === b) return;
-      if (prev) { inp.release(prev); root.querySelector(`[data-btn="${prev}"]`)?.classList.remove('on'); }
-      if (b) { inp.press(b); root.querySelector(`[data-btn="${b}"]`)?.classList.add('on'); active.set(id, b); }
-      else active.delete(id);
-    };
-    root.addEventListener('pointerdown', (e) => { const b = btnAt(e.clientX, e.clientY); if (!b) return; e.preventDefault(); try { e.target.releasePointerCapture?.(e.pointerId); } catch (err) { /* ignore */ } set(e.pointerId, b); });
-    root.addEventListener('pointermove', (e) => { if (active.has(e.pointerId)) set(e.pointerId, btnAt(e.clientX, e.clientY)); });
-    const end = (e) => set(e.pointerId, null);
-    root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
-    root.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Taps/clicks on the game screen, in 160x144 screen coordinates.
+  inp.taps = [];
+  function bindScreen(canvas) {
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ER.audio.unlock();
+      const r = canvas.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * canvas.width;
+      const y = ((e.clientY - r.top) / r.height) * canvas.height;
+      inp.taps.push([Math.floor(x), Math.floor(y)]);
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
-  inp.bindPad = bindPad;
+  // A one-frame virtual button press (used by taps).
+  inp.pulse = (b) => { down[b] = true; };
+  inp.bindScreen = bindScreen;
   ER.input = inp;
 })();

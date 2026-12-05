@@ -1,9 +1,12 @@
-// STAGE 2 - THE MAESTRO'S STUDY
-// Tricks: an acrostic poem full of decoy numbers; a melody you must hear (or
-// read off the music box's pin cylinder) and then play on a floor piano,
-// where walking along the keys plays every key you cross, so you have to step
-// *off* the keyboard to skip notes; mirror writing; and a voice lock that only
-// opens for the Maestro, so you rename yourself from the START menu.
+// CHAPTER 2 - THE MUSIC ROOM (music)
+// - Sheet music shows four notes on a staff; a theory book teaches how lines
+//   and spaces are named. The notes spell the birdcage combination (B-E-A-D).
+// - The cage holds the music box's winding key. The music box's pin cylinder
+//   shows a tune (low pins at the bottom); play it on the floor piano. Walking
+//   along the keys plays every key you cross, so you step OFF to skip notes.
+// - The piano bench opens: a mirror, to read Aunt Wren's mirror-writing
+//   signature. The voice lock only opens for "the lady of the house", so you
+//   rename yourself Eloise from the menu.
 (function () {
   const { gfx, ui, font, audio } = window.ER;
   const D = gfx.define;
@@ -123,9 +126,11 @@
         const px = x0 + 8 + (f / 26) * cw;
         P.vline(Math.round(px), y0 - 4, 8 * rh + 8, 3);
       }
-      P.text('A:REPLAY  B:CLOSE', 29, 118, 2);
+      ui.button(g, 'REPLAY', 30, 116); ui.button(g, 'CLOSE', 92, 116);
     }
   }
+
+  MusicBox.prototype.click = function (x, y, inp) { if (y >= 112 && x >= 84) inp.pulse('B'); else inp.pulse('A'); };
 
   // ---------------------------------------------------------------- floor piano
   const played = [];
@@ -148,26 +153,74 @@
     };
   }
 
+  // ---------------------------------------------------------------- birdcage & staff
+  D('birdcage', 16, 32, (p) => {
+    p.vline(8, 0, 3, 3); p.ring(8, 6, 3, 3);
+    p.rbox(1, 8, 14, 15, 0, 3);
+    for (let x = 3; x < 14; x += 2) p.vline(x, 9, 13, 2);
+    p.rect(5, 15, 6, 4, 1); p.px(10, 15, 3); p.px(6, 16, 3); p.line(4, 19, 11, 19, 3);
+    p.rect(6, 20, 4, 2, 1); p.rect(1, 22, 14, 2, 3);
+    p.vline(7, 24, 6, 3); p.vline(8, 24, 6, 3); p.rect(4, 30, 8, 2, 3);
+  });
+  D('birdcage_open', 16, 32, (p) => {
+    p.vline(8, 0, 3, 3); p.ring(8, 6, 3, 3);
+    p.rbox(1, 8, 14, 15, 0, 3);
+    for (let x = 3; x < 14; x += 2) p.vline(x, 9, 13, 2);
+    p.rect(4, 11, 8, 10, 0); p.rect(5, 15, 6, 4, 1); p.px(10, 15, 3); p.px(6, 16, 3);
+    p.rect(1, 22, 14, 2, 3);
+    p.vline(7, 24, 6, 3); p.vline(8, 24, 6, 3); p.rect(4, 30, 8, 2, 3);
+  });
+  // Treble staff positions, counted in half-steps of the staff from the bottom
+  // line: E=0 (line 1), F=1, G=2 (line 2), A=3, B=4 (line 3), C=5, D=6 (line 4), E=7, F=8 (line 5).
+  const SONG = ['B', 'E', 'A', 'D'];
+  const POS = { E: 0, F: 1, G: 2, A: 3, B: 4, C: 5, D: 6 };
+  function staffSheet(g, x, y) {
+    const P = gfx.painter(g, 'light');
+    font.draw(g, 'FOR MY LITTLE BIRD', x + 18, y + 10, gfx.ui(3));
+    const top = y + 40, gap = 8;
+    for (let l = 0; l < 5; l++) P.hline(x + 10, top + l * gap, 124, 3);
+    // a simple treble-clef squiggle
+    P.line(x + 16, top + 36, x + 16, top - 6, 3); P.ring(x + 18, top + 22, 5, 3); P.ring(x + 18, top + 4, 3, 3);
+    SONG.forEach((n, i) => {
+      const cx = x + 44 + i * 24, cy = top + 4 * gap - POS[n] * (gap / 2);
+      for (let dy = -2; dy <= 2; dy++) P.hline(cx - 4 + Math.abs(dy) / 2, cy + dy, 9 - Math.abs(dy), 3);
+      P.vline(cx + 4, cy - 18, 18, 3);
+    });
+    font.draw(g, '"Sing it to the cage."', x + 4, y + 96, gfx.ui(2));
+    font.draw(g, '-E.W.', x + 104, y + 108, gfx.ui(2));
+  }
+  function theoryBook(g, x, y) {
+    const P = gfx.painter(g, 'light');
+    font.draw(g, 'MUSIC THEORY, VOL. 1', x + 12, y + 8, gfx.ui(3));
+    const top = y + 30, gap = 10;
+    for (let l = 0; l < 5; l++) P.hline(x + 14, top + l * gap, 66, 3);
+    ['F', 'D', 'B', 'G', 'E'].forEach((n, i) => font.draw(g, n, x + 84, top + i * gap - 3, gfx.ui(3)));
+    ['E', 'C', 'A', 'F'].forEach((n, i) => font.draw(g, n, x + 100, top + i * gap + 2, gfx.ui(2)));
+    font.draw(g, 'line', x + 78, top + 46, gfx.ui(3)); font.draw(g, 'space', x + 104, top + 46, gfx.ui(2));
+    const lines = ['Lines, bottom to top:', '  E G B D F', 'Spaces, bottom to top:', '  F A C E ("FACE")'];
+    lines.forEach((l, i) => font.draw(g, l, x + 6, y + 84 + i * 10, gfx.ui(3)));
+  }
+
   // ---------------------------------------------------------------- stage
   ER.registerStage({
-    id: 'maestro',
-    title: "The Maestro's Study",
-    short: 'Study',
-    blurb: 'You came for a piano lesson. The teacher stepped out... and the door sealed behind you.',
+    id: 'musicroom',
+    title: 'The Music Room',
+    short: 'Music Room',
+    blurb: "You climbed in through the music room window. Aunt Wren's door here only opens for one voice.",
     music: null, // silence: you'll want to listen in here
     start: { room: 'study', x: 6, y: 9, dir: 'up' },
     onStart: async (ctx) => {
       played.length = 0;
-      await ctx.say("You arrive for your piano lesson, but the Maestro isn't here.", 'Behind you, the study door slides shut with a heavy CLUNK.');
-      await ctx.say('A crackly voice: "VOICE LOCK ENGAGED. Please wait for the Maestro."', "You are not waiting.");
+      await ctx.say('You drop in through the window of the music room. The piano music has stopped. Nobody here.');
+      await ctx.say('A brass grille by the door crackles: "VOICE LOCK. Only the lady of the house may pass."');
     },
 
     items: {
-      crank: { name: 'Winding crank', desc: 'A tiny brass crank, like the key of a wind-up toy.' },
+      windkey: { name: 'Winding key', desc: 'A tiny brass winding key, from a songbird cage.' },
       mirror: {
         name: 'Hand mirror', desc: 'A silver hand mirror.',
         examine: async (ctx) => {
-          if (ctx.name.toLowerCase() === OWNER) await ctx.say('You gaze into the mirror. Maestro Eloise gazes back. Magnificent.');
+          if (ctx.name.toLowerCase().startsWith(OWNER)) await ctx.say('You gaze into the mirror. "Eloise" gazes back. Very convincing.');
           else await ctx.say(`You look into the mirror. ${ctx.name} looks back.`, 'Everything in it is flipped left to right, of course.');
         },
       },
@@ -193,21 +246,16 @@
           {
             id: 'shelf', x: 0, y: 0, h: 2, sprite: 'bookshelf',
             onInteract: async (ctx) => {
-              const i = await ctx.ask('Rows of books. Which one?', ['MUSIC THEORY', 'CLOCK POEMS', 'OWL GUIDE', 'CANCEL']);
-              if (i === 0) await ctx.say('"Music Theory, Vol. 2."', '"A music box plays its tune with a comb of metal tines. Long tines ring LOW, short tines ring HIGH."', '"Pins on the turning cylinder pluck the tines, one note at a time."');
-              if (i === 1) await ctx.paper({
-                title: 'WHEN DOES IT WAKE?',
-                lines: ['', 'Not at three or two.', 'Is it six? Not true.', 'Never twelve, nor one.', "Each answer's in here.", '', '', '- a riddle for clocks'],
-                spacing: 12, center: true,
-                draw: (g, x, y) => { g.fillStyle = gfx.ui(1); g.fillRect(x + 8, y + 18, 128, 1); },
-              });
-              if (i === 2) await ctx.say('"A Field Guide to Owls." Someone has doodled tiny top hats on all of them.');
+              const i = await ctx.ask('Rows of music books. Which one?', ['THEORY', 'MUSIC BOXES', 'BIRDSONG', 'CANCEL']);
+              if (i === 0) { await ctx.paper({ draw: theoryBook }); ctx.set('readTheory'); }
+              if (i === 1) await ctx.say('"How Music Boxes Work."', '"A comb of metal tines plays the tune. Long tines ring LOW, short tines ring HIGH."', '"Pins on the turning cylinder pluck one tine at a time. Read the pins left to right, and you can read the tune."');
+              if (i === 2) await ctx.say('"Birdsong for Beginners." Margin note: "My clockwork bird sings a tune too. -E.W."');
             },
           },
           {
             id: 'portrait', x: 1, y: 0, w: 2, sprite: 'portrait',
             onInteract: async (ctx) => {
-              await ctx.say('A portrait of a stern conductor, baton raised. The nameplate has been scratched off.', 'There is a signature in the corner, but the letters look... strange.');
+              await ctx.say('A portrait of Great-Aunt Wren, conducting an orchestra. The nameplate has been scratched off.', 'Her signature is in the corner, but the letters look... strange.');
               await ctx.paper({ draw: signature(true) });
             },
             onUse: {
@@ -215,106 +263,101 @@
                 await ctx.say('You hold the hand mirror up to the signature...');
                 await ctx.paper({ draw: signature(false) });
                 ctx.set('readName');
-                await ctx.say('In the mirror it reads clearly: Maestro Eloise.');
+                await ctx.say('In the mirror it reads clearly: Eloise Wren. You never knew her first name!');
               },
             },
           },
           {
             id: 'piano', x: 3, y: 0, w: 2, h: 2, sprite: 'upright',
-            text: ['An upright piano. Every single key has been glued down!', 'A card on the music rack: "STUDENTS: Practice on the FLOOR mat. This piano is for recitals. -The Maestro"'],
+            text: ['An upright piano. Every single key has been glued down!', 'A card on the music rack: "GUESTS: Practice on the FLOOR piano. This one is for my recitals. -E.W."'],
           },
           {
             id: 'bench', x: 3, y: 2, w: 2, sprite: (ctx) => (ctx.flag('benchOpen') ? 'bench_open' : 'bench'),
             onInteract: async (ctx) => {
-              if (!ctx.flag('benchOpen')) return ctx.say("The piano bench. Its lid is locked, and there's no keyhole.", 'Inside, a tiny mechanism ticks, as if it is listening.');
-              if (!ctx.has('mirror') && !ctx.flag('gotMirror')) { await ctx.say('The bench lid is open. Inside, wrapped in velvet...'); ctx.set('gotMirror'); await ctx.give('mirror'); }
+              if (!ctx.flag('benchOpen')) return ctx.say("The piano bench. Its lid is locked, and there's no keyhole.", 'Inside, a tiny mechanism ticks, as if it is listening for something.');
+              if (!ctx.flag('gotMirror')) { await ctx.say('The bench lid is open. Inside, wrapped in velvet...'); ctx.set('gotMirror'); await ctx.give('mirror'); }
               else await ctx.say('Empty, apart from some very old sheet music.');
             },
           },
           { id: 'benchMirror', x: 3, y: 2, w: 2, solid: false, layer: 'top', sprite: 'bench_mirror', visible: (ctx) => ctx.flag('benchOpen') && !ctx.flag('gotMirror') },
-          {
-            id: 'door', x: 6, y: 0, sprite: (ctx) => (ctx.flag('doorOpen') ? 'door_open' : 'door'),
-            walkable: false,
-            onInteract: voiceLock,
-          },
+          { id: 'door', x: 6, y: 0, sprite: (ctx) => (ctx.flag('doorOpen') ? 'door_open' : 'door'), onInteract: voiceLock },
           { id: 'panel', x: 7, y: 0, sprite: 'voicepanel', onInteract: voiceLock },
-          { id: 'window', x: 9, y: 0, sprite: 'window', text: 'Rain streaks the glass. City lights blur far below.' },
+          { id: 'window', x: 9, y: 0, sprite: 'window', text: 'The window you climbed in through. The roof is slippery; no going back.' },
+          { id: 'clock', x: 11, y: 0, h: 2, sprite: (ctx) => `gclock_12_0_${Math.floor(ctx.frame / 40) % 2}`, text: 'A grandfather clock, ticking along in perfect tempo.' },
           {
-            id: 'clock', x: 11, y: 0, h: 2,
-            sprite: (ctx) => `gclock_${ctx.flag('hour') || 4}_${ctx.flag('clockOpen') ? 1 : 0}_${ctx.flag('clockOpen') ? 0 : Math.floor(ctx.frame / 40) % 2}`,
+            id: 'cage', x: 11, y: 6, h: 2, sprite: (ctx) => (ctx.flag('cageOpen') ? 'birdcage_open' : 'birdcage'),
             onInteract: async (ctx) => {
-              if (ctx.flag('clockOpen')) return ctx.say('The clock case hangs open. It stopped ticking.');
-              await ctx.say('A grandfather clock. Odd: it only has an HOUR hand.', 'The glass case is locked tight. Maybe the hand can be moved...');
-              const h = await ctx.clock({ initial: ctx.flag('hour') || 4 });
-              if (h === null) return;
-              ctx.set('hour', h);
-              if (h === 9) {
-                for (let k = 0; k < 9; k++) { ctx.tone('G3', 0.5, { type: 'triangle', vol: 0.12, force: true }); ctx.tone('D4', 0.4, { type: 'sine', vol: 0.03, force: true }); await ctx.wait(330); }
-                ctx.set('clockOpen'); ctx.sfx('unlock');
-                await ctx.say('BONG... the ninth chime fades, and the glass case swings open!', 'Hanging inside on a hook...');
-                await ctx.give('crank');
-              } else { ctx.sfx('click'); await ctx.say(`The hand clicks onto the ${h}. The clock ticks on, unimpressed.`); }
+              if (ctx.flag('cageOpen')) return ctx.say('The clockwork songbird tilts its head at you.');
+              await ctx.say('A brass birdcage with a clockwork songbird inside. A tiny winding key hangs from its perch.', 'The cage door has a lock with four letter wheels. They only go from A to G: the musical alphabet.');
+              const v = await ctx.dial({ title: 'CAGE LOCK', wheels: [0, 1, 2, 3].map(() => 'ABCDEFG'.split('')) });
+              if (v === null) return;
+              if (v === SONG.join('')) {
+                ctx.set('cageOpen'); ctx.sfx('unlock');
+                await ctx.play([['B4', 0.18], ['E4', 0.18], ['A4', 0.18], ['D5', 0.4]], { type: 'square', vol: 0.05, force: true });
+                await ctx.say('B-E-A-D. The songbird chirps those four notes, and the cage door springs open!');
+                await ctx.give('windkey');
+              } else { ctx.sfx('error'); await ctx.say('The songbird lets out a sour squawk. Wrong notes.'); }
             },
           },
           {
             id: 'musicbox', x: 9, y: 3, sprite: 'mbox_table',
             onInteract: async (ctx) => {
-              if (!ctx.flag('cranked')) return ctx.say('A carved wooden music box. The winding crank is missing: there is just an empty little socket on its side.');
+              if (!ctx.flag('cranked')) return ctx.say('A carved wooden music box. It needs winding, but its key is missing: just an empty little socket.');
               await ctx.say('You wind the music box...');
               await ctx.open(new MusicBox());
             },
             onUse: {
-              crank: async (ctx) => {
-                ctx.take('crank'); ctx.set('cranked'); ctx.sfx('click');
-                await ctx.say('The crank slots into the socket. You give it a few turns...');
+              windkey: async (ctx) => {
+                ctx.take('windkey'); ctx.set('cranked'); ctx.sfx('click');
+                await ctx.say('The winding key fits the music box! You give it a few turns...');
                 await ctx.open(new MusicBox());
               },
             },
           },
           { id: 'mcrank', x: 9, y: 3, solid: false, layer: 'top', sprite: 'mbox_crank', visible: (ctx) => ctx.flag('cranked') },
-          { id: 'stand', x: 10, y: 5, sprite: 'stand', text: ['Sheet music titled "The Cylinder Waltz". The notes are all smudged.', 'Scribbled in the margin: "8 tines, 8 keys. Lowest on the left!"'] },
-          { id: 'sofa', x: 0, y: 4, w: 2, sprite: 'sofa', text: ['A velvet sofa. Between the cushions: three coins and a guitar pick.', 'Neither seems useful. You leave them for the next student.'] },
-          { id: 'lamp', x: 11, y: 4, sprite: 'lamp', text: 'A brass floor lamp. It hums faintly.' },
-          { id: 'plant1', x: 0, y: 9, sprite: 'plant', text: 'A fern. Very musical-looking, for a fern.' },
-          { id: 'plant2', x: 11, y: 9, sprite: 'plant', text: 'A rubber plant. Someone has hung a tiny conductor\'s baton on it.' },
+          {
+            id: 'stand', x: 10, y: 5, sprite: 'stand',
+            onInteract: async (ctx) => {
+              await ctx.paper({ draw: staffSheet });
+              ctx.set('readSheet');
+            },
+          },
+          { id: 'sofa', x: 0, y: 4, w: 2, sprite: 'sofa', text: ['A velvet sofa. Between the cushions: three coins and a guitar pick.', 'You leave them for the next guest.'] },
+          { id: 'lamp', x: 11, y: 4, sprite: 'lamp', text: 'A brass floor lamp. It hums a perfect A.' },
+          { id: 'plant1', x: 0, y: 9, sprite: 'plant', text: 'A fern. Aunt Wren says plants grow better with music.' },
+          { id: 'plant2', x: 11, y: 9, sprite: 'plant', text: "A rubber plant wearing a tiny conductor's bow tie." },
         ],
       },
     },
 
     hints: [
       {
-        done: (ctx) => ctx.flag('clockOpen'),
+        done: (ctx) => ctx.flag('cageOpen'),
         hints: [
-          "The music box is missing its crank. In a room of clocks and music, where could a crank hide?",
-          'The grandfather clock only has an hour hand. Which hour wakes it? Check the bookshelf.',
-          'Read CLOCK POEMS. Ignore the numbers in it, and look at the first letter of each line.',
-          'Set the clock to 9.',
+          "The music box needs a winding key. There's one in the birdcage, behind a lock of musical letters.",
+          'The sheet music on the stand shows four notes. The THEORY book on the shelf tells you how to name them.',
+          'Lines from the bottom are E G B D F; spaces are F A C E. Read the four notes left to right.',
+          'The notes spell B-E-A-D.',
         ],
       },
-      {
-        done: (ctx) => ctx.flag('cranked'),
-        hints: ['USE the winding crank on the music box on the little table.'],
-      },
+      { done: (ctx) => ctx.flag('cranked'), hints: ['USE the winding key on the music box on the little table.'] },
       {
         done: (ctx) => ctx.flag('benchOpen'),
         hints: [
-          'Listen to the music box, and look closely at its cylinder: each pin is one note.',
+          'Listen to the music box, and look at its cylinder: each pin is one note, low at the bottom, high at the top.',
           'The comb has 8 tines and the floor piano has 8 keys. The bottom pin row is the leftmost (lowest) key.',
           'Walking along the keys plays every key you cross. To skip notes, step OFF the keyboard and back on.',
           'Play keys 3, 5, 8, 7, 5, 6 counting from the left.',
         ],
       },
       { done: (ctx) => ctx.flag('gotMirror'), hints: ['Something clicked open when you played the tune. Check the piano bench.'] },
-      {
-        done: (ctx) => ctx.flag('readName'),
-        hints: ["The portrait's signature is written backwards.", 'USE the hand mirror on the portrait.'],
-      },
+      { done: (ctx) => ctx.flag('readName'), hints: ["The portrait's signature is written backwards.", 'USE the hand mirror on the portrait.'] },
       {
         done: (ctx) => ctx.flag('doorOpen'),
         hints: [
-          'The voice lock only opens for the Maestro, and it already knows YOUR name. Where did it learn that?',
-          'You told the game your name at the very start. Could you be someone else now?',
-          'Open the START menu, select your name, and RENAME yourself ELOISE. Then talk to the door.',
+          'The voice lock only opens for the lady of the house, and it already knows YOUR name. Where did it learn that?',
+          'You told the game your name at the very start. Could you become someone else?',
+          'Open the MENU, select your name, and RENAME yourself ELOISE. Then talk to the door.',
         ],
       },
     ],
@@ -326,8 +369,8 @@
       g.fillStyle = gfx.ui(1); g.fillRect(x + 6, y + 6, 132, 116);
       g.fillStyle = gfx.ui(0); g.fillRect(x + 8, y + 8, 128, 112);
       font.draw(g, mirrored ? 'SIGNATURE' : 'IN THE MIRROR', x + (mirrored ? 45 : 33), y + 14, gfx.ui(2));
-      font.draw(g, 'Maestro', x + 51, y + 44, c, { mirror: mirrored });
-      font.draw(g, 'Eloise', x + 36, y + 60, c, { mirror: mirrored, scale: 2 });
+      font.draw(g, 'Eloise', x + 36, y + 44, c, { mirror: mirrored, scale: 2 });
+      font.draw(g, 'Wren', x + 60, y + 66, c, { mirror: mirrored });
       g.fillStyle = c;
       if (mirrored) { g.fillRect(x + 32, y + 80, 82, 1); g.fillRect(x + 108, y + 78, 6, 1); }
       else { g.fillRect(x + 30, y + 80, 82, 1); g.fillRect(x + 30, y + 78, 6, 1); }
@@ -336,21 +379,21 @@
 
   async function voiceLock(ctx) {
     if (ctx.flag('doorOpen')) return;
-    await ctx.say('A brass grille crackles: "VOICE LOCK. State your name."');
+    await ctx.say('A brass grille crackles: "VOICE LOCK. Only the lady of the house may pass. First name, please."');
     ctx.sfx('beep');
     await ctx.say(`"${ctx.name}!" you say.`);
-    if (ctx.name.toLowerCase().replace(/[^a-z]/g, '') === OWNER) {
+    if (ctx.name.toLowerCase().replace(/[^a-z]/g, '').startsWith(OWNER)) {
       ctx.sfx('unlock');
-      await ctx.say('"...VOICE RECOGNIZED. Welcome home, Maestro Eloise."');
+      await ctx.say('"...VOICE RECOGNIZED. Welcome home, Eloise. You sound younger today."');
       ctx.set('doorOpen'); ctx.sfx('door');
       await ctx.wait(300);
-      await ctx.win(['The study door swings open.', 'Lesson over. You let yourself out with a little bow.']);
+      await ctx.win(['The door swings open onto a corridor that smells of soil and flowers.', "Aunt Wren's greenhouse is just ahead."]);
       return;
     }
     ctx.sfx('error');
     if (!ctx.flag('deniedOnce')) {
       ctx.set('deniedOnce');
-      await ctx.say(`"VOICE NOT RECOGNIZED: ${ctx.name.toUpperCase()}. This door opens only for the Maestro."`, '...How does a door know your name, anyway?');
-    } else await ctx.say(`"ACCESS DENIED, ${ctx.name.toUpperCase()}. Only the Maestro may leave."`);
+      await ctx.say(`"VOICE NOT RECOGNIZED: ${ctx.name.toUpperCase()}. Only the lady of the house may pass."`, '...How does a door know your name, anyway?');
+    } else await ctx.say(`"ACCESS DENIED, ${ctx.name.toUpperCase()}. Only the lady of the house, by first name."`);
   }
 })();

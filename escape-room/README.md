@@ -13,20 +13,31 @@ can serve the folder:
 cd escape-room && python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-| Button | Keyboard | Does |
-|---|---|---|
-| D-pad | Arrows / WASD | Walk. Tap to turn on the spot, hold to walk. Walk into crates to push them. |
-| A | Z / Space / J | Talk, inspect, confirm |
-| B | X / K / Backspace / Esc | Back. Hold it while walking to run. |
-| START | Enter / M / Tab | Menu: BAG (use, examine, combine), your player card, HINT, OPTIONS, restart, quit |
+**Tap or click** the screen to play: tap a floor tile to walk there, tap a
+thing to walk up to it and inspect it, tap something you're standing next to
+to push it, and tap buttons and choices in menus. The **Menu** button under
+the screen opens the menu, or goes back when a menu is already open.
+
+| Keyboard | Does |
+|---|---|
+| Arrows / WASD | Walk. Tap to turn on the spot, hold to walk. Walk into crates to push them. |
+| Z / Space / J | Talk, inspect, confirm |
+| X / K / Backspace / Esc | Back. Hold it while walking to run. |
+| Enter / M / Tab | Menu: BAG (use, examine, combine), your player card, HINT, OPTIONS, restart, quit |
 
 Progress, your name and your options are saved in the browser.
 
-## The rooms
+## The story
 
-1. **Grounded.** Mom bolted your bedroom door. Get to the arcade anyway.
-2. **The Maestro's Study.** The door has a voice lock that opens only for the Maestro.
-3. **The Greenhouse Lab.** Dr. Moss's lab locked itself, and her keycard is somewhere inside.
+You're spending the night at Wren Manor for Great-Aunt Wren's birthday. She's
+an inventor, astronomer, musician and gardener, and her birthday present to
+herself is watching you escape her house to find her in her workshop. Each
+room's puzzles come from what that room is about, and the room teaches you
+anything you need to know.
+
+1. **The Star Room.** Pointer stars, a glow-in-the-dark sky and the phases of the moon.
+2. **The Music Room.** A floor piano, a music box, reading notes on a staff, and a voice lock.
+3. **The Greenhouse.** What bees can see, which plants want sun or shade, and a very shy sunflower.
 
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the
@@ -163,7 +174,7 @@ Stage-level hooks: `onStart(ctx)`, `onStep(ctx, x, y)` after every step,
 | `js/gfx.js` | Palettes, the sprite cache and the painter API |
 | `js/sprites.js` | Shared sprites: player, floors, walls, common furniture |
 | `js/audio.js` | Square/triangle synth, sound effects, music tracks |
-| `js/input.js` | Keyboard and on-screen buttons |
+| `js/input.js` | Keyboard, plus taps and clicks on the screen |
 | `js/ui.js` | Dialog, menus and the puzzle widgets |
 | `js/engine.js` | Rooms, movement, pushing, scripting, the START menu, saves |
 | `js/main.js` | Title, naming, room list, results, main loop |
