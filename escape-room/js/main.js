@@ -9,6 +9,7 @@
 
   ER.save.load();
   const opt = ER.save.data.options;
+  opt.palette = 'GREEN'; // every launch starts on the default colors
   gfx.setPalette(opt.palette);
   audio.sfxOn = opt.sfx; audio.musicOn = opt.music;
 
@@ -41,8 +42,7 @@
         if (sceneBusy) return;
         if (inp.pressed('A') || inp.pressed('START')) {
           audio.sfx('select');
-          if (!ER.save.data.name) runScene(nameIntro);
-          else runScene(welcomeBack);
+          runScene(launch);
         }
       },
       click(x, y, inp) { inp.pulse('A'); },
@@ -65,31 +65,19 @@
       },
     };
   }
-  async function nameIntro() {
+  // Every time you press play: options first, then your name. Colors start
+  // on GREEN and the name starts blank, so both are a fresh choice each time.
+  async function launch() {
+    const o = ER.save.data.options;
+    o.palette = 'GREEN'; gfx.setPalette('GREEN'); ER.applyTheme(); ER.save.write();
+    await ui.say('First, set the game up how you like it. You can change these any time from MENU > OPTIONS.');
+    await ER.optionsMenu();
     await ui.say('Great-Aunt Wren has invited you to Wren Manor for her birthday. She is an inventor, an astronomer, a musician, a gardener... and a terrible prankster.');
     await ui.say('She signed the invitation "to my favorite relative". What did she call you?');
-    const n = await ui.open(new ui.NameEntry({ title: 'YOUR NAME?' }));
+    const n = await ui.open(new ui.NameEntry({ title: 'YOUR NAME?', initial: '' }));
     ER.save.data.name = n; ER.save.write();
     await ui.say(`${n}! Pack a toothbrush. And maybe a flashlight.`);
-    await setupOptions();
     setScene(stageSelect());
-  }
-  async function setupOptions() {
-    await ui.say('One more thing: set the game up how you like it. You can change these any time from MENU > OPTIONS.');
-    await ER.optionsMenu();
-  }
-  // Returning players see their name and the options every launch too.
-  async function welcomeBack() {
-    for (;;) {
-      const n = ER.save.data.name;
-      const i = await ui.choose(['PLAY', 'NAME: ' + n.toUpperCase(), 'OPTIONS'], { x: 24, y: 80, w: 112, cancel: -1, title: 'WELCOME BACK' });
-      if (i === 1) {
-        const v = await ui.open(new ui.NameEntry({ title: 'YOUR NAME?', initial: n, cancelable: true }));
-        if (v) { ER.save.data.name = v; ER.save.write(); }
-      } else if (i === 2) await ER.optionsMenu();
-      else if (i === 0) { setScene(stageSelect()); return; }
-      else return;
-    }
   }
 
   // ------------------------------------------------------------ Stage select
