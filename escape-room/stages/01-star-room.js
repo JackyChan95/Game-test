@@ -169,7 +169,7 @@
     ],
 
     items: {
-      eyepiece: { name: 'Eyepiece', desc: 'A brass telescope eyepiece with a glass lens.' },
+      eyepiece: { icon: ['....kkkk....', '...kyyyyk...', '..kyYccYyk..', '..kYcwccYk..', '..kYccccYk..', '...kyyyyk...', '...kYyyYk...', '...kYyyYk...', '...kYyyYk...', '..kkyyyykk..', '..kYYYYYYk..', '...kkkkkk...'], name: 'Eyepiece', desc: 'A brass telescope eyepiece with a glass lens.' },
     },
 
     rooms: {

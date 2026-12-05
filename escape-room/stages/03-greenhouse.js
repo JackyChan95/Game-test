@@ -220,10 +220,10 @@
     onPush: checkPlants,
 
     items: {
-      shears: { name: 'Pruning shears', desc: 'Sharp garden shears, a little muddy.' },
-      can: { name: 'Watering can', desc: 'An empty watering can.' },
-      canFull: { name: 'Full watering can', desc: 'A watering can, sloshing with rainwater.' },
-      keycard: { name: 'Keycard', desc: 'E. WREN - WORKSHOP. A little damp, and smells of sunflower.' },
+      shears: { icon: ['.kk......kk.', 'krrk....krrk', 'krrk....krrk', '.krrk..krrk.', '..kkk..kkk..', '....kssk....', '....kSsk....', '...kssssk...', '...ksk.ksk..', '..ksk...ksk.', '..ksk...ksk.', '..kk.....kk.'], name: 'Pruning shears', desc: 'Sharp garden shears, a little muddy.' },
+      can: { icon: ['............', '....kkkk....', '...k....k...', '.kkkkkkkkk..', 'kSssssssskkk', 'kSsssssssk.k', 'kSssssssskk.', 'kSsssssssk..', 'kSsssssssk..', 'kSsssssssk..', '.kkkkkkkk...', '............'], name: 'Watering can', desc: 'An empty watering can.' },
+      canFull: { icon: ['......u.u...', '....kkkk.u..', '...k....k...', '.kkkkkkkkku.', 'kSuuuuuuukkk', 'kSuucuuuuk.k', 'kSuuuuuuukk.', 'kSuuuuucuk..', 'kSuuuuuuuk..', 'kSuuuuuuuk..', '.kkkkkkkk...', '............'], name: 'Full watering can', desc: 'A watering can, sloshing with rainwater.' },
+      keycard: { icon: ['............', '.kkkkkkkkkk.', 'kuuuuuuuuuuk', 'kuwwuuuuuuuk', 'kuwwuyyyyuuk', 'kuuuuuuuuuuk', 'kkkkkkkkkkkk', 'kSSSSSSSSSSk', 'kuuuuuuuuuuk', 'kuggguuuuuuk', '.kkkkkkkkkk.', '............'], name: 'Keycard', desc: 'E. WREN - WORKSHOP. A little damp, and smells of sunflower.' },
     },
 
     rooms: {

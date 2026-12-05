@@ -19,6 +19,8 @@
   ER.applyTheme();
 
   let scene = null;
+  // Rooms draw their own UI; other scenes get it drawn on top here.
+  const drawScene = () => { scene.draw(); if (!scene.game) { ui.draw(g); ui.drawToasts(g); } };
   const setScene = (s) => { ui.closeAll(); scene = s; };
   ER.scene = () => scene;
   const txt = (s, x, y, sh, o) => font.draw(g, s, x, y, gfx.ui(sh == null ? 3 : sh), o);
@@ -40,7 +42,7 @@
         if (inp.pressed('A') || inp.pressed('START')) {
           audio.sfx('select');
           if (!ER.save.data.name) runScene(nameIntro);
-          else setScene(stageSelect());
+          else runScene(welcomeBack);
         }
       },
       click(x, y, inp) { inp.pulse('A'); },
@@ -69,7 +71,25 @@
     const n = await ui.open(new ui.NameEntry({ title: 'YOUR NAME?' }));
     ER.save.data.name = n; ER.save.write();
     await ui.say(`${n}! Pack a toothbrush. And maybe a flashlight.`);
+    await setupOptions();
     setScene(stageSelect());
+  }
+  async function setupOptions() {
+    await ui.say('One more thing: set the game up how you like it. You can change these any time from MENU > OPTIONS.');
+    await ER.optionsMenu();
+  }
+  // Returning players see their name and the options every launch too.
+  async function welcomeBack() {
+    for (;;) {
+      const n = ER.save.data.name;
+      const i = await ui.choose(['PLAY', 'NAME: ' + n.toUpperCase(), 'OPTIONS'], { x: 24, y: 80, w: 112, cancel: -1, title: 'WELCOME BACK' });
+      if (i === 1) {
+        const v = await ui.open(new ui.NameEntry({ title: 'YOUR NAME?', initial: n, cancelable: true }));
+        if (v) { ER.save.data.name = v; ER.save.write(); }
+      } else if (i === 2) await ER.optionsMenu();
+      else if (i === 0) { setScene(stageSelect()); return; }
+      else return;
+    }
   }
 
   // ------------------------------------------------------------ Stage select
@@ -140,7 +160,7 @@
     gfx.mode = 'light';
     const game = new ER.Game(def);
     ER.game = game;
-    setScene({ update: (inp) => game.update(inp), click: (x, y) => game.click(x, y), draw: () => { game.draw(g); ui.draw(g); ui.drawToasts(g); }, game });
+    setScene({ update: (inp) => game.update(inp), click: (x, y) => game.click(x, y), draw: () => { game.draw(g); ER.bag.drawHeld(g, game); ui.draw(g); ui.drawToasts(g); }, game });
     audio.music('music' in def ? def.music : 'room');
     game.run(async (ctx) => {
       game.fade = 1; await ctx.fadeIn(16);
@@ -183,7 +203,7 @@
     acc += Math.min(100, now - last); last = now;
     // Draw first: anything a finished script opened (in a microtask after the
     // last update) is then on screen, so menus never flicker between steps.
-    if (acc >= 1000 / 60) scene.draw();
+    if (acc >= 1000 / 60) drawScene();
     while (acc >= 1000 / 60) {
       // One tap per step: widgets handle their own, else it's an A press.
       const tap = input.taps.shift();
@@ -194,11 +214,12 @@
       }
       scene.update(input);
       input.endFrame();
+      ER.bag.sync();
       acc -= 1000 / 60;
     }
     requestAnimationFrame(frame);
   }
-  scene.draw();
+  drawScene();
   requestAnimationFrame(frame);
 
   // ------------------------------------------------------------ Layout

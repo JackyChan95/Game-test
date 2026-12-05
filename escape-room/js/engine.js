@@ -130,28 +130,41 @@
       if (this.busy || this.won) return;
       const p = this.player;
       if (p.moving) { this.stepMove(inp); return; }
+      if (this.queuedTap) { const [tx, ty] = this.queuedTap; this.queuedTap = null; this.clickTile(tx, ty); }
       if (inp.pressed('START')) { this.run(startMenu); return; }
-      if (inp.pressed('A')) { this.interact(); return; }
-      const d = inp.dirHeld();
-      // Tap-to-walk: follow a queued path, then run its action on arrival.
-      if (d) { this.path = null; this.pathAction = null; }
-      else if (this.path) {
-        if (this.path.length) {
-          const nd = this.path.shift(), [dx, dy] = DIRS[nd];
-          p.dir = nd;
-          if (this.blocked(p.x + dx, p.y + dy)) { this.path = this.pathAction = null; return; }
-          this.tryMove(nd, inp); return;
-        }
-        const act = this.pathAction; this.path = this.pathAction = null;
-        if (act) act();
-        return;
+      // Number keys pick an item from the bag; Q cycles through it.
+      for (const ch of inp.typed) {
+        if (ch >= '1' && ch <= '9') this.select(this.inv[+ch - 1] === this.selected ? null : this.inv[+ch - 1] || null);
+        else if (ch === 'q' || ch === 'Q') this.select(this.inv.length ? this.inv[(this.inv.indexOf(this.selected) + 1) % this.inv.length] : null);
       }
-      if (!d) { p.wasMoving = false; p.turned = false; return; }
-      // Tap a new direction to turn on the spot; hold it to walk.
-      if (d !== p.dir && !p.wasMoving) { p.dir = d; p.turned = true; return; }
-      if (p.turned && inp.dirAge(d) < 6) return;
-      p.turned = false;
-      this.tryMove(d, inp);
+      if (inp.pressed('A')) { this.act(); return; }
+      if (inp.pressed('B') && this.selected) { this.select(null); audio.sfx('cancel'); return; }
+      this.next(inp);
+    }
+    // Decide the next step: a held direction wins, then a tapped path.
+    next(inp) {
+      const p = this.player;
+      const d = inp.dirHeld();
+      if (d) { this.path = null; this.pathAction = null; p.dir = d; this.tryMove(d, inp); return; }
+      if (!this.path) return;
+      if (this.path.length) {
+        const nd = this.path.shift(), [dx, dy] = DIRS[nd];
+        p.dir = nd;
+        if (this.blocked(p.x + dx, p.y + dy)) { this.path = this.pathAction = null; return; }
+        this.tryMove(nd, inp); return;
+      }
+      const act = this.pathAction; this.path = this.pathAction = null;
+      if (act) act();
+    }
+    // A (or a tap on a thing): use the selected item on it, or inspect it.
+    act() {
+      if (this.selected) { const id = this.selected; this.select(null); this.run(() => this.useItem(id)); }
+      else this.interact();
+    }
+    select(id) {
+      if (id && !this.inv.includes(id)) id = null;
+      if (id !== this.selected && id) audio.sfx('blip');
+      this.selected = id || null;
     }
     tryMove(d, inp) {
       const p = this.player, [dx, dy] = DIRS[d];
@@ -170,12 +183,17 @@
     }
     stepMove(inp) {
       const p = this.player;
-      const speed = inp.held('B') ? 4 : 2;
+      const speed = inp.held('B') ? 4 : 16 / 7;
       p.prog += speed; p.walkT += speed;
-      if (p.prog >= T) {
+      if (p.prog >= T - 0.01) {
         p.x = p.tx; p.y = p.ty; p.moving = false; p.prog = 0; p.wasMoving = true;
         this.steps++;
         this.arrive();
+        // Carry straight on in the same frame, so walking never stutters.
+        if (!this.busy && !ui.stack.length && !this.won) {
+          if (this.queuedTap) { const [tx, ty] = this.queuedTap; this.queuedTap = null; this.clickTile(tx, ty); }
+          this.next(inp);
+        }
       }
     }
     arrive() {
@@ -206,12 +224,17 @@
     }
     // A tap on the world: walk there, or walk up to the thing tapped and use it.
     click(sx, sy) {
-      const p = this.player, r = this.room;
-      if (this.busy || this.won || p.moving) return;
+      if (this.busy || this.won) return;
       const [cx, cy] = this.camera();
       const tx = Math.floor((sx + cx) / T), ty = Math.floor((sy + cy) / T);
+      // Mid-step: remember the tap and act on it the moment the step lands.
+      if (this.player.moving) { this.queuedTap = [tx, ty]; this.path = null; this.pathAction = null; return; }
+      this.clickTile(tx, ty);
+    }
+    clickTile(tx, ty) {
+      const p = this.player, r = this.room;
       if (tx < 0 || ty < 0 || tx >= r.w || ty >= r.h) return;
-      if (tx === p.x && ty === p.y) { this.interact(); return; }
+      if (tx === p.x && ty === p.y) { this.act(); return; }
       const dirFrom = (x, y) => (Math.abs(tx - x) > Math.abs(ty - y) ? (tx > x ? 'right' : 'left') : (ty > y ? 'down' : 'up'));
       if (!this.blocked(tx, ty)) {
         const path = this.findPath([[tx, ty]]);
@@ -219,8 +242,8 @@
         return;
       }
       const adjacent = Math.abs(tx - p.x) + Math.abs(ty - p.y) === 1;
-      if (adjacent && this.objectsAt(tx, ty).some((o) => o.pushable)) { p.dir = dirFrom(p.x, p.y); this.tryMove(p.dir); return; }
-      const act = () => { p.dir = dirFrom(p.x, p.y); this.interact(); };
+      if (adjacent && !this.selected && this.objectsAt(tx, ty).some((o) => o.pushable)) { p.dir = dirFrom(p.x, p.y); this.tryMove(p.dir); return; }
+      const act = () => { p.dir = dirFrom(p.x, p.y); this.act(); };
       if (adjacent) { act(); return; }
       const goals = [[tx, ty + 1], [tx, ty - 1], [tx - 1, ty], [tx + 1, ty]].filter(([x, y]) => !this.blocked(x, y));
       const path = goals.length && this.findPath(goals);
@@ -396,10 +419,15 @@
         if (!game.inv.includes(id)) game.inv.push(id);
         if (opts && opts.silent) return;
         audio.sfx('item');
+        game.newItem = id;
         await ui.say(`${game.name} got the ${game.items[id].name}!`);
+        if (!ER.save.data.bagTip) {
+          ER.save.data.bagTip = true; ER.save.write();
+          await ui.say('It went into your bag, under the screen. Tap an item to hold it, then tap what to use it on. Tap it again to look at it.');
+        }
       },
-      take: (id) => { const i = game.inv.indexOf(id); if (i >= 0) game.inv.splice(i, 1); },
-      swap: (from, to) => { const i = game.inv.indexOf(from); if (i >= 0) game.inv[i] = to; else game.inv.push(to); },
+      take: (id) => { const i = game.inv.indexOf(id); if (i >= 0) game.inv.splice(i, 1); if (game.selected === id) game.selected = null; },
+      swap: (from, to) => { const i = game.inv.indexOf(from); if (i >= 0) game.inv[i] = to; else game.inv.push(to); if (game.selected === from) game.selected = null; },
 
       // Objects
       obj: (id) => game.findObj(id),
@@ -435,7 +463,7 @@
       async warp(room, x, y, dir) {
         audio.sfx('door');
         await ctx.fadeOut(10);
-        game.path = game.pathAction = null;
+        game.path = game.pathAction = game.queuedTap = null;
         game.roomId = room; Object.assign(game.player, { x, y, moving: false, wasMoving: false });
         if (dir) game.player.dir = dir;
         const rd = game.rooms[room].def;
@@ -584,9 +612,13 @@
         if (v) ui.text(g, '◀' + v.padStart(7, ' ') + '▶', 74, y, i === this.i ? 3 : 2);
         if (i === this.i) ui.text(g, '▶', 22, y);
       });
+      const about = ['How fast text appears.', 'Changes how everything looks. Try them all!', 'Background music.', 'Sound effects.', 'Back to the game.'][this.i];
+      ui.frame(g, 4, 102, 152, 38);
+      font.wrap(about, 24).slice(0, 2).forEach((l, k) => font.draw(g, l, 10, 110 + k * 12, gfx.ui(3)));
     }
   }
   ER.OptionsLayer = OptionsLayer;
+  ER.examineItem = examine;
   function optionsMenu() { return ui.open(new OptionsLayer()); }
   ER.optionsMenu = optionsMenu;
 })();

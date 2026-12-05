@@ -18,11 +18,16 @@ thing to walk up to it and inspect it, tap something you're standing next to
 to push it, and tap buttons and choices in menus. The **Menu** button under
 the screen opens the menu, or goes back when a menu is already open.
 
+Items you find appear as cards in your **bag**, under the screen. Tap a card to
+hold that item (it floats over your head), then tap what you want to use it
+on. Tap the held card again to look at it.
+
 | Keyboard | Does |
 |---|---|
-| Arrows / WASD | Walk. Tap to turn on the spot, hold to walk. Walk into crates to push them. |
-| Z / Space / J | Talk, inspect, confirm |
-| X / K / Backspace / Esc | Back. Hold it while walking to run. |
+| Arrows / WASD | Walk. Walk into crates to push them. |
+| 1-9 / Q | Hold an item from the bag (Q cycles). A uses it on what you're facing. |
+| Z / Space / J | Talk, inspect, use the held item, confirm |
+| X / K / Backspace / Esc | Back, or put the held item away. Hold it while walking to run. |
 | Enter / M / Tab | Menu: BAG (use, examine, combine), your player card, HINT, OPTIONS, restart, quit |
 
 Progress, your name and your options are saved in the browser.
@@ -69,6 +74,7 @@ unlocks when you finish the one before it.
     intro: ['Shown when the stage starts.'],   // or onStart: async (ctx) => {...}
 
     items: {
+      // icon: optional 12x12 full-colour pixel art for the bag (colour letters in js/bag.js).
       key: { name: 'Brass key', desc: 'Shown in the bag.', examine: 'Shown on EXAMINE.' },
     },
     combine: {
@@ -177,5 +183,6 @@ Stage-level hooks: `onStart(ctx)`, `onStep(ctx, x, y)` after every step,
 | `js/input.js` | Keyboard, plus taps and clicks on the screen |
 | `js/ui.js` | Dialog, menus and the puzzle widgets |
 | `js/engine.js` | Rooms, movement, pushing, scripting, the START menu, saves |
+| `js/bag.js` | The item cards under the screen, and item icons |
 | `js/main.js` | Title, naming, room list, results, main loop |
 | `stages/*.js` | One file per room |

@@ -216,9 +216,9 @@
     },
 
     items: {
-      windkey: { name: 'Winding key', desc: 'A tiny brass winding key, from a songbird cage.' },
+      windkey: { icon: ['............', '.kkk..kkk...', 'kyyykkkyyyk.', 'kyYyykyyYyk.', 'kyyyyyyyyk..', '.kkkyyykk...', '....kyk.....', '....kyk.....', '....kyykk...', '....kyk.....', '....kyykk...', '....kkk.....'], name: 'Winding key', desc: 'A tiny brass winding key, from a songbird cage.' },
       mirror: {
-        name: 'Hand mirror', desc: 'A silver hand mirror.',
+        icon: ['...kkkkk....', '..ksssssk...', '.kscwcccsk..', '.kscwcccsk..', '.ksccccccsk.', '.ksccccccsk.', '..ksccccsk..', '...ksssskk..', '.....kpk....', '.....kpk....', '.....kpk....', '......k.....'], name: 'Hand mirror', desc: 'A silver hand mirror.',
         examine: async (ctx) => {
           if (ctx.name.toLowerCase().startsWith(OWNER)) await ctx.say('You gaze into the mirror. "Eloise" gazes back. Very convincing.');
           else await ctx.say(`You look into the mirror. ${ctx.name} looks back.`, 'Everything in it is flipped left to right, of course.');
