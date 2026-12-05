@@ -171,3 +171,7 @@ close it, or tap the handle to toggle.
 
 `gameReducer(state, action)` is the only entry point the UI uses. It clones the state, applies the
 action and returns a new state, so the logic can be tested without any UI.
+
+## Also in this repo: Locked In
+
+`escape-room/` holds **Locked In**, a separate top-down escape room game with a stage engine. Open `escape-room/index.html` in a browser, and see `escape-room/README.md` for how to play and how to add rooms.

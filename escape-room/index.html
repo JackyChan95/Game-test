@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Locked In</title>
+<style>
+/* VOICE   playful, nostalgic, a toy you hold in both hands
+   IDEA    an original handheld console; the page is its housing
+   PICTURE the 160x144 LCD itself, as big as it can be at an integer scale
+   COLOUR  the page takes the LCD palette's deepest shade; shell is warm putty plastic
+   TYPE    the game's own bitmap font on screen; system UI for the tiny labels */
+:root{--lcd0:#e0f0c0;--lcd1:#8cb860;--lcd2:#346850;--lcd3:#0c1c1c;
+  --shell:#d9d4c7;--shell-hi:#ebe7dc;--shell-lo:#b3ac9c;--bezel:#3a3d44;--btn:#8c2f4a;--btn-lo:#5e1d31;--pad:#25262a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--lcd3);background-image:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--lcd2) 45%,transparent),transparent 70%);
+  color:var(--lcd0);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;
+  overflow:auto;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.wrap{display:grid;justify-items:center;gap:12px}
+.device{position:relative;background:linear-gradient(160deg,var(--shell-hi),var(--shell) 40%,var(--shell-lo));border-radius:20px 20px 64px 20px;
+  padding:18px 18px 26px;box-shadow:inset -5px -7px 0 rgba(0,0,0,.12),inset 3px 3px 0 rgba(255,255,255,.5),0 24px 48px rgba(0,0,0,.5);
+  display:grid;gap:18px;width:min(94vw,440px)}
+.bezel{background:var(--bezel);border-radius:10px 10px 36px 10px;padding:14px 22px 12px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+.bezel .top{display:flex;align-items:center;gap:8px;color:#9aa0a8;font-size:10px;margin:-6px 0 8px}
+.bezel .top i{flex:1;height:2px;background:linear-gradient(90deg,var(--btn) 0 60%,#3b6ea8 60%)}
+.led{width:7px;height:7px;border-radius:50%;background:#e24646;box-shadow:0 0 6px #ff6a6a}
+#lcd{aspect-ratio:160/144;width:100%;display:grid;place-items:center;background:var(--lcd0);overflow:hidden;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
+#screen{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.brand{margin:10px 0 0;font:italic 800 15px/1 system-ui,sans-serif;color:#c8c3b6}
+.brand b{color:#e9a0b4;font-weight:800}
+.controls{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:0 4px}
+.dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+.dpad button{background:var(--pad);border:0;padding:0;color:#55575e;font-size:13px}
+.dpad [data-btn=up]{grid-area:1/2;border-radius:7px 7px 0 0}
+.dpad [data-btn=left]{grid-area:2/1;border-radius:7px 0 0 7px}
+.dpad [data-btn=right]{grid-area:2/3;border-radius:0 7px 7px 0}
+.dpad [data-btn=down]{grid-area:3/2;border-radius:0 0 7px 7px}
+.dpad .hub{grid-area:2/2;background:var(--pad)}
+.ab{display:flex;gap:16px;transform:rotate(-24deg);margin:0 6px 0 0}
+.ab div{display:grid;justify-items:center;gap:6px;font:700 12px system-ui;color:#6b6556}
+.ab button{width:58px;height:58px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#b04a68,var(--btn) 55%,var(--btn-lo));box-shadow:0 4px 0 var(--btn-lo),0 6px 10px rgba(0,0,0,.25)}
+.ab div:first-child{margin-top:26px}
+.mid{display:grid;justify-items:center;grid-column:1/-1;grid-row:2;margin-top:-4px}
+.mid button{width:64px;height:18px;border-radius:9px;border:0;background:#6e6a62;box-shadow:0 2px 0 #4a4740}
+.mid span{font:700 11px system-ui;color:#6b6556;margin-top:6px}
+button{cursor:pointer;touch-action:none;-webkit-touch-callout:none}
+button:focus-visible{outline:2px solid var(--lcd1);outline-offset:2px}
+button.on{transform:translateY(2px);filter:brightness(.8)}
+.ab button.on{box-shadow:0 1px 0 var(--btn-lo)}
+.mid button.on{transform:translateY(2px)}
+.grille{position:absolute;right:28px;bottom:26px;display:grid;grid-template-columns:repeat(6,5px);gap:7px;transform:rotate(-24deg);opacity:.5}
+.grille span{height:34px;border-radius:3px;background:var(--shell-lo);box-shadow:inset 1px 1px 2px rgba(0,0,0,.35)}
+.keys{margin:0;max-width:440px;text-align:center;font-size:13px;color:color-mix(in srgb,var(--lcd0) 75%,transparent)}
+.keys kbd{font:600 12px ui-monospace,monospace;background:color-mix(in srgb,var(--lcd0) 14%,transparent);border-radius:4px;padding:1px 5px}
+.noscript{color:var(--lcd0)}
+
+/* Wide screens: hold it sideways, controls either side of the screen. */
+@media (min-aspect-ratio:5/4) and (max-height:760px){
+  .device{width:auto;grid-template-columns:auto auto auto;align-items:center;gap:22px;padding:18px 22px;border-radius:20px 20px 20px 20px}
+  .controls{display:contents}
+  .dpad{grid-row:1;grid-column:1}
+  .bezel{grid-row:1;grid-column:2}
+  #lcd{width:auto;height:min(74vh,576px)}
+  .ab{grid-row:1;grid-column:3;flex-direction:row}
+  .mid{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);margin:0}
+  .mid{grid-template-columns:auto auto;gap:8px;align-items:center}.mid span{margin:0}
+  .grille{display:none}
+}
+@media (hover:none){.keys{display:none}}
+@media (prefers-reduced-motion:reduce){button.on{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="device" id="device">
+    <div class="bezel">
+      <div class="top"><span class="led" aria-hidden="true"></span><i></i><span>POWER</span></div>
+      <div id="lcd"><canvas id="screen" width="160" height="144" aria-label="Game screen"></canvas></div>
+      <p class="brand">Locked <b>In</b></p>
+    </div>
+    <div class="controls" id="pad">
+      <div class="dpad">
+        <button data-btn="up" aria-label="Up">&#9650;</button>
+        <button data-btn="left" aria-label="Left">&#9664;</button>
+        <span class="hub"></span>
+        <button data-btn="right" aria-label="Right">&#9654;</button>
+        <button data-btn="down" aria-label="Down">&#9660;</button>
+      </div>
+      <div class="mid"><button data-btn="START" aria-label="Start"></button><span>START</span></div>
+      <div class="ab">
+        <div><button data-btn="B" aria-label="B"></button>B</div>
+        <div><button data-btn="A" aria-label="A"></button>A</div>
+      </div>
+    </div>
+    <div class="grille" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+  <p class="keys"><kbd>Arrows</kbd>/<kbd>WASD</kbd> move · <kbd>Z</kbd>/<kbd>Space</kbd> A: talk, use, confirm · <kbd>X</kbd> B: back, hold to run · <kbd>Enter</kbd> START: menu</p>
+</div>
+<noscript><p class="noscript">This game needs JavaScript.</p></noscript>
+
+<!-- Engine -->
+<script src="js/font.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/engine.js"></script>
+<!-- Stages: add a file here to add a room. They appear in this order. -->
+<script src="stages/01-grounded.js"></script>
+<script src="stages/02-maestro.js"></script>
+<script src="stages/03-greenhouse.js"></script>
+<!-- Boot -->
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+# Locked In: an escape room adventure
+
+A top-down escape room game in the style of an old handheld RPG, with a stage
+engine for adding more rooms. Plain HTML, canvas and JavaScript, so there's no
+build step and no dependencies.
+
+## Play
+
+Open `index.html` in a browser. It works straight from the file system, or you
+can serve the folder:
+
+```bash
+cd escape-room && python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+| Button | Keyboard | Does |
+|---|---|---|
+| D-pad | Arrows / WASD | Walk. Tap to turn on the spot, hold to walk. Walk into crates to push them. |
+| A | Z / Space / J | Talk, inspect, confirm |
+| B | X / K / Backspace / Esc | Back. Hold it while walking to run. |
+| START | Enter / M / Tab | Menu: BAG (use, examine, combine), your player card, HINT, OPTIONS, restart, quit |
+
+Progress, your name and your options are saved in the browser.
+
+## The rooms
+
+1. **Grounded.** Mom bolted your bedroom door. Get to the arcade anyway.
+2. **The Maestro's Study.** The door has a voice lock that opens only for the Maestro.
+3. **The Greenhouse Lab.** Dr. Moss's lab locked itself, and her keycard is somewhere inside.
+
+Each room hides a few tricks that aren't "find a code, type it in elsewhere".
+Spoilers are in each stage file's header comment if you're stuck, and the
+in-game HINT menu gets more specific each time you ask.
+
+## Adding a stage
+
+A stage is one JavaScript file in `stages/` that calls `ER.registerStage({...})`.
+Add a `<script>` tag for it in `index.html`, after the other stages and before
+`js/main.js`. Stages appear in the room list in script order, and each one
+unlocks when you finish the one before it.
+
+### A minimal stage
+
+```js
+(function () {
+  const { gfx } = window.ER;
+
+  // Optional: your own sprites. Shades go from 0 (lightest) to 3 (darkest).
+  gfx.define('safe', 16, 16, (p) => { p.box(1, 2, 14, 13, 1, 3); p.circle(8, 8, 3, 3); });
+
+  ER.registerStage({
+    id: 'vault',                  // unique, used for save data
+    title: 'The Vault',
+    short: 'Vault',               // shown on the player card
+    blurb: 'Shown on the room list.',
+    music: 'room',                // a track in ER.audio.tracks, or null for silence
+    start: { room: 'main', x: 4, y: 6, dir: 'up' },
+    intro: ['Shown when the stage starts.'],   // or onStart: async (ctx) => {...}
+
+    items: {
+      key: { name: 'Brass key', desc: 'Shown in the bag.', examine: 'Shown on EXAMINE.' },
+    },
+    combine: {
+      // 'a+b' (either order): a recipe, or an async function for full control.
+      'stick+string': { text: 'You tie them together.', result: 'rod' },
+    },
+
+    rooms: {
+      main: {
+        // '#' wall, '.' wood, ',' tile, ':' checks, '~' carpet, '"' grass, 'X' void.
+        map: [
+          '##########',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+          '..........',
+        ],
+        objects: [
+          { id: 'door', x: 1, y: 0, sprite: 'door', text: 'Locked tight.',
+            onUse: { key: async (ctx) => { ctx.sfx('unlock'); await ctx.win('You escaped!'); } } },
+          { id: 'safe', x: 6, y: 2, sprite: 'safe',
+            onInteract: async (ctx) => {
+              const v = await ctx.dial({ title: 'SAFE', wheels: [0, 1, 2].map(() => '0123456789'.split('')) });
+              if (v === '042') await ctx.give('key');
+            } },
+        ],
+      },
+    },
+
+    // The first goal that isn't done supplies the hint. Each request shows the next tier.
+    hints: [
+      { done: (ctx) => ctx.has('key'), hints: ['A gentle nudge.', 'A bigger nudge.', 'The answer.'] },
+    ],
+  });
+})();
+```
+
+### Objects
+
+Every field is optional except `x` and `y`.
+
+| Field | Meaning |
+|---|---|
+| `id` | Lets scripts find it with `ctx.obj(id)` |
+| `x`, `y`, `w`, `h` | Position and footprint in tiles |
+| `sprite` | A sprite name, or `(ctx, obj) => name` to change with state |
+| `frames`, `frameTime` | Animation frames, and frames per image (default 30) |
+| `draw(g, sx, sy, ctx, obj)` | Draw it yourself instead of using a sprite |
+| `text` | What A shows. A string, an array of pages, or a function returning one |
+| `onInteract(ctx, obj)` | Async script run on A |
+| `onUse` | `{ itemId: fn, '*': fn }`, run when an item from the bag is used facing it |
+| `onEnter(ctx, obj)` | Run when the player steps onto it. Needs `walkable: true` |
+| `onBump(ctx, obj)` | Run when the player walks into it |
+| `solid: false` | Can be walked over (rugs, plates) |
+| `walkable: true` | Walkable even on a solid tile, for secret passages and warps |
+| `pushable: true` | Slides one tile when walked into. `onPushed(ctx, obj)` runs after |
+| `counter: true` | A is passed through it to the object behind (shop counters) |
+| `layer` | `'floor'` drawn under everything, `'normal'` (default) y-sorted with the player, `'top'` over everything |
+| `glow: true` | Only drawn when the lights are off (`ctx.setDark(true)`). Paint with shade `'G'` |
+| `ink: true` | Only drawn in palettes with secret ink (VIOLET). Paint with shade `'I'` |
+| `hidden`, `visible(ctx, obj)` | Hide it outright or conditionally |
+
+### Script API (`ctx`)
+
+Scripts are `async` functions. Await anything that shows UI.
+
+| Call | Does |
+|---|---|
+| `await ctx.say(...pages)` | Dialog. `{name}` becomes the player's name |
+| `await ctx.yes(question)`, `await ctx.ask(question, options)` | Yes/no, or pick one (returns an index) |
+| `ctx.flag(k)`, `ctx.set(k, v = true)`, `ctx.toggle(k)` | Stage flags |
+| `ctx.has(id)`, `await ctx.give(id)`, `ctx.take(id)`, `ctx.swap(from, to)` | Inventory |
+| `ctx.obj(id)`, `ctx.show(id)`, `ctx.hide(id)`, `ctx.objectsAt(x, y)` | Objects. Change `obj.x`, `obj.solid` and so on directly |
+| `await ctx.dial({title, wheels})` | Combination lock. Returns the string, or `null` |
+| `await ctx.keypad({title, max})` | Phone or door keypad with letters on the keys |
+| `await ctx.clock({initial})` | Hour-hand clock face. Returns 1 to 12 |
+| `await ctx.paper({title, lines, mirror, center, draw})` | Full-screen closeup of a note or picture |
+| `await ctx.nameEntry({...})` | Name entry screen |
+| `await ctx.open(layer)` | Your own widget: extend `ER.ui.Layer` with `update(inp)` and `draw(g)`, and call `this.done(value)` |
+| `ctx.setDark(on)`, `ctx.dark` | Lights off: everything dims, glow paint shows |
+| `ctx.palette` | Current palette name |
+| `await ctx.warp(room, x, y, dir)` | Fade to another room in the stage |
+| `await ctx.slide(obj, dx, dy)`, `await ctx.walk(dir, n)` | Animate an object or the player |
+| `ctx.sfx(name)`, `await ctx.play([[note, secs], ...])`, `ctx.tone(note, secs)`, `ctx.music(track)` | Sound |
+| `await ctx.wait(ms)`, `ctx.after(ms, fn)` | Timing. Game time, so menus pause it |
+| `ctx.shake()`, `ctx.flash()`, `ctx.toast(text)` | Juice |
+| `await ctx.win(text)` | Finish the stage |
+| `ctx.player`, `ctx.name`, `ctx.room`, `ctx.steps`, `ctx.frame` | State |
+
+Stage-level hooks: `onStart(ctx)`, `onStep(ctx, x, y)` after every step,
+`onPush(ctx, obj)` after any push, `onFrame(ctx)` every unpaused frame, and
+`drawOverlay(g, ctx, camX, camY)`. Rooms can have their own `onEnter(ctx)` and
+`onStep(ctx, x, y)`, plus a `legend` to add tile characters
+(`{ G: { sprite: 'glass', solid: true, text: 'Glass.' } }`).
+
+### Files
+
+| File | Holds |
+|---|---|
+| `js/font.js` | The bitmap font |
+| `js/gfx.js` | Palettes, the sprite cache and the painter API |
+| `js/sprites.js` | Shared sprites: player, floors, walls, common furniture |
+| `js/audio.js` | Square/triangle synth, sound effects, music tracks |
+| `js/input.js` | Keyboard and on-screen buttons |
+| `js/ui.js` | Dialog, menus and the puzzle widgets |
+| `js/engine.js` | Rooms, movement, pushing, scripting, the START menu, saves |
+| `js/main.js` | Title, naming, room list, results, main loop |
+| `stages/*.js` | One file per room |
