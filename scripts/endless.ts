@@ -8,6 +8,8 @@
 import { DEFAULT_BOT, newMemory, runBotYear, type YearLog } from '../src/core/bot';
 import { winterRestAction } from '../src/core/game';
 import { startNewGame } from '../src/core/lifecycle';
+import { overwinterShare } from '../src/core/overwinter';
+import { RESTORATIONS } from '../src/content/restorations';
 import { createNewGame } from '../src/core/state';
 import type { GameState } from '../src/core/types';
 
@@ -30,6 +32,14 @@ interface EndlessYear {
   lanternCraft: number;
   seedsGathered: number;
   minutes: number;
+  /** Share of every plant that overwintered at this Year's Winter Rest (%). */
+  overwinterPct: number;
+  /** Plants growing at the start of the Year (what overwintered), and the most of any one. */
+  startPlants: number;
+  startBest: number;
+  /** Most of any one plant by the end of the Year. */
+  endBest: number;
+  townStages: number;
 }
 
 function runSeed(seed: number): EndlessYear[] {
@@ -40,7 +50,11 @@ function runSeed(seed: number): EndlessYear[] {
   const out: EndlessYear[] = [];
   for (let i = 0; i < YEARS; i++) {
     const year = s.year;
+    const counts = Object.values(s.plants).map((n) => n ?? 0);
+    const startPlants = counts.reduce((a, n) => a + n, 0);
+    const startBest = Math.max(0, ...counts);
     const log: YearLog = runBotYear(s, DEFAULT_BOT, 240, newMemory());
+    const endBest = log.bestPlantAtEnd;
     const fair = log.events.find((e) => e.season === 'winter');
     const ev = s.eventHistory.filter((e) => e.year === year);
     const fairResult = ev.find((e) => e.eventId === 'lantern-fair');
@@ -55,6 +69,11 @@ function runSeed(seed: number): EndlessYear[] {
       lanternCraft: s.almanac['lantern-craft'] ?? 0,
       seedsGathered: log.seeds ?? 0,
       minutes: log.restMinute ?? s.yearPlayMs / 60_000,
+      overwinterPct: Math.round(overwinterShare(s) * 100),
+      startPlants,
+      startBest,
+      endBest,
+      townStages: RESTORATIONS.reduce((n, r) => n + (s.restorations[r.id] ?? 0), 0),
     });
   }
   return out;
@@ -84,9 +103,17 @@ for (let i = 0; i < YEARS; i++) {
     `${pct(ys.map((y) => y.chapterAtEnd), 0.1)} / ${median(ys.map((y) => y.chapterAtEnd))} / ${pct(ys.map((y) => y.chapterAtEnd), 0.9)}`,
     `${median(ys.map((y) => y.lanternCraft))}`,
     `${median(ys.map((y) => y.seedsGathered))}`,
+    `${median(ys.map((y) => y.minutes)).toFixed(1)}`,
+    `${median(ys.map((y) => y.townStages))}`,
+    `${median(ys.map((y) => y.overwinterPct))}%`,
+    `${median(ys.map((y) => y.startBest))} → ${median(ys.map((y) => y.endBest))}`,
   ]);
 }
-const head = ['Year', 'Minutes to the Fair', 'Place: spring / summer / autumn / Fair', 'Fair place P10–P90', 'Your Fair Pebbles vs best coastal', 'Chapter at Year end (P10 / median / P90)', 'Lantern Craft ranks', 'Seeds gathered'];
+const head = [
+  'Year', 'Minutes to the Fair', 'Place: spring / summer / autumn / Fair', 'Fair place P10–P90', 'Your Fair Pebbles vs best coastal',
+  'Chapter at Year end (P10 / median / P90)', 'Lantern Craft ranks', 'Seeds gathered', 'Minutes in the Year', 'Town stages done',
+  'Overwinters at Year end', 'Most of one plant: Year start → end',
+];
 if (markdown) {
   console.log(`### Endless — ${SEEDS} luck seeds (medians unless noted)\n`);
   console.log(`| ${head.join(' | ')} |`);

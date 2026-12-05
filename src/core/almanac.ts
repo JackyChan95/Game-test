@@ -56,7 +56,8 @@ export type AlmanacStatus = 'owned' | 'available' | 'locked' | 'closed' | 'poor'
 export function almanacStatus(state: GameState, id: string): { status: AlmanacStatus; cost: number; rank: number } {
   const node = ALMANAC_BY_ID[id];
   const rank = almanacRank(state, id);
-  if (!node.repeat && rank >= node.ranks) return { status: 'owned', cost: 0, rank };
+  // Ordinary nodes end at their last rank; a Coast node only ends if it has one (ranks > 0).
+  if ((!node.repeat || node.ranks > 0) && rank >= node.ranks) return { status: 'owned', cost: 0, rank };
   const cost = almanacRankCost(node, rank + 1);
   if (!branchOpen(state, node.branch)) return { status: 'closed', cost, rank };
   // Coast nodes stand alone: each can be ranked up forever.

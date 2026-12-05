@@ -1,5 +1,7 @@
 import { KEEPSAKES } from '../../content/keepsakes';
+import { RESTORATIONS } from '../../content/restorations';
 import { STR } from '../../content/strings';
+import { restorationsOpen, stageStatus } from '../../core/restorations';
 import { useGame } from '../../state/store';
 
 export interface JournalEntry {
@@ -15,12 +17,19 @@ export function useJournalEntries(): JournalEntry[] {
   const chapter = useGame((s) => s.game.chapter);
   const almanac = useGame((s) => !!s.game.features.almanac);
   const seeds = useGame((s) => s.game.seeds);
+  const ready = useGame((s) => (restorationsOpen(s.game) ? RESTORATIONS.filter((r) => stageStatus(s.game, r.id).ready).length : 0));
   const entries: JournalEntry[] = [
     {
       href: '/journal/chapters',
       title: STR.journal.chapters,
       blurb: STR.journal.chaptersBlurb,
       badge: STR.chapters.locked(chapter),
+    },
+    {
+      href: '/journal/people',
+      title: STR.people.title,
+      blurb: STR.people.journalBlurb,
+      badge: ready > 0 ? STR.restorations.readyShort(ready) : undefined,
     },
     {
       href: '/journal/pressbook',

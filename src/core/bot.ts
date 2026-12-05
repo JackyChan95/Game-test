@@ -11,13 +11,14 @@ import {
   milestoneMult,
   nextMilestone,
   plantCost,
+  priceIndex,
   tend,
   tendGain,
   upgradeStatus,
   visibleUpgrades,
   type Derived,
 } from './economy';
-import { buyAlmanacAction, enterEventAction, levelUpAction, offeringAction, tick, visitAction, winterRestAction } from './game';
+import { almanacPointless, buyAlmanacAction, enterEventAction, levelUpAction, offeringAction, tick, visitAction, winterRestAction } from './game';
 import { activeStruggle, canVisit } from './hearts';
 import { completeStage, restorationsOpen, stageStatus } from './restorations';
 import { RESTORATIONS } from '../content/restorations';
@@ -53,6 +54,8 @@ export interface BotConfig {
   buyEnvelopes: boolean;
   /** Stop buying to save for a Lamp Rose offering when it's this many seconds of income away. */
   offeringSaveSec: number;
+  /** A town offering is saved for only when it's this close (seconds of Glow): a player keeps growing meanwhile. */
+  townSaveSec: number;
   /** Visit a struggling friend as soon as the Petals allow (otherwise wait for the season to end). */
   visitStruggles: boolean;
   /** Commit to one person: keep as many of their keepsakes on the growing sill as it holds (events still pick freely). Null picks freely. */
@@ -69,6 +72,7 @@ export const DEFAULT_BOT: BotConfig = {
   dailyPostPerYear: true,
   buyEnvelopes: true,
   offeringSaveSec: 600,
+  townSaveSec: 120,
   visitStruggles: true,
   route: null,
 };
@@ -90,6 +94,8 @@ export interface YearLog {
   restMinute: number | null;
   seeds: number;
   uniqueAtEnd: number;
+  /** The most of any one plant when the Year ended (before Winter Rest). */
+  bestPlantAtEnd: number;
   sillLevel: number;
   paidEnvelopes: number;
   giftEnvelopes: number;
@@ -292,8 +298,8 @@ const ALMANAC_ORDER = [
   'night-shift',
 ];
 
-/** The Coast branch, once everything else is learned: Pebbles first, then Glow and level caps in turn. */
-const COAST_ORDER = ['lantern-craft', 'heirloom-strains', 'lantern-craft', 'pressed-deeper'];
+/** The Coast branch, once everything else is learned: Pebbles first, then Glow, overwintering and level caps in turn. */
+const COAST_ORDER = ['lantern-craft', 'heirloom-strains', 'cold-frames', 'lantern-craft', 'pressed-deeper'];
 
 function buyAlmanacGreedy(s: GameState): void {
   if (!s.features.almanac) return;
@@ -307,10 +313,16 @@ function buyAlmanacGreedy(s: GameState): void {
       }
     }
     if (!bought && ALMANAC_ORDER.every((id) => almanacStatus(s, id).status === 'owned')) {
-      // Cycle through the Coast nodes, buying the next one in turn whenever it's affordable.
+      // Cycle through the Coast nodes, buying the next one in turn whenever it's affordable
+      // (skipping any that are finished, like Cold Frames once everything overwinters).
       const total = COAST_ORDER.reduce((n, id) => n + (s.almanac[id] ?? 0), 0);
-      const id = COAST_ORDER[total % COAST_ORDER.length];
-      if (almanacStatus(s, id).status === 'available' && buyAlmanacAction(s, id)) bought = true;
+      for (let k = 0; k < COAST_ORDER.length; k++) {
+        const id = COAST_ORDER[(total + k) % COAST_ORDER.length];
+        const st = almanacStatus(s, id);
+        if (st.status === 'owned' || almanacPointless(s, id)) continue;
+        if (st.status === 'available' && buyAlmanacAction(s, id)) bought = true;
+        break;
+      }
     }
     if (!bought) return;
   }
@@ -344,14 +356,15 @@ export function buyGreedy(s: GameState, cfg: BotConfig = DEFAULT_BOT): number {
     for (const p of PLANTS) {
       if (!plantAvailable(p, s)) continue;
       const o = s.plants[p.id] ?? 0;
+      const pi = priceIndex(s, p.id);
       const unit = p.rate * (d.bonuses.plantMult[p.id] ?? 1) * d.bonuses.globalMult;
-      const first = plantCost(p, o);
+      const first = plantCost(p, pi);
       const next = nextMilestone(o);
       for (const t of next && next > o + 1 ? [o + 1, next] : [o + 1]) {
         const own = unit * (t * milestoneMult(t) - o * milestoneMult(o));
         const delta = (own + lifted(step * (milestoneCount(t) - milestoneCount(o)), own)) * (1 + tendShare);
         if (delta <= 0) continue;
-        const cost = t === o + 1 ? first : bulkCost(p, o, t - o);
+        const cost = t === o + 1 ? first : bulkCost(p, pi, t - o);
         const sc = Math.max(0, (cost - s.glow) / effRate) + cost / delta;
         if (sc < bestScore) {
           bestScore = sc;
@@ -458,6 +471,17 @@ function maybeEnter(s: GameState, mem: Memory, cfg: BotConfig, log: YearLog): vo
 
 // -------------------------------------------------------------------- loop
 
+/** A town stage with everything but its offering, and the offering within reach. */
+function townOfferingWaiting(s: GameState, window: number): boolean {
+  if (!restorationsOpen(s)) return false;
+  for (const r of RESTORATIONS) {
+    const st = stageStatus(s, r.id);
+    if (st.finished || st.ready || st.cost <= 0) continue;
+    if (st.needs.every((n) => n.met || n.req.kind === 'offering') && st.cost - s.glow <= window) return true;
+  }
+  return false;
+}
+
 export function botStep(s: GameState, mem: Memory, cfg: BotConfig, log: YearLog): void {
   if (s.pendingScenes.length) for (const p of [...s.pendingScenes]) finishScene(s, p.sceneId);
 
@@ -483,14 +507,16 @@ export function botStep(s: GameState, mem: Memory, cfg: BotConfig, log: YearLog)
     log.lampStages.push({ stage: s.lampRose, season: s.season, minute: s.yearPlayMs / 60_000 });
     mem.growthKey = '';
   }
-  // Save up for a Lamp Rose offering that's only waiting on Glow (as a player
-  // would, once the twig's notice appears), unless it's far out of reach.
-  const st = offeringStatus(s);
-  const saving =
-    st.trackOpen && st.timeOk && st.keepsakesOk && !st.affordable && st.cost - s.glow <= derive(s).glowPerSec * cfg.offeringSaveSec;
-  if (!saving) buyGreedy(s, cfg);
   // Around Wickhaven: finish any restoration stage that's ready, as a player would.
   if (restorationsOpen(s)) for (const r of RESTORATIONS) if (stageStatus(s, r.id).ready) completeStage(s, r.id);
+  // Save up for a Lamp Rose offering, or a town stage, that's only waiting on
+  // Glow (as a player would), unless it's far out of reach.
+  const st = offeringStatus(s);
+  const gps = derive(s).glowPerSec;
+  const saving =
+    (st.trackOpen && st.timeOk && st.keepsakesOk && !st.affordable && st.cost - s.glow <= gps * cfg.offeringSaveSec) ||
+    townOfferingWaiting(s, gps * cfg.townSaveSec);
+  if (!saving) buyGreedy(s, cfg);
 
   const d = derive(s);
   const taps = Math.round(cfg.tendsPerSec * (cfg.stepMs / 1000));
@@ -507,6 +533,7 @@ export function emptyLog(year: number): YearLog {
     events: [],
     restMinute: null,
     seeds: 0,
+    bestPlantAtEnd: 0,
     uniqueAtEnd: 0,
     sillLevel: 0,
     paidEnvelopes: 0,
@@ -548,6 +575,7 @@ export function runBotYear(s: GameState, cfg: BotConfig = DEFAULT_BOT, maxMinute
         else {
           log.uniqueAtEnd = Object.keys(s.keepsakes).length;
           log.sillLevel = avgSillLevel(s, mem.growthSill);
+          log.bestPlantAtEnd = Math.max(0, ...Object.values(s.plants).map((n) => n ?? 0));
           log.restMinute = s.yearPlayMs / 60_000;
           log.seeds = winterRestAction(s);
           mem.bestSeedRate = 0;

@@ -23,6 +23,19 @@ export function isAtOrAfter(year: number, season: SeasonId, minYear: number, min
  * who misses the Year 4 win can always catch up). Endless Years, which start
  * the Year after the story ends, have goals of their own that grow each Year.
  */
+/**
+ * Endless, once plants overwinter: how much higher a Year's goals are than
+ * they'd be for a garden that starts from nothing (see BALANCE.overwinter).
+ */
+export function overwinterGoalMult(from: number, year: number): number {
+  if (!from || year <= from) return 1;
+  const O = BALANCE.overwinter;
+  const n = year - from;
+  let mult = Math.pow(O.goalLevel, Math.min(n, O.goalRampYears) / O.goalRampYears);
+  for (let i = 1; i <= n; i++) mult *= 1 + (O.goalGrowth - 1) * Math.pow(O.goalEase, Math.max(0, i - O.goalEaseFrom));
+  return mult;
+}
+
 /** How many of Act IV's coastal plants have arrived (each comes with its chapter). */
 export function coastPlantsUnlocked(state: Partial<Pick<GameState, 'chapter'>>): number {
   const ch = state.chapter ?? 0;
@@ -30,7 +43,7 @@ export function coastPlantsUnlocked(state: Partial<Pick<GameState, 'chapter'>>):
 }
 
 export function seasonGoal(
-  state: Pick<GameState, 'almanac' | 'endless' | 'storyDoneYear'> & Partial<Pick<GameState, 'chapter'>>,
+  state: Pick<GameState, 'almanac' | 'endless' | 'storyDoneYear'> & Partial<Pick<GameState, 'chapter' | 'overwinterFrom'>>,
   year: number,
   season: SeasonId,
 ): number {
@@ -40,9 +53,11 @@ export function seasonGoal(
   const firstEndless = Math.max(S.goals.length, state.storyDoneYear || 0) + 1;
   // Endless goals grow each Year, and again with each coastal plant you've been given
   // (a chapter plays at an event, so the bigger goal starts with the next season).
+  // Once plants overwinter, an established garden grows every Year, and so do the goals.
+  const kept = overwinterGoalMult(state.overwinterFrom || 0, y);
   const base =
     state.endless && y >= firstEndless
-      ? S.endlessGoals[i] * Math.pow(S.endlessGrowth, y - firstEndless) * Math.pow(S.coastPlantGoal, coastPlantsUnlocked(state))
+      ? S.endlessGoals[i] * Math.pow(S.endlessGrowth, y - firstEndless) * Math.pow(S.coastPlantGoal, coastPlantsUnlocked(state)) * kept
       : S.goals[Math.min(y, S.goals.length) - 1][i];
   const discount = almanacTotal(state, 'goalDiscount') / 100;
   return base * (1 - discount);

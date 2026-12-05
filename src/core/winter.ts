@@ -3,6 +3,7 @@ import { almanacTotal } from './almanac';
 import { conditionSeedMult } from './conditions';
 import { restorationTotals } from './restorations';
 import { grantFirst } from './firsts';
+import { applyOverwinter, overwinterPlan } from './overwinter';
 import { seasonGoal } from './seasons';
 import type { GameState } from './types';
 
@@ -26,11 +27,14 @@ export function seedsRaw(state: GameState): number {
 /**
  * Put the glasshouse to bed. Resets Glow, plants, upgrades and the season;
  * keeps keepsakes, Petals, Stamps, Seeds, the Almanac, story progress and the
- * Lamp Rose. Returns the Seeds gathered.
+ * Lamp Rose. In Endless a share of every plant overwinters (and, once a town
+ * project has seen to it, plant care and the mended panes). Returns the Seeds
+ * gathered.
  */
 export function winterRest(state: GameState): number {
   if (!canWinterRest(state)) return 0;
   const seeds = seedsForRest(state);
+  const plan = overwinterPlan(state);
   state.seeds += seeds;
   state.seedsLifetime += seeds;
 
@@ -43,12 +47,11 @@ export function winterRest(state: GameState): number {
   state.glow = BALANCE.start.glow;
   state.glowThisYear = 0;
   state.glowThisSeason = 0;
-  state.plants = {};
-  state.milestones = {};
-  state.upgrades = {};
+  applyOverwinter(state, plan);
+  if (plan.share > 0 && !state.overwinterFrom) state.overwinterFrom = state.year;
   state.autoTendCarry = 0;
   const moss = almanacTotal(state, 'mossyStart');
-  if (moss > 0) state.plants.glowmoss = moss;
+  if (moss > (state.plants.glowmoss ?? 0)) state.plants.glowmoss = moss;
 
   grantFirst(state, 'first-rest');
   return seeds;

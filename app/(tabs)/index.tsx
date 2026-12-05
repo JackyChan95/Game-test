@@ -3,8 +3,6 @@ import { StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useGame } from '../../src/state/store';
 import { StruggleCard } from '../../src/ui/characters/StruggleCard';
-import { YearCard } from '../../src/ui/glasshouse/YearCard';
-import { Restorations } from '../../src/ui/glasshouse/Restorations';
 import { Garden } from '../../src/ui/garden/Garden';
 import { LampRosePanel } from '../../src/ui/glasshouse/LampRosePanel';
 import { PlantList } from '../../src/ui/glasshouse/Plants';
@@ -35,11 +33,9 @@ export default function GlasshouseScreen() {
       }
     >
       <CurrencyLine />
-      <YearCard />
       <StruggleCard />
       <WinterRestCard />
       <LampRosePanel />
-      <Restorations />
       <PlantList />
       <UpgradeList />
     </Screen>

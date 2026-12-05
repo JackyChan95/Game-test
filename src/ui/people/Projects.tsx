@@ -1,12 +1,10 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useShallow } from 'zustand/react/shallow';
 import { CHARACTERS } from '../../content/characters';
 import { EVENT_BY_ID } from '../../content/events';
 import { PLANT_BY_ID } from '../../content/plants';
-import { RESTORATION_BY_ID, RESTORATIONS, type Requirement, type RestorationReward } from '../../content/restorations';
+import { RESTORATION_BY_ID, type Requirement, type RestorationReward } from '../../content/restorations';
 import { STR } from '../../content/strings';
-import { completeStage, restorationsOpen, stageStatus, stagesDone, type RequirementStatus } from '../../core/restorations';
+import { completeStage, restorationTotals, stageStatus, stagesDone, type RequirementStatus } from '../../core/restorations';
 import { act, useGame } from '../../state/store';
 import { Avatar } from '../art/Avatar';
 import { Button } from '../Button';
@@ -17,10 +15,20 @@ import { playScene } from '../story/playScene';
 import { Body, Heading, Label, Small } from '../Text';
 import { C, F } from '../theme';
 
+// Around Wickhaven: each person's town project, shown with them on the People page.
+
 const R = STR.restorations;
 
 export function rewardText(w: RestorationReward): string {
-  return 'pct' in w ? R.reward[w.kind as Exclude<RestorationReward['kind'], 'offlineHours'>](w.pct) : R.reward.offlineHours(w.hours);
+  switch (w.kind) {
+    case 'keepCare':
+    case 'keepTools':
+      return R.reward[w.kind]();
+    case 'offlineHours':
+      return R.reward.offlineHours(w.hours);
+    default:
+      return R.reward[w.kind](w.pct);
+  }
 }
 
 function requirementText(req: Requirement, st: RequirementStatus, fmt: (n: number) => string): string {
@@ -42,65 +50,65 @@ function requirementText(req: Requirement, st: RequirementStatus, fmt: (n: numbe
   }
 }
 
-/** Around Wickhaven: the town's restoration projects, one row each. */
-export function Restorations() {
-  const open = useGame((s) => restorationsOpen(s.game));
-  // One short key per project, so the panel only redraws when a stage or its readiness changes.
-  const keys = useGame(
-    useShallow((s) =>
-      open
-        ? RESTORATIONS.map((r) => {
-            const st = stageStatus(s.game, r.id);
-            return `${st.stage}|${st.ready}|${st.needs.filter((n) => n.met).length}`;
-          })
-        : [],
-    ),
-  );
-  const [shown, setShown] = useState<string | null>(null);
-  if (!open) return null;
-  const ready = keys.filter((k) => k.split('|')[1] === 'true').length;
+/** One project, folded to a line: its stage, and whether it's ready to finish. Tap for the details. */
+export function ProjectRow({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
+  const r = RESTORATION_BY_ID[id];
+  // A short key, so the row only redraws when the stage or its readiness changes.
+  const key = useGame((s) => {
+    const st = stageStatus(s.game, id);
+    return `${st.stage}|${st.ready}|${st.needs.filter((n) => n.met).length}`;
+  });
+  const [stage, isReady, met] = key.split('|');
+  const n = Number(stage);
+  const finished = n >= r.stages.length;
   return (
-    <View style={styles.wrap}>
-      <Label>{R.title}</Label>
-      <Small dim>{R.blurb}</Small>
-      {ready > 0 ? <Small style={styles.readyLine}>{R.readyCount(ready)}</Small> : null}
-      {RESTORATIONS.map((r, i) => {
-        const [stage, isReady, met] = keys[i].split('|');
-        const n = Number(stage);
-        const finished = n >= r.stages.length;
-        return (
-          <Pressable
-            key={r.id}
-            onPress={() => setShown(r.id)}
-            accessibilityRole="button"
-            accessibilityLabel={R.open(r.name)}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          >
-            <Avatar who={r.who} size={34} />
-            <View style={styles.rowText}>
-              <Body style={styles.name}>{r.name}</Body>
-              <Small dim numberOfLines={1}>
-                {finished ? R.finished : R.stage(n + 1, r.stages.length, r.stages[n].name)}
-              </Small>
-            </View>
-            {finished ? (
-              <Small style={styles.done}>✓</Small>
-            ) : isReady === 'true' ? (
-              <View style={styles.readyPill}>
-                <Small style={styles.readyText}>{R.ready}</Small>
-              </View>
-            ) : (
-              <Small dim>{R.progress(Number(met), r.stages[n].needs.length)}</Small>
-            )}
-          </Pressable>
-        );
-      })}
-      <RestorationSheet id={shown} onClose={() => setShown(null)} />
+    <Pressable
+      onPress={() => onOpen(id)}
+      accessibilityRole="button"
+      accessibilityLabel={R.open(r.name)}
+      style={({ pressed }) => [styles.project, pressed && styles.pressed]}
+    >
+      <View style={styles.rowText}>
+        <Body style={styles.name}>{r.name}</Body>
+        <Small dim numberOfLines={1}>
+          {finished ? R.finished : R.stage(n + 1, r.stages.length, r.stages[n].name)}
+        </Small>
+      </View>
+      {finished ? (
+        <Small style={styles.done}>✓</Small>
+      ) : isReady === 'true' ? (
+        <View style={styles.readyPill}>
+          <Small style={styles.readyText}>{R.ready}</Small>
+        </View>
+      ) : (
+        <Small dim>{R.progress(Number(met), r.stages[n].needs.length)}</Small>
+      )}
+    </Pressable>
+  );
+}
+
+/** Everything the town's finished stages have left behind so far, in one line. */
+export function TownTotals() {
+  const key = useGame((s) => JSON.stringify(restorationTotals(s.game)));
+  const t = JSON.parse(key) as Record<RestorationReward['kind'], number>;
+  const parts: string[] = [];
+  for (const kind of Object.keys(t) as RestorationReward['kind'][]) {
+    const v = t[kind];
+    if (!v) continue;
+    if (kind === 'keepCare' || kind === 'keepTools') parts.push(R.reward[kind]());
+    else if (kind === 'offlineHours') parts.push(R.reward.offlineHours(v));
+    else parts.push(R.reward[kind](v));
+  }
+  if (!parts.length) return null;
+  return (
+    <View style={styles.totals}>
+      <Label>{R.totals}</Label>
+      <Small dim>{parts.join(' · ')}</Small>
     </View>
   );
 }
 
-function RestorationSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
+export function RestorationSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
   const f = useFmt();
   // Recompute a few times a second at most: the key changes when anything shown changes.
   const key = useGame((s) => {
@@ -172,15 +180,14 @@ function RestorationSheet({ id, onClose }: { id: string | null; onClose: () => v
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 16, gap: 6 },
-  readyLine: { color: C.glow, fontFamily: F.sansBold },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
+  project: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, backgroundColor: 'rgba(243,237,226,0.05)' },
   pressed: { opacity: 0.8 },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontFamily: F.serifBold },
   done: { color: C.glow, fontFamily: F.sansBold, fontSize: 16 },
   readyPill: { backgroundColor: C.glow, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 },
   readyText: { color: C.ink, fontFamily: F.sansBold, fontSize: 12 },
+  totals: { marginTop: 16, gap: 4 },
   sheetTop: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   doneStage: { gap: 2 },
   stageName: { fontFamily: F.sansBold },

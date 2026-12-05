@@ -58,6 +58,21 @@ describe('plant costs', () => {
     s.glow += 1;
     expect(buyPlant(s, 'glowmoss', 10)).toBe(10);
   });
+
+  it('Next buys exactly up to the next milestone, all or nothing', () => {
+    const s = newGame();
+    s.plants.glowmoss = 18;
+    const run = bulkCost(moss, 18, 7);
+    s.glow = run - 1;
+    expect(canBuyPlant(s, 'glowmoss', 'next')).toBe(false);
+    s.glow = run;
+    expect(buyPlant(s, 'glowmoss', 'next')).toBe(7);
+    expect(s.plants.glowmoss).toBe(25);
+    // From a milestone, the run is to the following one.
+    s.glow = bulkCost(moss, 25, 25);
+    expect(buyPlant(s, 'glowmoss', 'next')).toBe(25);
+    expect(s.plants.glowmoss).toBe(50);
+  });
 });
 
 describe('plant output', () => {

@@ -9,6 +9,8 @@ import { checkConditions } from './conditions';
 import { checkHearts, tickHearts, visit } from './hearts';
 import { winterRest } from './winter';
 import { buyAlmanac } from './almanac';
+import { ALMANAC_BY_ID } from '../content/almanac';
+import { overwinterShare } from './overwinter';
 import { makeOffering, offeringStatus } from './lampRose';
 import { grantFirst } from './firsts';
 import { pushNotice } from './notices';
@@ -77,7 +79,13 @@ export function winterRestAction(state: GameState): number {
   return seeds;
 }
 
+/** Cold Frames stop being worth anything once every plant overwinters. */
+export function almanacPointless(state: GameState, id: string): boolean {
+  return ALMANAC_BY_ID[id]?.effect.kind === 'overwinterPct' && overwinterShare(state) >= 1;
+}
+
 export function buyAlmanacAction(state: GameState, id: string): boolean {
+  if (almanacPointless(state, id)) return false;
   const ok = buyAlmanac(state, id);
   if (ok) {
     grantFirst(state, 'first-almanac');

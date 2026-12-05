@@ -43,12 +43,13 @@ milestone sends a wave of light through the glasshouse with "+10% all Glow". Ste
 rise (more as Glow/s climbs), blooms brighten at each milestone, and the weather outside follows the
 season (petals, fireflies, falling leaves, snow on the roof). Bought tools appear in the scene and
 cracked panes disappear as you mend them. Tap the glass to tend; tap the jar for the twig (tips and
-the twig's lines appear in a small bubble in the garden, only when there's something to say). Below: this
-Year's page in Wren's almanac (from Year 2), the Lamp Rose track from Chapter 9, Around Wickhaven (in
-Endless), Winter Rest after the Fair, plants with ×1 / ×10 / Max, and upgrades. Each plant shows its
-share of your Glow, any weather on it this Year, and a **Best buy** badge on the one that pays back
-fastest (counting the run to its next milestone); the list can be shown in order, by most Glow, or
-by best buys.
+the twig's lines appear in a small bubble in the garden, only when there's something to say). Tap the
+Year in the bar for this Year's page in Wren's almanac (from Year 2). Below: the Lamp Rose track from
+Chapter 9, Winter Rest after the Fair, plants with ×1 / ×10 / Next (up to the next milestone) / Max,
+and upgrades. Each plant shows its share of your Glow, any weather on it this Year and, in Endless,
+how many are established; the list can be shown in order or by most Glow. Which plant is worth
+buying is left for the player to work out. Plants that overwintered out of their season stay on the
+list (they still glow; more can be grown once their season comes).
 
 **Years.** From Year 2 every Year has its own page in Wren's almanac: one boon and one challenge,
 drawn fresh each Year and never the same as last Year's. Boons favour a plant (a Wet Spring: Lamp
@@ -56,16 +57,31 @@ Lilies ×2.5), a person (A Year for Friends: every Bond ×1.5) or a currency; ch
 season's goal, halve tending or time away, or sharpen the judges. From Year 5 a harsh challenge joins
 them (Gales halve your best plant, so it pays to back something humbler; Thin Light, Hard Ground, a
 Long Winter, a Coastal Rivalry), and from Year 8 two. Every challenge adds 25% to the Seeds you take
-into Winter Rest. The page sits under the bar, folded to one line until tapped; the League board
-notes any weather on the next event.
+into Winter Rest. The page opens from the Year in the top bar (a notice says so when a new Year's page
+arrives); in Endless it also says what the garden carried over. The League board notes any weather
+on the next event.
 
 **Around Wickhaven.** With the Lamp lit (Endless), the town starts mending what the storm broke,
 in the spirit of the twig in the jar: the Old Pier (Dilly), the Bandstand (Ansel), the School Garden
 (Juniper), the Lighthouse Stair (Theo) and the Lantern Walk (Wren). Each has three or four stages;
 each stage asks for a few things at once (an offering of Glow, so many of a plant growing, a Bond, a
-place at an event, keepsakes, a season) and leaves something behind for good that survives every
-Winter Rest (all Glow, Pebbles, Charm, Stamps, Petals, Seeds or time away). Finishing a project plays
-its scene.
+place at an event, keepsakes, a season) and leaves something behind for good. Most stages help the
+garden through Winter Rest: more of every plant overwinters (80% in all), the School Garden's lessons
+keep plant care, and the Bandstand's instruments keep the mended panes and tools. The rest add all
+Glow, Pebbles, Charm, Stamps, Seeds or time away. The projects are on the People page, each under the
+person who leads it. Finishing a project plays its scene.
+
+**Overwintering (Endless).** Years 1–4 always start over. In Endless, Winter Rest no longer clears
+the glasshouse: a share of every plant overwinters, with the milestones its count reaches. It starts
+at 20%, grows by 5% every Year by itself, and town projects (up to 80%) and Cold Frames in the Almanac
+(16 ranks of 5%) add more, up to the whole garden. Of what overwinters, up to 25 of each plant are
+established in the first Year, 50 in the second, and so on. Established plants don't push that
+plant's price up, so the garden grows further every Year instead of stopping where prices stopped it
+before (the bot's biggest plant: about 325 at the end of Year 5, 800 by Year 20). Goals keep pace:
+they're unchanged in the first Year plants overwinter, then rise over the next two Years and keep
+growing, a little more gently each Year after the fifth. The Winter Rest card shows what will
+overwinter (with an example from your garden), how many will be established, and whether plant care
+and tools stay.
 
 **Windowsill.** Six slots read left to right (three open; slots 4, 5 and 6 open in Chapters 2, 4
 and 5), Harmony, A Whole Day (all four times of day, in any order), Bonds, Correspondence and knacks,
@@ -77,7 +93,10 @@ knack, which set and pair it belongs to, level up, read the moment). Tap a keeps
 move it left or right or take it down; an empty slot lists keepsakes already on the sill too, to move
 them there.
 
-**People.** Four people you can grow close to, each a season, a plant and a portrait: Dilly
+**People.** The People page (in the Journal, and linked from the Windowsill's People row) has a card
+for each person: how things stand between you (sweetheart, friend, a letter waiting, or not yet), their
+Bond, their season and plant, any hard season, and their town project; Wren's card has the Lantern
+Walk. Four people you can grow close to, each a season, a plant and a portrait: Dilly
 (postmistress; Spring; Lamp Lily, from her mother's lamp in the Post Office window), Ansel (baker and
 beekeeper; Summer; Moonmelon, worked only by his grandmother's night bees), Juniper (three-time
 champion; Autumn; Starthistle, Wren's first cutting to her) and Theo (lighthouse keeper; Winter;
@@ -141,8 +160,9 @@ every event and brings that town's plant (Marsh Candle, Cliff Thrift, Foundry Fi
 Winning a Fair against the whole coast ends the act. Plant tiers 9–11 (Saltglass Reed, Fogbell,
 Ember Kelp) still arrive in Year 5. Wren's Almanac grows a **Coast** branch whose ranks never run
 out: Lantern Craft (+4% Pebbles), Heirloom Strains (+20% all plants) and Pressed Deeper (every
-keepsake can level 5 higher). Keepsakes, scenes and rivals are typed data, so new sets drop in as
-content.
+keepsake can level 5 higher), plus Cold Frames (16 ranks, each letting 5% more of every plant
+overwinter; no use buying once the whole garden does). Keepsakes, scenes and rivals are typed data,
+so new sets drop in as content.
 
 ## Layout
 
@@ -157,9 +177,9 @@ src/core/             Pure TypeScript game logic (no React Native imports): unit
   league.ts           Pebbles, rivals, board, entering, banter      seasons.ts  Goals, gating
   story.ts / sceneRunner.ts / scenesQueue.ts   Chapter triggers / scene cursor / scene queue
   winter.ts / almanac.ts / lampRose.ts         Winter Rest / Almanac / the Lamp Rose
+  overwinter.ts       What Winter Rest keeps in Endless (prices of established plants: economy.ts)
   hearts.ts           The four people's own scenes, hard seasons and their help
   conditions.ts       Each Year's boon and challenges       restorations.ts  Around Wickhaven
-  advice.ts           Plant shares and the best buy
   save.ts / base64.ts / share.ts               Versioned saves, migrations, export codes, share codes
   bot.ts              The headless player for the sim and the debug screen
 src/content/          Typed data: plants, upgrades, keepsakes, scenes/, chapters, rivals, events,
@@ -255,12 +275,18 @@ formulas are the spec's, with the tuned constants below.
   rivals +20%, the coast +15% everywhere, every goal ×1.4, all Glow ×0.75. Each challenge adds 25% to
   that Year's Seeds.
 - **Restorations** (`src/content/restorations.ts`): five projects, 19 stages. An offering is a share
-  of the current season's goal (25–40%); plant counts are 250–300 growing at once; rewards are +5–15%
-  each (all Glow, Pebbles, Charm, Stamps, Petals, Seeds, away efficiency) or 2 more hours away, and
-  they add up. Progress is kept through Winter Rest.
-- **Best buy** (`src/core/advice.ts`): for each plant, the wait to afford the next one plus its cost
-  ÷ the Glow/s it adds, compared with the run to its next milestone (including the +10% to all Glow);
-  the lowest wins, judged the same way as the sim bot buys.
+  of the current season's goal (10–25%); plant counts are 250–300 growing at once. Rewards: +5%, +10%
+  or +15% of every plant overwinters (ten stages, 80% in all), plant care stays (School Garden 3),
+  panes and tools stay (Bandstand 3), or +5–15% all Glow, Pebbles, Charm, Stamps, Seeds or away
+  efficiency. Progress is kept through Winter Rest.
+- **Overwintering** (`BALANCE.overwinter`, `src/core/overwinter.ts`): share = 20% + 5% × (Years since
+  plants first overwintered) + town projects + Cold Frames (16 ranks × 5%, costing 2, 3 … 17 Seeds),
+  at most 100%; each plant keeps floor(count × share). Established = min(what overwintered, 25 × (Years
+  overwintering, counting this one)), and a plant's price index is count − established. Endless goals
+  are multiplied by 4.3^(min(n, 2) / 2) × the product over each Year i ≤ n of (1 + 0.66 × 0.92^max(0,
+  i − 5)), where n is the Years since plants first overwintered (so ×1 in that first Year, ×3.4 a Year
+  later, ×11.8 the next, then ×1.66 a Year, easing to about ×1.3 a Year by the fifteenth Year and
+  ×1.08 by the thirtieth).
 
 ## Decisions
 
@@ -285,6 +311,18 @@ Where the spec was ambiguous or its parts conflicted, these were settled with th
   season's goal counts only Glow earned since it began**, and goals are a table by Year and season,
   tuned so seasons last about the same time (8–13 minutes).
 
+- Fifth round (artifact comments, from a save in Year 10): "Year is ending before meaningful growth to
+  plants, basically the same game with more quests. I want the quests and other upgrades to help get to
+  the next year so there is more significance in growth"; "Option to buy until next milestone"; on the
+  best buy: "don't need a beat buy marker, that is the game to solve this" and "Part of the game is
+  figuring out the Best Buy, removing too much friction"; on the Year card: "Too much going on, maybe
+  hide in year 10 as a click in info box"; on the School Garden's details: "Too much going on, move to
+  a relationship page". Asked to choose, the owner picked **growth carries over** (Winter Rest stops
+  wiping everything; quests and upgrades decide how much carries into the next Year), **Endless only**
+  (Years 1–4 unchanged) and **a new People page**. Hence overwintering with established plants and
+  goals that keep pace, town projects and Cold Frames that decide how much overwinters, the Next buy
+  mode, no best-buy badge or sort, the Year's page behind the Year label, and the People page holding
+  relationships and the town projects.
 - Fourth round: "Game needs a different way to raise difficulty, different reason for growth. Just
   feels like a loop year after year. Also I liked the quests like the twig in jar." Asked to choose,
   the owner liked Year conditions ("or reasons for additional growth") and picked town restorations
@@ -333,6 +371,20 @@ Calls made during building and tuning (all in `balance.ts` / content):
 - Milestones continue every 50 past 200, so no plant stops paying off.
 - The bot visits a struggling friend as soon as it has the Petals.
 
+- **Established plants, not just overwintered ones.** Keeping plants but pricing every plant owned
+  meant counts stalled near 300 (each 50 more cost ~1,000× more for one ×2), and a garden kept whole
+  finished Years in 12–16 minutes; pricing only newly bought plants made counts and production run
+  away (Years in seconds). Up to 25 more established per Year, with goals that rise to match, keeps
+  Endless Years near 30 minutes in the sim while the garden grows every Year.
+- **A little more overwinters every Year by itself (5%).** Without it, a player who never touched the
+  town projects or Cold Frames hit a wall (Years of six to ten hours by Years 10–11), a fail state in
+  all but name. Now such a player slows to one or two hours a Year and then recovers; buying Cold
+  Frames alone keeps Years near 30–60 minutes, and the town projects get you to the whole garden by
+  the third Winter Rest.
+- **Goal growth eases after the fifth overwintering Year** (×0.92 a Year on the growth), because the
+  rest of the glasshouse's growth slows as counts climb; at a flat ×1.66, Years 16–20 took 45–100 minutes.
+- **The sim bot saves for a town offering** once it's within two minutes of income (at ten minutes,
+  pausing its buying stretched Year 5 to 45 minutes), and skips Almanac ranks that would do nothing.
 - Numbers retuned with the sim: the goal table, Pebbles base 32, hue match ×1.3, Charm by rarity,
   Bud +285 Charm (it lands just before the Year 3 Fair, so it's what brings you within reach of
   Juniper), milestone Petals (smaller, since milestones now lift all Glow), Petal and Stamp sources,
@@ -359,7 +411,7 @@ Calls made during building and tuning (all in `balance.ts` / content):
 
 The bot buys whatever pays back fastest (counting the wait to afford it, and weighing a plant both
 one at a time and as a run to its next milestone), saves for a Lamp Rose offering once it's within 10
-minutes of income, tends twice a second,
+minutes of income (a town offering, within two), tends twice a second,
 opens envelopes in tens, levels its best keepsakes, rearranges its sill for each event's hue, enters
 an event once five more minutes of waiting wouldn't gain a place, and Winter-Rests when Seeds per minute
 peaks. Each run draws its own Year conditions from Year 2, so the spread includes kind and hard Years.
@@ -411,7 +463,7 @@ The run ends at the Fair where Chapter 12 plays. 200 luck seeds, P10 / median / 
 - PASS  About 35 paid envelopes in Year 3 (median 40)
 - PASS  About 35 paid envelopes in Year 4 (median 40)
 
-(200 seeds in 66 s)
+(200 seeds in 60 s)
 
 **Routes.** `npx tsx scripts/routes.ts` plays the story once per person, keeping that person's
 keepsakes on the growing sill (their highest Bond that fits; events still pick freely), and once
@@ -444,25 +496,27 @@ after Chapter 2); Bonds come into their own from Year 2.
 | Theo | 3 | 36.6 | 2 | Full | Tidepool Orchid 72%, Aurora Willow 26%, Starthistle 2% |
 | Theo | 4 | 34.2 | 1 | Full | Tidepool Orchid 82%, Aurora Willow 16%, Starthistle 1% |
 
-(12 seeds × 5 routes in 81 s)
+(12 seeds × 5 routes in 70 s)
 
 **Endless.** `npx tsx scripts/endless.ts` plays the story to Chapter 12, then six Endless Years
-(the bot learns Coast ranks once the other branches are full, and finishes Around Wickhaven stages
-as they come ready). Each Year's weather now moves things more: Fairs take 28–37 minutes, and the
-best coastal score jumps in a Year with a Long Winter or a Coastal Rivalry. You place 2nd at the
-first coastal Fair (1st–3rd across seeds) and win from the second, usually by a tenth; Act IV ends
-in Year 6 or 7.
+(the bot learns Coast ranks once the other branches are full, including Cold Frames until the whole
+garden overwinters; it finishes Around Wickhaven stages as they come ready, saving for an offering
+once it's two minutes of income away). Fairs take 22–35 minutes and Years 23–43. The share that
+overwinters climbs from 45% after Year 5 to the whole garden after Year 7, and the biggest plant ends
+each Year a little bigger (350 → 500 by Year 10; 800 by Year 20 in a longer run). A garden that keeps
+growing also scores higher at events: you win the first coastal Fair at the median (1st–3rd across
+seeds) and from Year 6 by a quarter or more; Act IV ends in Year 6.
 
-| Year | Minutes to the Fair | Place: spring / summer / autumn / Fair | Fair place P10–P90 | Your Fair Pebbles vs best coastal | Chapter at Year end (P10 / median / P90) | Lantern Craft ranks | Seeds gathered |
-|---|---|---|---|---|---|---|---|
-| 5 | 37.4 | 1 / 1 / 1 / 2 | 1–3 | 16233 vs 16500 | 15 / 15 / 16 | 0 | 19 |
-| 6 | 27.6 | 1 / 1 / 1 / 1 | 1–2 | 22015 vs 21821 | 16 / 17 / 17 | 4 | 21 |
-| 7 | 30.7 | 1 / 1 / 1 / 1 | 1–1 | 28088 vs 21821 | 17 / 17 / 17 | 7 | 23 |
-| 8 | 29.0 | 1 / 1 / 1 / 1 | 1–2 | 30823 vs 28858 | 17 / 17 / 17 | 9 | 28 |
-| 9 | 35.1 | 1 / 1 / 1 / 1 | 1–2 | 33007 vs 29724 | 17 / 17 / 17 | 11 | 28 |
-| 10 | 32.6 | 1 / 1 / 1 / 1 | 1–1 | 34425 vs 30615 | 17 / 17 / 17 | 13 | 28 |
+| Year | Minutes to the Fair | Place: spring / summer / autumn / Fair | Fair place P10–P90 | Your Fair Pebbles vs best coastal | Chapter at Year end (P10 / median / P90) | Lantern Craft ranks | Seeds gathered | Minutes in the Year | Town stages done | Overwinters at Year end | Most of one plant: Year start → end |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5 | 31.6 | 1 / 1 / 1 / 1 | 1–3 | 16903 vs 16500 | 15 / 16 / 16 | 0 | 23 | 43.1 | 8 | 45% | 46 → 350 |
+| 6 | 22.2 | 1 / 1 / 1 / 1 | 1–1 | 23782 vs 18975 | 17 / 17 / 17 | 4 | 26 | 22.7 | 10 | 60% | 140 → 350 |
+| 7 | 29.8 | 1 / 1 / 1 / 1 | 1–1 | 31044 vs 21821 | 17 / 17 / 17 | 7 | 26 | 30.3 | 11 | 100% | 192 → 400 |
+| 8 | 34.7 | 1 / 1 / 1 / 1 | 1–1 | 35546 vs 28858 | 17 / 17 / 17 | 9 | 30 | 35.2 | 13 | 100% | 380 → 450 |
+| 9 | 23.0 | 1 / 1 / 1 / 1 | 1–1 | 39961 vs 29724 | 17 / 17 / 17 | 11 | 31 | 23.5 | 13 | 100% | 450 → 450 |
+| 10 | 25.7 | 1 / 1 / 1 / 1 | 1–1 | 44249 vs 30615 | 17 / 17 / 17 | 12 | 31 | 26.2 | 13 | 100% | 450 → 500 |
 
-(12 seeds in 54 s)
+(12 seeds in 33 s)
 
 ## Done means
 
@@ -481,11 +535,12 @@ in Year 6 or 7.
 
 - From Year 2 on, Glow/s levels off a few minutes into each Year (every upgrade bought, plant costs
   outpacing income), so later seasons have fewer purchases than Year 1's. The Endless plants raise
-  that ceiling.
+  that ceiling, and from the first Winter Rest that overwinters, established plants raise it again
+  every Year.
 
-- The sim bot finishes Around Wickhaven stages only when they come ready on their own (it never
-  plans for one), so the Endless table understates them; a player who chases them moves a little
-  faster.
+- The sim bot saves for a town offering only when it's two minutes of income away, and never chases a
+  plant count, Bond or place for a stage, so the Endless table understates the projects; a player who
+  chases them overwinters the whole garden sooner.
 - A save that is already partway through a Year draws that Year's page when it loads, so a goal
   challenge can raise the season already under way.
 - Keeping a struggling friend company counts active play only, not time away; the Glasshouse card

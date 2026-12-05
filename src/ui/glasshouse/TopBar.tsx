@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { STR } from '../../content/strings';
 import { currentGoal, eventFor } from '../../core/seasons';
 import { useGame } from '../../state/store';
@@ -7,6 +8,7 @@ import { useFmt } from '../hooks';
 import { ProgressBar } from '../ProgressBar';
 import { Label, Num, Small } from '../Text';
 import { C, F } from '../theme';
+import { useHasYearPage, YearSheet } from './YearSheet';
 
 /**
  * One short bar above the garden: Glow and Glow/s on the left; the Year,
@@ -24,6 +26,9 @@ export function TopBar() {
   const fairDone = useGame((s) => s.game.season === 'winter' && s.game.fairDone);
   const ev = eventFor(season);
   const seasonName = STR.seasons[season];
+  // From Year 2 the Year itself opens this Year's page in Wren's almanac.
+  const hasPage = useHasYearPage();
+  const [pageOpen, setPageOpen] = useState(false);
   return (
     <View style={styles.bar}>
       <View style={styles.left}>
@@ -35,9 +40,27 @@ export function TopBar() {
         </Num>
       </View>
       <View style={styles.right}>
-        <Label style={styles.season} numberOfLines={1}>
-          {STR.glasshouse.yearSeason(year, seasonName)}
-        </Label>
+        {hasPage ? (
+          <Pressable
+            onPress={() => setPageOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={STR.conditions.openA11y(STR.glasshouse.yearSeason(year, seasonName))}
+            hitSlop={10}
+            style={({ pressed }) => [styles.yearBtn, pressed && styles.pressed]}
+          >
+            <Label style={styles.season} numberOfLines={1}>
+              {STR.glasshouse.yearSeason(year, seasonName)}
+            </Label>
+            <View style={styles.info}>
+              <Text style={styles.infoText}>i</Text>
+            </View>
+          </Pressable>
+        ) : (
+          <Label style={styles.season} numberOfLines={1}>
+            {STR.glasshouse.yearSeason(year, seasonName)}
+          </Label>
+        )}
+        <YearSheet visible={pageOpen} onClose={() => setPageOpen(false)} />
         {fairDone ? (
           <Small dim style={styles.goalText} numberOfLines={1}>
             {STR.glasshouse.fairDoneShort}
@@ -86,6 +109,10 @@ const styles = StyleSheet.create({
   rate: { fontSize: 13, lineHeight: 17 },
   right: { flexShrink: 0, maxWidth: '58%', alignItems: 'flex-end' },
   season: { fontSize: 11, lineHeight: 14, letterSpacing: 1 },
+  yearBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  pressed: { opacity: 0.7 },
+  info: { width: 13, height: 13, borderRadius: 7, borderWidth: 1, borderColor: C.paperDim, alignItems: 'center', justifyContent: 'center' },
+  infoText: { color: C.paperDim, fontFamily: F.sansBold, fontSize: 9, lineHeight: 11 },
   goal: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   track: { width: 56 },
   goalNum: { fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },

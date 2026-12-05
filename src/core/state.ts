@@ -36,6 +36,7 @@ export function createNewGame(now: number, seed?: number): GameState {
 
     plants: {},
     milestones: {},
+    overwintered: {},
     upgrades: {},
     autoTendCarry: 0,
 
@@ -71,6 +72,7 @@ export function createNewGame(now: number, seed?: number): GameState {
     lampRose: 0,
     endless: false,
     storyDoneYear: 0,
+    overwinterFrom: 0,
 
     lastSeen: now,
     lastDailyPost: null,

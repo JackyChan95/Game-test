@@ -100,13 +100,14 @@ export function completeStage(state: GameState, id: string): boolean {
 /** Everything the finished stages leave behind, added up by kind (percent values in percent). */
 export function restorationTotals(state: Pick<GameState, 'restorations'>): Record<RestorationReward['kind'], number> {
   const out: Record<RestorationReward['kind'], number> = {
+    overwinterPct: 0, keepCare: 0, keepTools: 0,
     glowPct: 0, pebblePct: 0, charmPct: 0, stampPct: 0, petalPct: 0, seedPct: 0, offlineHours: 0, offlinePct: 0,
   };
   for (const r of RESTORATIONS) {
     const done = stagesDone(state, r.id);
     for (let i = 0; i < Math.min(done, r.stages.length); i++) {
       const w = r.stages[i].reward;
-      out[w.kind] += 'pct' in w ? w.pct : w.hours;
+      out[w.kind] += 'pct' in w ? w.pct : 'hours' in w ? w.hours : 1;
     }
   }
   return out;

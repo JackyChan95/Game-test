@@ -4,7 +4,9 @@ import type { CompanionId, EventId, HeartId, PlantId, Rarity, SeasonId } from '.
 // the Lamp lit (Endless), the town starts mending the things the storm broke.
 // Each project has stages; each stage asks for a few things at once (an
 // offering of Glow, plants growing, a Bond, a result at an event, keepsakes)
-// and leaves something behind for good. Progress survives Winter Rest.
+// and leaves something behind for good. Progress survives Winter Rest, and
+// most of what it leaves helps your garden through it: more of every plant
+// overwinters, and plant care and the mended panes can stay.
 
 export type Requirement =
   /** Pay this share of the current season's goal in Glow. */
@@ -23,6 +25,12 @@ export type Requirement =
   | { kind: 'season'; season: SeasonId };
 
 export type RestorationReward =
+  /** More of every plant overwinters (stays through Winter Rest). */
+  | { kind: 'overwinterPct'; pct: number }
+  /** Plant care ranks stay through Winter Rest. */
+  | { kind: 'keepCare' }
+  /** Mend the Panes and the tools stay through Winter Rest. */
+  | { kind: 'keepTools' }
   | { kind: 'glowPct'; pct: number }
   | { kind: 'pebblePct'; pct: number }
   | { kind: 'charmPct'; pct: number }
@@ -58,13 +66,13 @@ export const RESTORATIONS: Restoration[] = [
     sceneId: 'restore-pier',
     stages: [
       {
-        name: 'Clear the planks', reward: { kind: 'stampPct', pct: 10 },
-        needs: [{ kind: 'offering', goalFraction: 0.25 }],
+        name: 'Clear the planks', reward: { kind: 'overwinterPct', pct: 5 },
+        needs: [{ kind: 'offering', goalFraction: 0.1 }],
         done: 'Thirty years of weed off the planks. Dilly finds a mail bag from 1994 and reads every letter, professionally.',
       },
       {
         name: 'Lamps along the rail', reward: { kind: 'glowPct', pct: 10 },
-        needs: [{ kind: 'plants', plantId: 'lampLily', count: 300 }, { kind: 'offering', goalFraction: 0.3 }],
+        needs: [{ kind: 'plants', plantId: 'lampLily', count: 300 }, { kind: 'offering', goalFraction: 0.2 }],
         done: 'A Lamp Lily on every post, all the way to the end. The ferry slows down to look.',
       },
       {
@@ -73,8 +81,8 @@ export const RESTORATIONS: Restoration[] = [
         done: 'The mail boat ties up at Wickhaven pier for the first time in thirty years. Dilly signs for the sack with a flourish.',
       },
       {
-        name: 'Two short blasts', reward: { kind: 'pebblePct', pct: 5 },
-        needs: [{ kind: 'season', season: 'winter' }, { kind: 'offering', goalFraction: 0.4 }],
+        name: 'Two short blasts', reward: { kind: 'overwinterPct', pct: 10 },
+        needs: [{ kind: 'season', season: 'winter' }, { kind: 'offering', goalFraction: 0.25 }],
         done: 'The pier lamps, lit for the Fair. Every boat that passes sounds twice.',
       },
     ],
@@ -85,8 +93,8 @@ export const RESTORATIONS: Restoration[] = [
     sceneId: 'restore-bandstand',
     stages: [
       {
-        name: 'Evict the gulls', reward: { kind: 'petalPct', pct: 10 },
-        needs: [{ kind: 'offering', goalFraction: 0.25 }],
+        name: 'Evict the gulls', reward: { kind: 'overwinterPct', pct: 5 },
+        needs: [{ kind: 'offering', goalFraction: 0.1 }],
         done: 'The gulls leave under protest. Ansel bribes them with crusts, which is cheating, and works.',
       },
       {
@@ -95,13 +103,13 @@ export const RESTORATIONS: Restoration[] = [
         done: 'Lantern Gourds trained over the rafters, Moonmelons along the steps. It glows like a cake.',
       },
       {
-        name: 'Something to play', reward: { kind: 'charmPct', pct: 5 },
+        name: 'Something to play', reward: { kind: 'keepTools' },
         needs: [{ kind: 'place', event: 'summer-show', place: 2 }, { kind: 'bond', who: 'ansel', tier: 1 }],
         done: "The losers' table chips in for instruments. Nobody can play them. Everybody tries.",
       },
       {
-        name: 'Fair-night music', reward: { kind: 'pebblePct', pct: 5 },
-        needs: [{ kind: 'season', season: 'summer' }, { kind: 'offering', goalFraction: 0.4 }],
+        name: 'Fair-night music', reward: { kind: 'overwinterPct', pct: 10 },
+        needs: [{ kind: 'season', season: 'summer' }, { kind: 'offering', goalFraction: 0.25 }],
         done: 'A band, of sorts, on the bandstand, on Fair night. The town dances anyway.',
       },
     ],
@@ -112,8 +120,8 @@ export const RESTORATIONS: Restoration[] = [
     sceneId: 'restore-school',
     stages: [
       {
-        name: 'Dig the beds', reward: { kind: 'glowPct', pct: 10 },
-        needs: [{ kind: 'offering', goalFraction: 0.25 }],
+        name: 'Dig the beds', reward: { kind: 'overwinterPct', pct: 5 },
+        needs: [{ kind: 'offering', goalFraction: 0.1 }],
         done: 'Six beds, dug straight. Juniper measured. The children did not, and the beds are wonderful anyway.',
       },
       {
@@ -122,7 +130,7 @@ export const RESTORATIONS: Restoration[] = [
         done: 'Every child plants a Starthistle and names it. There are four called Juniper.',
       },
       {
-        name: 'Lessons', reward: { kind: 'petalPct', pct: 10 },
+        name: 'Lessons', reward: { kind: 'keepCare' },
         needs: [{ kind: 'level', level: 30 }, { kind: 'bond', who: 'juniper', tier: 1 }],
         done: 'Juniper teaches grafting with her gloves off. Thirty small grafts take; she pretends not to be proud.',
       },
@@ -139,8 +147,8 @@ export const RESTORATIONS: Restoration[] = [
     sceneId: 'restore-stair',
     stages: [
       {
-        name: 'Scrape the rust', reward: { kind: 'offlineHours', hours: 2 },
-        needs: [{ kind: 'offering', goalFraction: 0.25 }],
+        name: 'Scrape the rust', reward: { kind: 'overwinterPct', pct: 5 },
+        needs: [{ kind: 'offering', goalFraction: 0.1 }],
         done: 'Theo scrapes, you sweep. He counts every step; you lose count at ninety and he lets you.',
       },
       {
@@ -150,11 +158,11 @@ export const RESTORATIONS: Restoration[] = [
       },
       {
         name: 'Paint', reward: { kind: 'glowPct', pct: 10 },
-        needs: [{ kind: 'bond', who: 'theo', tier: 2 }, { kind: 'offering', goalFraction: 0.3 }],
+        needs: [{ kind: 'bond', who: 'theo', tier: 2 }, { kind: 'offering', goalFraction: 0.2 }],
         done: "Sea-green paint, two coats. Theo writes each night's steps in the log.",
       },
       {
-        name: 'The last step', reward: { kind: 'pebblePct', pct: 5 },
+        name: 'The last step', reward: { kind: 'overwinterPct', pct: 10 },
         needs: [{ kind: 'season', season: 'winter' }, { kind: 'place', event: 'lantern-fair', place: 3 }],
         done: 'Step two hundred and eleven, painted on Fair night. Theo signs it, very small, in the corner.',
       },
@@ -171,12 +179,12 @@ export const RESTORATIONS: Restoration[] = [
         done: 'Forty keepsakes on forty posts, one for every story. People stop to read them.',
       },
       {
-        name: 'Light the wall', reward: { kind: 'glowPct', pct: 15 },
-        needs: [{ kind: 'keepsakes', count: 10, rarity: 'gilded' }, { kind: 'offering', goalFraction: 0.4 }],
+        name: 'Light the wall', reward: { kind: 'overwinterPct', pct: 15 },
+        needs: [{ kind: 'keepsakes', count: 10, rarity: 'gilded' }, { kind: 'offering', goalFraction: 0.25 }],
         done: 'The harbor wall, lit end to end. You can see it from the lighthouse gallery, and from the ferry, and from Saltmarsh.',
       },
       {
-        name: "Everyone's lantern", reward: { kind: 'pebblePct', pct: 10 },
+        name: "Everyone's lantern", reward: { kind: 'overwinterPct', pct: 15 },
         needs: [{ kind: 'place', event: 'lantern-fair', place: 1 }],
         done: 'The Lantern Walk on Fair night, every lantern on it lit, and yours at the end.',
       },

@@ -4,7 +4,7 @@ import { BALANCE } from '../../../src/content/balance';
 import { STR } from '../../../src/content/strings';
 import { almanacStatus, branchNodes, branchOpen, effectValue } from '../../../src/core/almanac';
 import type { AlmanacNode } from '../../../src/core/types';
-import { buyAlmanacAction } from '../../../src/core/game';
+import { almanacPointless, buyAlmanacAction } from '../../../src/core/game';
 import { formatPct } from '../../../src/core/num';
 import { act, useGame } from '../../../src/state/store';
 import { BackHeader } from '../../../src/ui/BackHeader';
@@ -48,21 +48,26 @@ export default function AlmanacScreen() {
               ) : (
                 branchNodes(b.id).map((node) => {
                   const st = almanacStatus({ ...game, almanac, seeds, features }, node.id);
+                  // Cold Frames once every plant overwinters: nothing more to learn there.
+                  const pointless = st.status !== 'owned' && almanacPointless({ ...game, almanac, features }, node.id);
                   return (
                     <View key={node.id} style={[styles.node, st.status === 'owned' && styles.owned]}>
                       <View style={styles.nodeText}>
                         <Body style={styles.nodeName}>{node.name}</Body>
                         <Small dim>{node.desc}</Small>
-                        {node.repeat ? (
+                        {node.repeat && node.ranks > 0 ? (
+                          <Label>{STR.almanac.rankOf(st.rank, node.ranks, almanacSoFar(node, st.rank))}</Label>
+                        ) : node.repeat ? (
                           <Label>{STR.almanac.rankOpen(st.rank, almanacSoFar(node, st.rank))}</Label>
                         ) : (
                           node.ranks > 1 && <Label>{STR.almanac.rank(st.rank, node.ranks)}</Label>
                         )}
                         {st.status === 'locked' && <Small dim>{STR.almanac.locked}</Small>}
+                        {pointless && <Small dim>{STR.almanac.pointless}</Small>}
                       </View>
                       {st.status === 'owned' ? (
                         <Small style={styles.learned}>{STR.almanac.owned}</Small>
-                      ) : (
+                      ) : pointless ? null : (
                         <Button
                           small
                           variant="ghost"

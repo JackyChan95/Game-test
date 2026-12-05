@@ -262,7 +262,9 @@ export type AlmanacEffect =
   /** Pebbles at every event (the Coast branch). */
   | { kind: 'pebblePct'; pct: number }
   /** Every keepsake's level cap goes up. */
-  | { kind: 'maxLevel'; levels: number };
+  | { kind: 'maxLevel'; levels: number }
+  /** More of every plant overwinters (Endless). */
+  | { kind: 'overwinterPct'; pct: number };
 
 export type AlmanacBranch = 'soil' | 'post' | 'weather' | 'lamp' | 'coast';
 
@@ -275,7 +277,7 @@ export interface AlmanacNode {
   /** Depth of this node's first rank within its branch (1-based). Cost doubles with depth. */
   depth: number;
   effect: AlmanacEffect;
-  /** Coast branch: no last rank; rank r costs base + step × (r − 1) Seeds. */
+  /** Coast branch: rank r costs base + step × (r − 1) Seeds, with no last rank unless ranks > 0. */
   repeat?: { base: number; step: number };
 }
 
@@ -388,6 +390,8 @@ export interface GameState {
   plants: Record<PlantId, number>;
   /** Highest milestone index reached per plant this Year (for Petal rewards). */
   milestones: Record<PlantId, number>;
+  /** Endless: how many of each plant came through the last Winter Rest. They don't raise prices, so prices start fresh each spring. */
+  overwintered: Record<PlantId, number>;
   upgrades: Record<string, true>;
   autoTendCarry: number;
 
@@ -428,6 +432,8 @@ export interface GameState {
   endless: boolean;
   /** The Year Chapter 12 played (0 until then). Endless goal growth counts from it. */
   storyDoneYear: number;
+  /** The first Year that began with plants overwintered (0 until then). Established plants and the extra goal growth count from it. */
+  overwinterFrom: number;
 
   lastSeen: number;
   lastDailyPost: string | null;

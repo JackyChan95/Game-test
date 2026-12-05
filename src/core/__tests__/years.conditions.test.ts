@@ -111,7 +111,7 @@ describe('Around Wickhaven', () => {
   it('rewards last through Winter Rest, and the last stage plays its scene', () => {
     const s = endless();
     s.restorations = { pier: 1 };
-    expect(restorationTotals(s).stampPct).toBe(10);
+    expect(restorationTotals(s).overwinterPct).toBe(5);
     const g0 = derive(s).bonuses.globalMult;
     s.restorations.pier = 2;
     expect(derive(s).bonuses.globalMult).toBeCloseTo(g0 * 1.1);

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { router } from 'expo-router';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { KEEPSAKES } from '../../src/content/keepsakes';
+import { RESTORATIONS } from '../../src/content/restorations';
 import { STR } from '../../src/content/strings';
 import { BALANCE } from '../../src/content/balance';
 import { lampRoseCharm } from '../../src/core/lampRose';
@@ -8,6 +10,7 @@ import { formatPct } from '../../src/core/num';
 import { eventFor } from '../../src/core/seasons';
 import { evaluateSill } from '../../src/core/sill';
 import { placeKeepsake } from '../../src/core/windowsill';
+import { restorationsOpen, stageStatus } from '../../src/core/restorations';
 import { act, useGame } from '../../src/state/store';
 import { Button } from '../../src/ui/Button';
 import { BondStrip } from '../../src/ui/characters/BondStrip';
@@ -36,6 +39,7 @@ export default function WindowsillScreen() {
   const sillOpen = useGame((s) => s.game.sillOpen);
   const lampRose = useGame((s) => s.game.lampRose);
   const season = useGame((s) => s.game.season);
+  const townReady = useGame((s) => (restorationsOpen(s.game) ? RESTORATIONS.filter((r) => stageStatus(s.game, r.id).ready).length : 0));
   const event = eventFor(season);
   // Recompute only when the sill or collection changes, not every tick.
   const flags = useGame((s) => s.game.flags);
@@ -86,6 +90,10 @@ export default function WindowsillScreen() {
         </Small>
         <BondStrip onOpen={setPerson} />
         <Small dim>{STR.people.legend}</Small>
+        <View style={styles.peopleLink}>
+          <Button small label={STR.people.pageLink} onPress={() => router.push('/journal/people')} />
+          {townReady > 0 ? <Small style={styles.ready}>{STR.restorations.readyShort(townReady)}</Small> : null}
+        </View>
       </View>
 
       <Arrangements />
@@ -147,6 +155,8 @@ const styles = StyleSheet.create({
   totals: { marginTop: 12, gap: 2 },
   totalText: { fontFamily: F.serifBold, color: C.glow },
   people: { marginTop: 18, gap: 6 },
+  peopleLink: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 2 },
+  ready: { color: C.glow, fontFamily: F.sansBold },
   section: { marginTop: 22 },
   legend: { fontSize: 13, lineHeight: 18, marginTop: 4, marginBottom: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },

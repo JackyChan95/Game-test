@@ -94,6 +94,34 @@ export const BALANCE = {
     losersTablePetals: 10,
   },
 
+  /**
+   * Endless: with the Lamp lit, Winter Rest no longer clears the glasshouse.
+   * This share of every plant overwinters to start; town projects and Cold
+   * Frames (Almanac) add to it, up to all of it.
+   */
+  /**
+   * Endless: what Winter Rest keeps. A share of every plant overwinters:
+   * basePct to start, perYearPct more for every Year it has (so nobody is
+   * left behind for good), and more from town projects and Cold Frames. Of
+   * what came through, up to establishedPerYear × (Years overwintering so far)
+   * of each plant are established, and established plants don't raise prices,
+   * so the garden can keep growing past where prices used to stop it. Goals
+   * rise by goalLevel over the first goalRampYears (a garden that no longer
+   * starts from nothing gets through a Year much faster), then grow by
+   * goalGrowth more each Year, easing by goalEase a Year from goalEaseFrom
+   * on, as the rest of the glasshouse's growth slows. Tuned with the Endless sim.
+   */
+  overwinter: {
+    basePct: 20,
+    perYearPct: 5,
+    establishedPerYear: 25,
+    goalLevel: 4.3,
+    goalRampYears: 2,
+    goalGrowth: 1.66,
+    goalEase: 0.92,
+    goalEaseFrom: 5,
+  },
+
   /** Year conditions: a boon and a challenge each Year from fromYear, and a harsh challenge from harshFromYear. */
   conditions: {
     fromYear: 2,

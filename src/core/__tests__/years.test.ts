@@ -81,7 +81,8 @@ describe('Winter Rest', () => {
 
 describe('Almanac', () => {
   it('has about 16 ranks, doubling down each branch', () => {
-    const ranks = ALMANAC.reduce((a, n) => a + n.ranks, 0);
+    // The spec's three branches; the Coast branch (Endless) ranks up on its own terms.
+    const ranks = ALMANAC.filter((n) => !n.repeat).reduce((a, n) => a + n.ranks, 0);
     expect(ranks).toBeGreaterThanOrEqual(13);
     expect(ranks).toBeLessThanOrEqual(18);
     const roots = ALMANAC.find((n) => n.id === 'deep-roots')!;

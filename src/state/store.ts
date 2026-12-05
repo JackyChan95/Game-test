@@ -11,7 +11,7 @@ import type { PullResult } from '../core/post';
 // React sees a fresh object each time and only changed slices re-render.
 setAutoFreeze(false);
 
-export type PlantSort = 'order' | 'glow' | 'best';
+export type PlantSort = 'order' | 'glow';
 
 export interface GameStore {
   game: GameState;

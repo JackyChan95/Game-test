@@ -46,7 +46,7 @@
 - PASS  About 35 paid envelopes in Year 3 (median 40)
 - PASS  About 35 paid envelopes in Year 4 (median 40)
 
-(200 seeds in 66 s)
+(200 seeds in 60 s)
 
 ### Routes — 12 luck seeds each (medians at the Lantern Fair)
 
@@ -73,17 +73,17 @@
 | Theo | 3 | 36.6 | 2 | Full | Tidepool Orchid 72%, Aurora Willow 26%, Starthistle 2% |
 | Theo | 4 | 34.2 | 1 | Full | Tidepool Orchid 82%, Aurora Willow 16%, Starthistle 1% |
 
-(12 seeds × 5 routes in 81 s)
+(12 seeds × 5 routes in 70 s)
 
 ### Endless — 12 luck seeds (medians unless noted)
 
-| Year | Minutes to the Fair | Place: spring / summer / autumn / Fair | Fair place P10–P90 | Your Fair Pebbles vs best coastal | Chapter at Year end (P10 / median / P90) | Lantern Craft ranks | Seeds gathered |
-|---|---|---|---|---|---|---|---|
-| 5 | 37.4 | 1 / 1 / 1 / 2 | 1–3 | 16233 vs 16500 | 15 / 15 / 16 | 0 | 19 |
-| 6 | 27.6 | 1 / 1 / 1 / 1 | 1–2 | 22015 vs 21821 | 16 / 17 / 17 | 4 | 21 |
-| 7 | 30.7 | 1 / 1 / 1 / 1 | 1–1 | 28088 vs 21821 | 17 / 17 / 17 | 7 | 23 |
-| 8 | 29.0 | 1 / 1 / 1 / 1 | 1–2 | 30823 vs 28858 | 17 / 17 / 17 | 9 | 28 |
-| 9 | 35.1 | 1 / 1 / 1 / 1 | 1–2 | 33007 vs 29724 | 17 / 17 / 17 | 11 | 28 |
-| 10 | 32.6 | 1 / 1 / 1 / 1 | 1–1 | 34425 vs 30615 | 17 / 17 / 17 | 13 | 28 |
+| Year | Minutes to the Fair | Place: spring / summer / autumn / Fair | Fair place P10–P90 | Your Fair Pebbles vs best coastal | Chapter at Year end (P10 / median / P90) | Lantern Craft ranks | Seeds gathered | Minutes in the Year | Town stages done | Overwinters at Year end | Most of one plant: Year start → end |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5 | 31.6 | 1 / 1 / 1 / 1 | 1–3 | 16903 vs 16500 | 15 / 16 / 16 | 0 | 23 | 43.1 | 8 | 45% | 46 → 350 |
+| 6 | 22.2 | 1 / 1 / 1 / 1 | 1–1 | 23782 vs 18975 | 17 / 17 / 17 | 4 | 26 | 22.7 | 10 | 60% | 140 → 350 |
+| 7 | 29.8 | 1 / 1 / 1 / 1 | 1–1 | 31044 vs 21821 | 17 / 17 / 17 | 7 | 26 | 30.3 | 11 | 100% | 192 → 400 |
+| 8 | 34.7 | 1 / 1 / 1 / 1 | 1–1 | 35546 vs 28858 | 17 / 17 / 17 | 9 | 30 | 35.2 | 13 | 100% | 380 → 450 |
+| 9 | 23.0 | 1 / 1 / 1 / 1 | 1–1 | 39961 vs 29724 | 17 / 17 / 17 | 11 | 31 | 23.5 | 13 | 100% | 450 → 450 |
+| 10 | 25.7 | 1 / 1 / 1 / 1 | 1–1 | 44249 vs 30615 | 17 / 17 / 17 | 12 | 31 | 26.2 | 13 | 100% | 450 → 500 |
 
-(12 seeds in 54 s)
+(12 seeds in 33 s)

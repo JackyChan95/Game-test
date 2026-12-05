@@ -6,7 +6,7 @@ import { addGlow, addPetals, petalYearFactor } from './currency';
 import { grantFirst } from './firsts';
 import { pushNotice } from './notices';
 import * as N from './num';
-import { milestoneCount, milestoneMult } from './milestones';
+import { milestoneCount, milestoneMult, nextMilestone } from './milestones';
 import { plantAvailable } from './seasons';
 import { STR } from '../content/strings';
 import type { GameState, PlantDef, UpgradeDef } from './types';
@@ -93,11 +93,54 @@ export function tend(state: GameState, roll: number, d?: Derived, auto = false):
 
 // ------------------------------------------------------------------ buying
 
-export type BuyMode = 1 | 10 | 'max';
+/** One, ten, as many as you can afford, or exactly enough to reach the next milestone. */
+export type BuyMode = 1 | 10 | 'next' | 'max';
+
+type PriceState = Pick<GameState, 'plants' | 'overwintered' | 'overwinterFrom' | 'year'>;
+
+/**
+ * Endless: how many of a plant are established. Of what overwintered, up to
+ * establishedPerYear for every Year since plants began to overwinter. In
+ * Years 1–4 (and before the first plants overwinter) none are.
+ */
+export function establishedCount(state: Partial<PriceState>, id: string): number {
+  return Math.min(state.overwintered?.[id] ?? 0, establishedCap(state));
+}
+
+/**
+ * How many of each overwintered plant can be established in a Year: about 25
+ * more every Year since plants first overwintered (0 before then).
+ */
+export function establishedCap(state: Partial<Pick<GameState, 'overwinterFrom' | 'year'>>, year = state.year ?? 0): number {
+  const from = state.overwinterFrom ?? 0;
+  if (!from || year < from) return 0;
+  return BALANCE.overwinter.establishedPerYear * (year - from + 1);
+}
+
+/** The same, for the Year that tonight's Winter Rest would start (plants overwinter from then, if not before). */
+export function establishedCapNext(state: Pick<GameState, 'overwinterFrom' | 'year'>): number {
+  const year = state.year + 1;
+  return establishedCap({ overwinterFrom: state.overwinterFrom || year }, year);
+}
+
+/**
+ * Where a plant's price stands: established plants don't raise it, so a garden
+ * that overwinters can grow a little further every Year. Otherwise (and in
+ * Years 1–4) it's just how many you have.
+ */
+export function priceIndex(state: Pick<GameState, 'plants'> & Partial<PriceState>, id: string): number {
+  return Math.max(0, (state.plants[id] ?? 0) - establishedCount(state, id));
+}
+
+/** What buying n more of a plant costs right now. */
+export function buyCost(state: Pick<GameState, 'plants'> & Partial<PriceState>, p: PlantDef, n: number): N.Num {
+  return bulkCost(p, priceIndex(state, p.id), n);
+}
 
 export function buyQuantity(state: GameState, p: PlantDef, mode: BuyMode): number {
   const owned = state.plants[p.id] ?? 0;
-  if (mode === 'max') return maxBuyable(p, owned, state.glow);
+  if (mode === 'max') return maxBuyable(p, priceIndex(state, p.id), state.glow);
+  if (mode === 'next') return nextMilestone(owned) - owned;
   return mode;
 }
 
@@ -106,7 +149,7 @@ export function canBuyPlant(state: GameState, id: string, mode: BuyMode): boolea
   if (!p || !plantAvailable(p, state)) return false;
   const n = buyQuantity(state, p, mode);
   if (n <= 0) return false;
-  return N.gte(state.glow, bulkCost(p, state.plants[id] ?? 0, n));
+  return N.gte(state.glow, buyCost(state, p, n));
 }
 
 export function buyPlant(state: GameState, id: string, mode: BuyMode): number {
@@ -114,7 +157,7 @@ export function buyPlant(state: GameState, id: string, mode: BuyMode): number {
   const p = PLANT_BY_ID[id];
   const owned = state.plants[id] ?? 0;
   const n = buyQuantity(state, p, mode);
-  state.glow = N.sub(state.glow, bulkCost(p, owned, n));
+  state.glow = N.sub(state.glow, buyCost(state, p, n));
   state.plants[id] = owned + n;
   checkMilestones(state, p);
   grantFirst(state, 'first-plant');

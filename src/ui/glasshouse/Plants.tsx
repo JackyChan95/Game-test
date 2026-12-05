@@ -4,8 +4,7 @@ import { BALANCE } from '../../content/balance';
 import { CHAPTER_BY_ID } from '../../content/chapters';
 import { PLANT_BY_ID, PLANTS } from '../../content/plants';
 import { STR } from '../../content/strings';
-import { bulkCost, buyPlant, buyQuantity, canBuyPlant, nextMilestone, type BuyMode } from '../../core/economy';
-import { bestBuy, plantAdvice } from '../../core/advice';
+import { buyCost, buyPlant, buyQuantity, canBuyPlant, establishedCount, nextMilestone, type BuyMode } from '../../core/economy';
 import { conditionsNow } from '../../core/conditions';
 import { bestPlantId, hereEarly, plantAvailable } from '../../core/seasons';
 import type { PlantDef } from '../../core/types';
@@ -22,10 +21,11 @@ import { C, F, S } from '../theme';
 export function BuyModeToggle() {
   const mode = useGame((s) => s.buyMode);
   const setMode = useGame((s) => s.setBuyMode);
-  const opts: { m: BuyMode; label: string }[] = [
-    { m: 1, label: STR.glasshouse.buyModes.one },
-    { m: 10, label: STR.glasshouse.buyModes.ten },
-    { m: 'max', label: STR.glasshouse.buyModes.max },
+  const opts: { m: BuyMode; k: 'one' | 'ten' | 'next' | 'max' }[] = [
+    { m: 1, k: 'one' },
+    { m: 10, k: 'ten' },
+    { m: 'next', k: 'next' },
+    { m: 'max', k: 'max' },
   ];
   return (
     <View style={styles.toggle} accessibilityRole="radiogroup">
@@ -33,25 +33,28 @@ export function BuyModeToggle() {
         <Pressable
           key={String(o.m)}
           accessibilityRole="radio"
+          accessibilityLabel={STR.glasshouse.buyModeA11y[o.k]}
           accessibilityState={{ selected: mode === o.m }}
           onPress={() => setMode(o.m)}
           style={[styles.toggleItem, mode === o.m && styles.toggleOn]}
         >
-          <Small style={{ color: mode === o.m ? C.ink : C.paperDim, fontFamily: F.sansBold }}>{o.label}</Small>
+          <Small style={{ color: mode === o.m ? C.ink : C.paperDim, fontFamily: F.sansBold }}>{STR.glasshouse.buyModes[o.k]}</Small>
         </Pressable>
       ))}
     </View>
   );
 }
 
-const PlantRow = memo(function PlantRow({ p, best }: { p: PlantDef; best: boolean }) {
+const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
   const f = useFmt();
   const mode = useGame((s) => s.buyMode);
   const owned = useGame((s) => s.game.plants[p.id] ?? 0);
   const rate = useGame((s) => s.derived.plantRates[p.id] ?? 0);
   const n = useGame((s) => Math.max(1, buyQuantity(s.game, p, mode)));
-  const cost = bulkCost(p, owned, n);
+  const cost = useGame((s) => buyCost(s.game, p, n));
   const can = useGame((s) => canBuyPlant(s.game, p.id, mode));
+  // Endless: plants that overwintered and are established don't push the price up.
+  const established = useGame((s) => establishedCount(s.game, p.id));
   const next = nextMilestone(owned);
   const heart = HEART_FOR_PLANT[p.id];
   const bond = useGame((s) => s.derived.bonuses.sill.bondPlants[p.id] ?? 1);
@@ -70,6 +73,8 @@ const PlantRow = memo(function PlantRow({ p, best }: { p: PlantDef; best: boolea
     return parts.map((w) => `${w.x}|${w.name}`);
   }));
   const early = useGame((s) => (heart ? hereEarly(p, s.game) : false));
+  // Overwintered out of its season: it still glows, but more can't be grown until it's back.
+  const resting = useGame((s) => !plantAvailable(p, s.game));
   return (
     <View style={styles.row}>
       <PlantIcon p={p} owned={owned} />
@@ -79,11 +84,6 @@ const PlantRow = memo(function PlantRow({ p, best }: { p: PlantDef; best: boolea
           {heart ? <Avatar who={heart} size={18} /> : null}
           {bond > 1 ? <Small style={styles.bond}>{STR.people.bonded(fmtX(bond))}</Small> : null}
           {story === 'mended' ? <Small style={styles.bond}>{STR.hearts.mended(BALANCE.hearts.struggle.mended, CHARACTERS[heart!].name)}</Small> : null}
-          {best ? (
-            <View style={styles.bestBadge}>
-              <Small style={styles.bestText}>{STR.glasshouse.bestBuy}</Small>
-            </View>
-          ) : null}
         </View>
         {story === 'on' ? <Small style={styles.dimmed}>{STR.hearts.dimmed(CHARACTERS[heart!].troubleShort)}</Small> : null}
         {weather.map((w) => {
@@ -96,8 +96,10 @@ const PlantRow = memo(function PlantRow({ p, best }: { p: PlantDef; best: boolea
           );
         })}
         {early ? <Small style={styles.bond}>{STR.people.early}</Small> : null}
+        {resting ? <Small style={styles.bond}>{STR.glasshouse.keptOutOfSeason(STR.seasons[p.availableFrom.season])}</Small> : null}
         <Small dim style={styles.meta}>
           {STR.glasshouse.owned(owned)}
+          {established > 0 ? ` · ${STR.glasshouse.established(established)}` : ''}
           {owned > 0 ? ` · ${STR.glasshouse.plantRate(f.rate(rate))}` : ''}
           {owned > 0 ? ` · ${STR.glasshouse.share(share)}` : ''}
         </Small>
@@ -144,18 +146,19 @@ export function PlantList() {
   const year = useGame((s) => s.game.year);
   const season = useGame((s) => s.game.season);
   const endless = useGame((s) => s.game.endless);
-  // With the whole game, so a Bond's early plant shows up.
-  const availableIds = useGame(useShallow((s) => PLANTS.filter((p) => plantAvailable(p, s.game)).map((p) => p.id)));
+  // With the whole game, so a Bond's early plant shows up. Plants that overwintered
+  // out of their season are listed too: they still glow, though more can't be grown yet.
+  const availableIds = useGame(
+    useShallow((s) => PLANTS.filter((p) => plantAvailable(p, s.game) || (s.game.plants[p.id] ?? 0) > 0).map((p) => p.id)),
+  );
   const sort = useGame((s) => s.plantSort);
   const setSort = useGame((s) => s.setPlantSort);
-  const best = useGame((s) => bestBuy(s.game, s.derived));
-  // Most Glow first, or best buy first: the order only changes when the ranking does.
+  // Most Glow first: the order only changes when the ranking does.
   const ranked = useGame(
     useShallow((s) => {
       if (sort === 'order') return availableIds;
-      const advice = plantAdvice(s.game, s.derived).filter((a) => availableIds.includes(a.id));
-      advice.sort((a, b) => (sort === 'glow' ? b.share - a.share : a.score - b.score));
-      return advice.map((a) => a.id);
+      const rates = s.derived.plantRates;
+      return [...availableIds].sort((a, b) => (rates[b] ?? 0) - (rates[a] ?? 0));
     }),
   );
   const available = ranked.map((id) => PLANT_BY_ID[id]).filter(Boolean);
@@ -181,7 +184,7 @@ export function PlantList() {
       </View>
       <View style={styles.sortRow} accessibilityRole="radiogroup" accessibilityLabel={STR.glasshouse.sortLabel}>
         <Small dim>{STR.glasshouse.sortLabel}</Small>
-        {(['order', 'glow', 'best'] as const).map((k) => (
+        {(['order', 'glow'] as const).map((k) => (
           <Pressable
             key={k}
             accessibilityRole="radio"
@@ -194,7 +197,7 @@ export function PlantList() {
         ))}
       </View>
       {available.map((p) => (
-        <PlantRow key={p.id} p={p} best={p.id === best} />
+        <PlantRow key={p.id} p={p} />
       ))}
       {locked.map((p) => (
         <View key={p.id} style={[styles.row, styles.lockedRow]}>
@@ -220,7 +223,7 @@ const styles = StyleSheet.create({
   section: { marginTop: 18, gap: 2 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   toggle: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, borderColor: C.line, padding: 2 },
-  toggleItem: { minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, paddingHorizontal: 8 },
+  toggleItem: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, paddingHorizontal: 7 },
   toggleOn: { backgroundColor: C.paper },
   row: {
     flexDirection: 'row',
@@ -236,8 +239,6 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   bond: { fontSize: 12, lineHeight: 16, color: C.glow, fontFamily: F.sansBold },
   dimmed: { fontSize: 12, lineHeight: 16, color: C.hue.dawn, fontFamily: F.sansBold },
-  bestBadge: { backgroundColor: C.glow, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 },
-  bestText: { fontSize: 11, lineHeight: 15, color: C.ink, fontFamily: F.sansBold },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6, flexWrap: 'wrap' },
   sortItem: { minHeight: 32, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: C.line, justifyContent: 'center' },
   sortOn: { backgroundColor: C.paper, borderColor: C.paper },

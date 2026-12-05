@@ -96,6 +96,12 @@ export const ALMANAC: AlmanacNode[] = [
     effect: { kind: 'maxLevel', levels: 5 },
     repeat: { base: 3, step: 2 },
   },
+  {
+    id: 'cold-frames', branch: 'coast', depth: 1, ranks: 16, name: 'Cold Frames',
+    desc: 'Frames of harbor glass along the south wall: 5% more of every plant overwinters, per rank.',
+    effect: { kind: 'overwinterPct', pct: 5 },
+    repeat: { base: 2, step: 1 },
+  },
 ];
 
 export const ALMANAC_BY_ID: Record<string, AlmanacNode> = Object.fromEntries(ALMANAC.map((n) => [n.id, n]));
