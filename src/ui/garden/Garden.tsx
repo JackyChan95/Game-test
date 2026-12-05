@@ -11,7 +11,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, Ellipse, G, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, G, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useShallow } from 'zustand/react/shallow';
 import { BALANCE } from '../../content/balance';
 import { PLANTS } from '../../content/plants';
@@ -31,8 +31,8 @@ import { Small } from '../Text';
 import { C, F } from '../theme';
 import { Frame, Props, Sky } from './Backdrop';
 import { Bursts, type Burst } from './Bursts';
-import { drawPlant, growthOf, type Growth } from './drawings';
-import { burstPoint, JAR, spotBox, SPOTS, type Spot } from './layout';
+import { drawPlant, gardenGlow, growthOf, type Growth } from './drawings';
+import { burstPoint, GEOM, JAR, spotBox, SPOTS, type Spot } from './layout';
 import { Motes, Weather, type MoteSource } from './Particles';
 
 // The glasshouse garden on the home screen: always on view, growing as you
@@ -42,13 +42,14 @@ const PAD = 14;
 
 const PlantSvg = memo(function PlantSvg({ p, spot, w, h, n, m, c }: { p: PlantDef; spot: Spot; w: number; h: number } & Growth) {
   const grad = `gg-${p.id}`;
-  const els = drawPlant(p.id, p.art, spot.kind, w, h, { n, m, c }, grad);
+  const art = { ...p.art, glow: gardenGlow(p.art.glow) };
+  const els = drawPlant(p.id, art, spot.kind, w, h, { n, m, c }, grad, spot.pot);
   return (
     <Svg width={w + PAD * 2} height={h + PAD * 2}>
       <Defs>
         <RadialGradient id={grad} cx="50%" cy="50%" rx="50%" ry="50%">
-          <Stop offset="0" stopColor={p.art.glow} stopOpacity={0.9} />
-          <Stop offset="1" stopColor={p.art.glow} stopOpacity={0} />
+          <Stop offset="0" stopColor={art.glow} stopOpacity={0.85} />
+          <Stop offset="1" stopColor={art.glow} stopOpacity={0} />
         </RadialGradient>
       </Defs>
       <G transform={`translate(${PAD} ${PAD})`}>{els}</G>
@@ -167,6 +168,39 @@ const Ambient = memo(function Ambient({ W, H, strength, reduce }: { W: number; H
   );
 });
 
+/** Evening air between the shelf and the planter: it sets the back of the glasshouse back a step. */
+const Haze = memo(function Haze({ W, H }: { W: number; H: number }) {
+  return (
+    <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <LinearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#141A2E" stopOpacity={0} />
+          <Stop offset={GEOM.eave * 0.6} stopColor="#141A2E" stopOpacity={0.12} />
+          <Stop offset={GEOM.eave} stopColor="#141A2E" stopOpacity={0.2} />
+          <Stop offset={GEOM.shelf + 0.02} stopColor="#141A2E" stopOpacity={0.2} />
+          <Stop offset={GEOM.shelf + 0.18} stopColor="#141A2E" stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect x={0} y={0} width={W} height={H} fill="url(#haze)" />
+    </Svg>
+  );
+});
+
+/** Soft dark corners, so the whole scene sits in one pool of light. */
+const Vignette = memo(function Vignette({ W, H }: { W: number; H: number }) {
+  return (
+    <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <RadialGradient id="vignette" cx="50%" cy="58%" rx="62%" ry="70%">
+          <Stop offset="0.6" stopColor="#0C0F1C" stopOpacity={0} />
+          <Stop offset="1" stopColor="#0C0F1C" stopOpacity={0.38} />
+        </RadialGradient>
+      </Defs>
+      <Rect x={0} y={0} width={W} height={H} fill="url(#vignette)" />
+    </Svg>
+  );
+});
+
 const Jar = memo(function Jar({ W, H, stage }: { W: number; H: number; stage: number }) {
   const s = JAR.size * H;
   const w = s * 1.5;
@@ -251,7 +285,7 @@ export function Garden() {
         kind: milestone ? 'milestone' : 'grow',
         x: pt.x,
         y: pt.y,
-        color: plant.art.glow,
+        color: gardenGlow(plant.art.glow),
         text: milestone ? STR.glasshouse.milestoneLift(Math.round(BALANCE.plants.milestoneAllGlow * 100)) : undefined,
       };
     });
@@ -269,7 +303,7 @@ export function Garden() {
         const b = spotBox(spot, W, H);
         const g = growthOf(owned[p.id] ?? 0);
         const y = spot.kind === 'hang' ? b.top + b.h * 0.6 : spot.kind === 'carpet' ? b.top + b.h * 0.55 : b.top + b.h * (1 - 0.6 * (0.5 + 0.5 * g));
-        return { x: b.ax, y, spread: b.w * (spot.kind === 'carpet' ? 0.7 : 0.6), color: p.art.glow };
+        return { x: b.ax, y, spread: b.w * (spot.kind === 'carpet' ? 0.7 : 0.6), color: gardenGlow(p.art.glow) };
       });
   }, [shown, owned, W, H]);
   const moteCount = reduce ? 0 : Math.min(16, Math.round(light * 1.1));
@@ -341,6 +375,7 @@ export function Garden() {
                 .map((p) => (
                   <PlantView key={p.id} p={p} spot={SPOTS[p.id]} W={W} H={H} g={growth(p.id)} pop={pops[p.id] ?? 0} reduce={reduce} dim={p.id === dimmed} />
                 ))}
+              <Haze W={W} H={H} />
               <Jar W={W} H={H} stage={lampRose} />
               {byDepth
                 .filter((p) => SPOTS[p.id].z >= 3)
@@ -350,6 +385,7 @@ export function Garden() {
               <View style={StyleSheet.absoluteFill}>
                 <Props W={W} H={H} can={can} barrel={barrel} />
               </View>
+              <Vignette W={W} H={H} />
               <Motes H={H} sources={sources} count={moteCount} />
               <Bursts bursts={bursts} W={W} H={H} reduce={reduce} onDone={done} />
               {message ? (

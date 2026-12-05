@@ -5,6 +5,7 @@ import { derive, tend, type Derived } from './economy';
 import { enterEvent } from './league';
 import { levelUp } from './keepsakes';
 import { checkChapters, checkUpset } from './story';
+import { checkConditions } from './conditions';
 import { checkHearts, tickHearts, visit } from './hearts';
 import { winterRest } from './winter';
 import { buyAlmanac } from './almanac';
@@ -71,6 +72,7 @@ export function levelUpAction(state: GameState, id: string): boolean {
 export function winterRestAction(state: GameState): number {
   if (!(state.season === 'winter' && state.fairDone)) return 0;
   const seeds = winterRest(state);
+  checkConditions(state);
   checkChapters(state);
   return seeds;
 }
@@ -96,6 +98,7 @@ export function offeringAction(state: GameState): boolean {
 
 /** Checks that run after anything that can earn Glow. */
 export function afterProgress(state: GameState): void {
+  checkConditions(state);
   checkGoal(state);
   checkChapters(state);
   checkHearts(state);

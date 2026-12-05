@@ -19,6 +19,8 @@ import {
 } from './economy';
 import { buyAlmanacAction, enterEventAction, levelUpAction, offeringAction, tick, visitAction, winterRestAction } from './game';
 import { activeStruggle, canVisit } from './hearts';
+import { completeStage, restorationsOpen, stageStatus } from './restorations';
+import { RESTORATIONS } from '../content/restorations';
 import { canLevelUp, levelCost } from './keepsakes';
 import { lampRoseCharm, offeringStatus } from './lampRose';
 import { canEnter, projection } from './league';
@@ -487,6 +489,8 @@ export function botStep(s: GameState, mem: Memory, cfg: BotConfig, log: YearLog)
   const saving =
     st.trackOpen && st.timeOk && st.keepsakesOk && !st.affordable && st.cost - s.glow <= derive(s).glowPerSec * cfg.offeringSaveSec;
   if (!saving) buyGreedy(s, cfg);
+  // Around Wickhaven: finish any restoration stage that's ready, as a player would.
+  if (restorationsOpen(s)) for (const r of RESTORATIONS) if (stageStatus(s, r.id).ready) completeStage(s, r.id);
 
   const d = derive(s);
   const taps = Math.round(cfg.tendsPerSec * (cfg.stepMs / 1000));

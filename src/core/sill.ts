@@ -2,6 +2,7 @@ import { BALANCE, HUE_ORDER } from '../content/balance';
 import { CHARACTERS, HEART_FOR_PLANT } from '../content/characters';
 import { KEEPSAKE_BY_ID } from '../content/keepsakes';
 import { PLANTS, PLANT_BY_ID } from '../content/plants';
+import { conditionMult } from './conditions';
 import { ownedStats } from './keepsakes';
 import { SEASONS, type CompanionId, type GameState, type Hue, type Keepsake } from './types';
 
@@ -263,6 +264,8 @@ export function evaluateSill(state: GameState, eventHue?: Hue): SillEval {
   const sweetheart = sweetheartOf(state);
   const bondPlants: Record<string, number> = {};
   const best = bestPlantRate(state, companionCount);
+  // A Year for Friends (this Year's weather): every Bond counts for more.
+  const friendsYear = conditionMult(state, 'bond');
   for (const c of BOND_COMPANIONS) {
     const n = companionCount[c];
     const close = isClose(state.flags, c);
@@ -272,7 +275,7 @@ export function evaluateSill(state: GameState, eventHue?: Hue): SillEval {
       synergies.push({ kind: 'bond', companion: c, count: n, tier, close });
       const plant = CHARACTERS[c].plant;
       if (plant) {
-        const x = bondLift(c, best, tier, sweetheart === c);
+        const x = bondLift(c, best, tier, sweetheart === c) * friendsYear;
         bondPlants[plant] = (bondPlants[plant] ?? 1) * x;
         knacks.plantMult[plant] = (knacks.plantMult[plant] ?? 1) * x;
       }
@@ -280,11 +283,11 @@ export function evaluateSill(state: GameState, eventHue?: Hue): SillEval {
   }
   const SB = S.bonds;
   const bondBonus: BondBonus = {
-    pebbles: bondValue(SB.juniper.pebbles, bonds.juniper, sweetheart === 'juniper'),
-    stamps: bondValue(SB.dilly.stamps, bonds.dilly, sweetheart === 'dilly'),
-    petalsAndTending: bondValue(SB.ansel.petalsAndTending, bonds.ansel, sweetheart === 'ansel'),
-    offlineRate: bondValue(SB.theo.offlineRate, bonds.theo, sweetheart === 'theo'),
-    capHours: bondValue(SB.theo.capHours, bonds.theo, sweetheart === 'theo'),
+    pebbles: bondValue(SB.juniper.pebbles, bonds.juniper, sweetheart === 'juniper') * friendsYear,
+    stamps: bondValue(SB.dilly.stamps, bonds.dilly, sweetheart === 'dilly') * friendsYear,
+    petalsAndTending: bondValue(SB.ansel.petalsAndTending, bonds.ansel, sweetheart === 'ansel') * friendsYear,
+    offlineRate: bondValue(SB.theo.offlineRate, bonds.theo, sweetheart === 'theo') * friendsYear,
+    capHours: bondValue(SB.theo.capHours, bonds.theo, sweetheart === 'theo') * friendsYear,
   };
   const onSill = new Set(defs.filter(Boolean).map((d) => d!.id));
   defs.forEach((d) => {

@@ -1,8 +1,12 @@
 import { BALANCE } from '../content/balance';
 import { CHARACTERS, HEARTS } from '../content/characters';
+import { PLANTS } from '../content/plants';
 import { UPGRADES } from '../content/upgrades';
 import { almanacTotal } from './almanac';
+import { conditionMult, conditionPlantMult } from './conditions';
+import { restorationTotals } from './restorations';
 import { heartPlantMult } from './hearts';
+import { bestPlantId } from './seasons';
 import { uniqueOwned } from './keepsakes';
 import { lampRoseGlowPct } from './lampRose';
 import { milestonesReached } from './milestones';
@@ -23,6 +27,10 @@ export interface Bonuses {
     deepRoots: number;
     lampRose: number;
     warmMemories: number;
+    /** This Year's weather on all Glow. */
+    weather: number;
+    /** The town's restorations. */
+    restored: number;
   };
   /** Per-plant multipliers (plant care × knacks). */
   plantMult: Record<string, number>;
@@ -67,6 +75,16 @@ export function collectBonuses(state: GameState): Bonuses {
     }
   }
   for (const [pid, x] of Object.entries(sill.knacks.plantMult)) plantMult[pid] = (plantMult[pid] ?? 1) * x;
+  // This Year's weather: some plants thrive, and in Gales your best plant suffers.
+  for (const p of PLANTS) {
+    const x = conditionPlantMult(state, p.id);
+    if (x !== 1) plantMult[p.id] = (plantMult[p.id] ?? 1) * x;
+  }
+  const gale = conditionMult(state, 'bestPlant');
+  if (gale !== 1) {
+    const best = bestPlantId(state);
+    if (best) plantMult[best] = (plantMult[best] ?? 1) * gale;
+  }
   // A person's hard season dims their plant; once mended it glows brighter for good.
   for (const who of HEARTS) {
     const x = heartPlantMult(state, who);
@@ -82,27 +100,32 @@ export function collectBonuses(state: GameState): Bonuses {
   const warmMemories = 1 + (almanacTotal(state, 'perKeepsakeGlow') / 100) * uniqueOwned(state);
   const sillGrowth = 1 + sill.growth;
   const tended = 1 + BALANCE.plants.milestoneAllGlow * milestonesReached(state) + careLift;
-  const globalMult = panes * tended * sillGrowth * seeds * deepRoots * lampRose * warmMemories;
+  const weather = conditionMult(state, 'allGlow');
+  // What the town's restorations have left behind, for good.
+  const town = restorationTotals(state);
+  const restored = 1 + town.glowPct / 100;
+  const globalMult = panes * tended * sillGrowth * seeds * deepRoots * lampRose * warmMemories * weather * restored;
 
   const ansel = sill.bondBonus.petalsAndTending;
   const dilly = sill.bondBonus.stamps;
   const theoRate = sill.bondBonus.offlineRate;
   const theoHours = sill.bondBonus.capHours;
 
-  const tendMult = tendFromTools * (1 + ansel + sill.knacks.tendPct + almanacTotal(state, 'tendMult') / 100);
-  const petalMult = 1 + ansel + sill.knacks.petalPct + almanacTotal(state, 'petalMult') / 100;
-  const stampMult = 1 + dilly + sill.knacks.stampPct + almanacTotal(state, 'stampMult') / 100;
-  const offlineEfficiency = Math.min(
-    BALANCE.offline.maxEfficiency,
-    BALANCE.offline.efficiency + theoRate + sill.knacks.offlineRatePct + almanacTotal(state, 'offlineRate') / 100,
-  );
+  const tendMult = tendFromTools * (1 + ansel + sill.knacks.tendPct + almanacTotal(state, 'tendMult') / 100) * conditionMult(state, 'tend');
+  const petalMult = (1 + ansel + sill.knacks.petalPct + almanacTotal(state, 'petalMult') / 100 + town.petalPct / 100) * conditionMult(state, 'petals');
+  const stampMult = (1 + dilly + sill.knacks.stampPct + almanacTotal(state, 'stampMult') / 100 + town.stampPct / 100) * conditionMult(state, 'stamps');
+  const offlineEfficiency =
+    Math.min(
+      BALANCE.offline.maxEfficiency,
+      BALANCE.offline.efficiency + theoRate + sill.knacks.offlineRatePct + almanacTotal(state, 'offlineRate') / 100 + town.offlinePct / 100,
+    ) * conditionMult(state, 'offline');
   const offlineCapHours =
-    BALANCE.offline.capHours + toolCapHours + theoHours + sill.knacks.offlineCapHours + almanacTotal(state, 'offlineCapHours');
+    BALANCE.offline.capHours + toolCapHours + theoHours + sill.knacks.offlineCapHours + almanacTotal(state, 'offlineCapHours') + town.offlineHours;
 
   return {
     sill,
     globalMult,
-    parts: { panes, tended, sillGrowth, seeds, deepRoots, lampRose, warmMemories },
+    parts: { panes, tended, sillGrowth, seeds, deepRoots, lampRose, warmMemories, weather, restored },
     plantMult,
     tendMult,
     autoTendPerSec,

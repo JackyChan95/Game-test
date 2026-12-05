@@ -2,10 +2,12 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BALANCE } from '../../content/balance';
 import { CHAPTER_BY_ID } from '../../content/chapters';
-import { PLANTS } from '../../content/plants';
+import { PLANT_BY_ID, PLANTS } from '../../content/plants';
 import { STR } from '../../content/strings';
 import { bulkCost, buyPlant, buyQuantity, canBuyPlant, nextMilestone, type BuyMode } from '../../core/economy';
-import { hereEarly, plantAvailable } from '../../core/seasons';
+import { bestBuy, plantAdvice } from '../../core/advice';
+import { conditionsNow } from '../../core/conditions';
+import { bestPlantId, hereEarly, plantAvailable } from '../../core/seasons';
 import type { PlantDef } from '../../core/types';
 import { act, useGame } from '../../state/store';
 import { useShallow } from 'zustand/react/shallow';
@@ -42,7 +44,7 @@ export function BuyModeToggle() {
   );
 }
 
-const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
+const PlantRow = memo(function PlantRow({ p, best }: { p: PlantDef; best: boolean }) {
   const f = useFmt();
   const mode = useGame((s) => s.buyMode);
   const owned = useGame((s) => s.game.plants[p.id] ?? 0);
@@ -55,6 +57,18 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
   const bond = useGame((s) => s.derived.bonuses.sill.bondPlants[p.id] ?? 1);
   // Their hard season dims this plant until you help; afterwards it glows brighter for good.
   const story = useGame((s) => (heart ? s.game.struggles[heart]?.status ?? null : null));
+  // Share of your Glow/s, rounded so the row only re-renders when it moves a point.
+  const share = useGame((s) => Math.round(((s.derived.plantRates[p.id] ?? 0) / Math.max(1e-9, s.derived.glowPerSec)) * 100));
+  // This Year's weather on this plant (a boon, or Gales on your best plant).
+  const weather = useGame(useShallow((s) => {
+    const g = s.game;
+    const parts: { x: number; name: string }[] = [];
+    for (const c of conditionsNow(g)) {
+      if (c.effect.kind === 'plant' && c.effect.plantId === p.id) parts.push({ x: c.effect.x, name: c.name });
+      if (c.effect.kind === 'bestPlant' && bestPlantId(g) === p.id) parts.push({ x: c.effect.x, name: c.name });
+    }
+    return parts.map((w) => `${w.x}|${w.name}`);
+  }));
   const early = useGame((s) => (heart ? hereEarly(p, s.game) : false));
   return (
     <View style={styles.row}>
@@ -65,12 +79,27 @@ const PlantRow = memo(function PlantRow({ p }: { p: PlantDef }) {
           {heart ? <Avatar who={heart} size={18} /> : null}
           {bond > 1 ? <Small style={styles.bond}>{STR.people.bonded(fmtX(bond))}</Small> : null}
           {story === 'mended' ? <Small style={styles.bond}>{STR.hearts.mended(BALANCE.hearts.struggle.mended, CHARACTERS[heart!].name)}</Small> : null}
+          {best ? (
+            <View style={styles.bestBadge}>
+              <Small style={styles.bestText}>{STR.glasshouse.bestBuy}</Small>
+            </View>
+          ) : null}
         </View>
         {story === 'on' ? <Small style={styles.dimmed}>{STR.hearts.dimmed(CHARACTERS[heart!].troubleShort)}</Small> : null}
+        {weather.map((w) => {
+          const [x, name] = w.split('|');
+          const n = Number(x);
+          return (
+            <Small key={w} style={n >= 1 ? styles.bond : styles.dimmed}>
+              {STR.conditions.plantTag(n === 0.5 ? '½' : x, name)}
+            </Small>
+          );
+        })}
         {early ? <Small style={styles.bond}>{STR.people.early}</Small> : null}
         <Small dim style={styles.meta}>
           {STR.glasshouse.owned(owned)}
           {owned > 0 ? ` · ${STR.glasshouse.plantRate(f.rate(rate))}` : ''}
+          {owned > 0 ? ` · ${STR.glasshouse.share(share)}` : ''}
         </Small>
         <Small dim style={[styles.meta, styles.faint]}>
           {STR.glasshouse.nextDouble(next, Math.round(BALANCE.plants.milestoneAllGlow * 100))}
@@ -117,7 +146,19 @@ export function PlantList() {
   const endless = useGame((s) => s.game.endless);
   // With the whole game, so a Bond's early plant shows up.
   const availableIds = useGame(useShallow((s) => PLANTS.filter((p) => plantAvailable(p, s.game)).map((p) => p.id)));
-  const available = PLANTS.filter((p) => availableIds.includes(p.id));
+  const sort = useGame((s) => s.plantSort);
+  const setSort = useGame((s) => s.setPlantSort);
+  const best = useGame((s) => bestBuy(s.game, s.derived));
+  // Most Glow first, or best buy first: the order only changes when the ranking does.
+  const ranked = useGame(
+    useShallow((s) => {
+      if (sort === 'order') return availableIds;
+      const advice = plantAdvice(s.game, s.derived).filter((a) => availableIds.includes(a.id));
+      advice.sort((a, b) => (sort === 'glow' ? b.share - a.share : a.score - b.score));
+      return advice.map((a) => a.id);
+    }),
+  );
+  const available = ranked.map((id) => PLANT_BY_ID[id]).filter(Boolean);
   const chapter = useGame((s) => s.game.chapter);
   // A coastal gift waits for its chapter; anything else waits for its season (or next Year's).
   const waitsForChapter = (p: PlantDef) => !!p.unlockChapter && chapter < p.unlockChapter;
@@ -138,8 +179,22 @@ export function PlantList() {
         <Heading>{STR.glasshouse.plantsTitle}</Heading>
         <BuyModeToggle />
       </View>
+      <View style={styles.sortRow} accessibilityRole="radiogroup" accessibilityLabel={STR.glasshouse.sortLabel}>
+        <Small dim>{STR.glasshouse.sortLabel}</Small>
+        {(['order', 'glow', 'best'] as const).map((k) => (
+          <Pressable
+            key={k}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: sort === k }}
+            onPress={() => setSort(k)}
+            style={[styles.sortItem, sort === k && styles.sortOn]}
+          >
+            <Small style={{ color: sort === k ? C.ink : C.paperDim, fontFamily: F.sansBold }}>{STR.glasshouse.sorts[k]}</Small>
+          </Pressable>
+        ))}
+      </View>
       {available.map((p) => (
-        <PlantRow key={p.id} p={p} />
+        <PlantRow key={p.id} p={p} best={p.id === best} />
       ))}
       {locked.map((p) => (
         <View key={p.id} style={[styles.row, styles.lockedRow]}>
@@ -181,6 +236,11 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   bond: { fontSize: 12, lineHeight: 16, color: C.glow, fontFamily: F.sansBold },
   dimmed: { fontSize: 12, lineHeight: 16, color: C.hue.dawn, fontFamily: F.sansBold },
+  bestBadge: { backgroundColor: C.glow, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 },
+  bestText: { fontSize: 11, lineHeight: 15, color: C.ink, fontFamily: F.sansBold },
+  sortRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6, flexWrap: 'wrap' },
+  sortItem: { minHeight: 32, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: C.line, justifyContent: 'center' },
+  sortOn: { backgroundColor: C.paper, borderColor: C.paper },
   meta: { fontSize: 13, lineHeight: 18 },
   faint: { color: C.paperFaint },
   buyBtn: {

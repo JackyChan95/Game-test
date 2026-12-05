@@ -1,6 +1,8 @@
 // Where everything sits in the glasshouse, as fractions of the scene's width
-// and height. Earlier plants grow in the front bed, later ones on the back
-// shelf; Glowmoss carpets the front edge and Lantern Gourds hang from the eave.
+// and height. Earlier plants grow in the front planter, later ones in pots on
+// the back shelf; Glowmoss spills over the planter's rim and Lantern Gourds
+// hang in a swag along the eave beam. Each layer keeps to its own band, so a
+// full glasshouse reads as one picture rather than a pile of pieces.
 
 export type SpotKind =
   /** Grows up from (x, y). */
@@ -9,6 +11,9 @@ export type SpotKind =
   | 'hang'
   /** Spreads along the ground, centred on (x, y). */
   | 'carpet';
+
+/** What a shelf plant grows in: a terracotta pot, or a half-barrel tub. */
+export type PotKind = 'pot' | 'tub';
 
 export interface Spot {
   x: number;
@@ -21,6 +26,8 @@ export interface Spot {
   z: number;
   /** Sway in degrees (0 for none). */
   sway: number;
+  /** Shelf plants sit in pots. */
+  pot?: PotKind;
 }
 
 export const GEOM = {
@@ -33,29 +40,29 @@ export const GEOM = {
 };
 
 export const SPOTS: Record<string, Spot> = {
-  // Back shelf.
-  tidepoolOrchid: { x: 0.2, y: GEOM.shelf, w: 0.19, h: 0.36, kind: 'up', z: 2, sway: 1 },
-  saltglassReed: { x: 0.34, y: GEOM.shelf, w: 0.12, h: 0.32, kind: 'up', z: 1, sway: 1.6 },
-  auroraWillow: { x: 0.5, y: GEOM.shelf, w: 0.4, h: 0.52, kind: 'up', z: 1, sway: 0.8 },
-  emberKelp: { x: 0.67, y: GEOM.shelf, w: 0.12, h: 0.34, kind: 'up', z: 2, sway: 1.8 },
-  fogbell: { x: 0.77, y: GEOM.shelf, w: 0.11, h: 0.3, kind: 'up', z: 2, sway: 1.4 },
-  // Act IV's coastal gifts, at the ends of the shelf and behind the willow.
-  marshCandle: { x: 0.075, y: GEOM.shelf, w: 0.1, h: 0.3, kind: 'up', z: 1, sway: 1.5 },
-  cliffThrift: { x: 0.905, y: GEOM.shelf, w: 0.1, h: 0.22, kind: 'up', z: 2, sway: 1 },
-  foundryFig: { x: 0.42, y: GEOM.shelf, w: 0.14, h: 0.42, kind: 'up', z: 0, sway: 0.6 },
-  // From the eave beam.
-  lanternGourd: { x: 0.5, y: GEOM.eave - 0.01, w: 0.86, h: 0.3, kind: 'hang', z: 3, sway: 1.2 },
-  // Front bed.
-  lampLily: { x: 0.16, y: GEOM.bed, w: 0.22, h: 0.44, kind: 'up', z: 4, sway: 1.6 },
-  emberFern: { x: 0.37, y: GEOM.bed, w: 0.24, h: 0.42, kind: 'up', z: 4, sway: 1.3 },
-  moonmelon: { x: 0.6, y: GEOM.bed + 0.01, w: 0.26, h: 0.26, kind: 'up', z: 4, sway: 0.5 },
-  starthistle: { x: 0.82, y: GEOM.bed, w: 0.2, h: 0.46, kind: 'up', z: 4, sway: 1.5 },
-  // The front edge.
-  glowmoss: { x: 0.5, y: 0.995, w: 0.94, h: 0.15, kind: 'carpet', z: 6, sway: 0 },
+  // Back shelf, in pots, left to right (the jar sits at the right-hand end).
+  marshCandle: { x: 0.07, y: GEOM.shelf, w: 0.1, h: 0.28, kind: 'up', z: 1, sway: 1.3, pot: 'pot' },
+  tidepoolOrchid: { x: 0.19, y: GEOM.shelf, w: 0.17, h: 0.3, kind: 'up', z: 2, sway: 0.9, pot: 'pot' },
+  saltglassReed: { x: 0.305, y: GEOM.shelf, w: 0.11, h: 0.3, kind: 'up', z: 1, sway: 1.4, pot: 'pot' },
+  foundryFig: { x: 0.395, y: GEOM.shelf, w: 0.12, h: 0.34, kind: 'up', z: 0, sway: 0.6, pot: 'pot' },
+  auroraWillow: { x: 0.5, y: GEOM.shelf, w: 0.3, h: 0.47, kind: 'up', z: 1, sway: 0.5, pot: 'tub' },
+  cliffThrift: { x: 0.605, y: GEOM.shelf, w: 0.09, h: 0.2, kind: 'up', z: 2, sway: 0.9, pot: 'pot' },
+  // Ember Kelp lives in its own glass tank.
+  emberKelp: { x: 0.69, y: GEOM.shelf, w: 0.11, h: 0.3, kind: 'up', z: 2, sway: 1.5 },
+  fogbell: { x: 0.79, y: GEOM.shelf, w: 0.1, h: 0.28, kind: 'up', z: 2, sway: 1.2, pot: 'pot' },
+  // A swag along the eave beam.
+  lanternGourd: { x: 0.5, y: GEOM.eave - 0.012, w: 0.88, h: 0.22, kind: 'hang', z: 3, sway: 0.8 },
+  // The front planter.
+  lampLily: { x: 0.155, y: GEOM.bed, w: 0.22, h: 0.36, kind: 'up', z: 4, sway: 1.4 },
+  emberFern: { x: 0.37, y: GEOM.bed, w: 0.24, h: 0.35, kind: 'up', z: 4, sway: 1.1 },
+  moonmelon: { x: 0.6, y: GEOM.bed + 0.005, w: 0.24, h: 0.22, kind: 'up', z: 4, sway: 0.4 },
+  starthistle: { x: 0.83, y: GEOM.bed, w: 0.2, h: 0.37, kind: 'up', z: 4, sway: 1.3 },
+  // Over the planter's rim.
+  glowmoss: { x: 0.5, y: 0.965, w: 0.95, h: 0.13, kind: 'carpet', z: 6, sway: 0 },
 };
 
 /** Wren's jam jar, in the back corner of the shelf. */
-export const JAR = { x: 0.9, y: GEOM.shelf, size: 0.17 };
+export const JAR = { x: 0.9, y: GEOM.shelf, size: 0.16 };
 
 /** Pixel box for a spot: left/top of the box plus the point the plant grows from. */
 export function spotBox(s: Spot, W: number, H: number) {

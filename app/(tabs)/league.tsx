@@ -16,6 +16,7 @@ import { Screen } from '../../src/ui/Screen';
 import { Body, Heading, Label, Small, Title } from '../../src/ui/Text';
 import { C, F } from '../../src/ui/theme';
 import { WinterRestCard } from '../../src/ui/league/WinterRestCard';
+import { conditionsNow } from '../../src/core/conditions';
 
 export default function LeagueScreen() {
   const f = useFmt();
@@ -36,6 +37,19 @@ export default function LeagueScreen() {
   const p = useMemo(() => projection(useGame.getState().game, useGame.getState().derived), [key]);
   const open = useGame((s) => canEnter(s.game));
   const ev = p.event;
+  // This Year's weather, where it touches this event: stronger rivals, a bigger goal.
+  const weatherKey = useGame((s) => (s.game.conditions?.year === s.game.year ? s.game.conditions.ids.join(',') : ''));
+  const weatherNotes = useMemo(() => {
+    const g = useGame.getState().game;
+    const notes: string[] = [];
+    for (const c of conditionsNow(g)) {
+      const e = c.effect;
+      if (e.kind === 'rivals' && (!e.events || e.events.includes(ev.id))) notes.push(STR.conditions.boardNote(c.name, Math.round((e.x - 1) * 100)));
+      if (e.kind === 'goal' && (!e.season || e.season === season)) notes.push(STR.conditions.goalNote(c.name, String(e.x)));
+    }
+    return notes;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weatherKey, ev.id, season]);
   const placeText = STR.league.ordinal(p.place);
   const b = p.breakdown;
   const next = nextSeason(season);
@@ -90,6 +104,11 @@ export default function LeagueScreen() {
                   {STR.league.coastHint}
                 </Small>
               ) : null}
+              {weatherNotes.map((t) => (
+                <Small key={t} style={styles.weather}>
+                  {t}
+                </Small>
+              ))}
             </>
           ) : (
             <>
@@ -104,6 +123,11 @@ export default function LeagueScreen() {
                   {STR.league.coastHint}
                 </Small>
               ) : null}
+              {weatherNotes.map((t) => (
+                <Small key={t} style={styles.weather}>
+                  {t}
+                </Small>
+              ))}
             </>
           )}
         </View>
@@ -136,6 +160,7 @@ const styles = StyleSheet.create({
   confirm: { gap: 10 },
   confirmRow: { flexDirection: 'row', gap: 10, justifyContent: 'flex-end' },
   hint: { fontFamily: F.serifItalic },
+  weather: { color: C.hue.dawn, marginTop: 6 },
   explain: { fontSize: 13, lineHeight: 18 },
   section: { marginTop: 24, marginBottom: 8 },
   past: { paddingVertical: 4 },

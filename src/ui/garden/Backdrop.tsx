@@ -79,7 +79,7 @@ function scalePath(d: string, w: number, h: number): string {
   return d.replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (_, a, b) => `${(+a * w).toFixed(1)} ${(+b * h).toFixed(1)}`);
 }
 
-/** The glasshouse: glass, frame, the back shelf and the soil bed. */
+/** The glasshouse: glass, frame, the back shelf and the front planter. */
 export const Frame = memo(function Frame({
   W,
   H,
@@ -109,6 +109,18 @@ export const Frame = memo(function Frame({
         <LinearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#B9CCF0" stopOpacity={0.09} />
           <Stop offset="1" stopColor="#B9CCF0" stopOpacity={0.03} />
+        </LinearGradient>
+        <LinearGradient id="under-shelf" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#0C0F1C" stopOpacity={0.35} />
+          <Stop offset="1" stopColor="#0C0F1C" stopOpacity={0} />
+        </LinearGradient>
+        <LinearGradient id="behind-bed" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#0C0F1C" stopOpacity={0} />
+          <Stop offset="1" stopColor="#0C0F1C" stopOpacity={0.3} />
+        </LinearGradient>
+        <LinearGradient id="planter" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#4A3529" />
+          <Stop offset="1" stopColor="#2C201A" />
         </LinearGradient>
       </Defs>
       <Path d={outline} fill="url(#glass)" />
@@ -151,15 +163,25 @@ export const Frame = memo(function Frame({
           ))}
         </G>
       )}
-      {/* The back shelf. */}
-      <Rect x={L + 2} y={shelf} width={R - L - 4} height={4} fill="#4A3A30" />
-      <Line x1={L + 2} y1={shelf} x2={R - 2} y2={shelf} stroke="#7A604C" strokeWidth={1} />
+      {/* The back shelf, with a shadow under it. */}
+      <Rect x={L + 2} y={shelf + 5} width={R - L - 4} height={H * 0.05} fill="url(#under-shelf)" />
+      <Rect x={L + 2} y={shelf} width={R - L - 4} height={5} fill="#4A3A30" />
+      <Line x1={L + 2} y1={shelf + 0.6} x2={R - 2} y2={shelf + 0.6} stroke="#8A6C55" strokeWidth={1.2} />
       {[0.15, 0.5, 0.85].map((t) => (
-        <Path key={t} d={`M ${L + (R - L) * t - 4} ${shelf + 4} l 4 7 l 4 -7`} stroke="#4A3A30" strokeWidth={1.5} fill="none" />
+        <Path key={t} d={`M ${L + (R - L) * t - 4} ${shelf + 5} l 4 7 l 4 -7`} stroke="#4A3A30" strokeWidth={1.5} fill="none" />
       ))}
-      {/* The soil bed. */}
-      <Rect x={L} y={bed} width={R - L} height={H - bed} fill="#241C19" />
-      <Rect x={L} y={bed - 1} width={R - L} height={2.2} fill="#5A4636" />
+      {/* Shade where the floor meets the planter. */}
+      <Rect x={L} y={bed - H * 0.09} width={R - L} height={H * 0.09} fill="url(#behind-bed)" />
+      {/* The front planter: timber boards, the soil just showing above the rim. */}
+      <Rect x={L} y={bed} width={R - L} height={H - bed} fill="url(#planter)" />
+      <Line x1={L} y1={bed + (H - bed) * 0.52} x2={R} y2={bed + (H - bed) * 0.52} stroke="#1E1612" strokeWidth={1} opacity={0.7} />
+      {[0.16, 0.41, 0.66, 0.88].map((t, i) => {
+        const x = L + (R - L) * t;
+        const y0 = i % 2 === 0 ? bed + 2 : bed + (H - bed) * 0.52;
+        return <Line key={t} x1={x} y1={y0} x2={x} y2={y0 + (H - bed) * 0.5} stroke="#1E1612" strokeWidth={0.8} opacity={0.6} />;
+      })}
+      <Rect x={L - 1} y={bed - 1.5} width={R - L + 2} height={3.4} rx={1.4} fill="#6B4F3D" />
+      <Line x1={L} y1={bed - 0.9} x2={R} y2={bed - 0.9} stroke="#A88568" strokeWidth={0.8} opacity={0.55} />
     </Svg>
   );
 });

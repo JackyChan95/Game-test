@@ -62,9 +62,9 @@ export const BALANCE = {
      */
     goals: [
       [3.3e8, 5.4e11, 1.5e13, 2.55e14], // Year 1 (raised with Bonds: a Bond brings its plant in early)
-      [5.4e11, 4.05e14, 3.1e15, 1.01e16], // Year 2
-      [1.3e15, 1.9e16, 3.05e16, 4.8e16], // Year 3
-      [2.6e16, 1.08e17, 1.34e17, 1.69e17], // Year 4
+      [6.5e11, 4.86e14, 3.72e15, 1.21e16], // Year 2 (raised again with Year conditions)
+      [1.56e15, 2.28e16, 3.66e16, 5.76e16], // Year 3
+      [2.86e16, 1.19e17, 1.47e17, 1.86e17], // Year 4
     ] as [number, number, number, number][],
     /** Past the last row, goals hold at it until the story is finished (no fail states). */
     /** The first Endless Year, when the Endless plants arrive. */
@@ -92,6 +92,16 @@ export const BALANCE = {
     /** Petals by place, × petalYearScale^(Year−1). Fair pays double. */
     petals: [40, 34, 30, 26, 23, 20, 18, 16], // spec: 'plus Petals' (amounts tuned)
     losersTablePetals: 10,
+  },
+
+  /** Year conditions: a boon and a challenge each Year from fromYear, and a harsh challenge from harshFromYear. */
+  conditions: {
+    fromYear: 2,
+    harshFromYear: 5,
+    /** …and two harsh challenges a Year from here on. */
+    harsherFromYear: 8,
+    /** Each challenge this Year adds this much to the Seeds from Winter Rest. */
+    seedsPerChallenge: 0.25,
   },
 
   /** Act IV: each relit coastal lamp adds Pebbles at every event; the whole coast lit adds more. */

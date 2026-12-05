@@ -3,6 +3,8 @@ import { EVENTS } from '../content/events';
 import type { EventDef, GameState, PlantDef, SeasonId } from './types';
 import { SEASONS } from './types';
 import { almanacTotal } from './almanac';
+import { conditionGoalMult } from './conditions';
+import { PLANTS } from '../content/plants';
 import { HEART_FOR_PLANT } from '../content/characters';
 import { isClose, sillCountOf } from './sill';
 
@@ -47,7 +49,8 @@ export function seasonGoal(
 }
 
 export function currentGoal(state: GameState): number {
-  return seasonGoal(state, state.year, state.season);
+  // This Year's weather can make a season harder (only the live goal: Seeds and offerings use the plain one).
+  return seasonGoal(state, state.year, state.season) * conditionGoalMult(state, state.season);
 }
 
 export function eventFor(season: SeasonId): EventDef {
@@ -96,4 +99,11 @@ export function bondedEarly(p: PlantDef, state: Partial<Pick<GameState, 'sill' |
   if (state.flags && isClose(state.flags, heart)) return true;
   if (!state.sill || !state.keepsakes || state.sillOpen === undefined) return false;
   return sillCountOf({ sill: state.sill, sillOpen: state.sillOpen, keepsakes: state.keepsakes }, heart) >= BALANCE.sill.bonds.tiers[0];
+}
+
+/** Your best plant: the highest rate among the plants you can grow right now. */
+export function bestPlantId(state: GameState): string | null {
+  let best: PlantDef | null = null;
+  for (const p of PLANTS) if (plantAvailable(p, state) && (!best || p.rate > best.rate)) best = p;
+  return best?.id ?? null;
 }

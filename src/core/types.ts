@@ -416,6 +416,10 @@ export interface GameState {
   flags: Record<string, string>;
   /** Each person's hard season, once it has begun. */
   struggles: Partial<Record<HeartId, Struggle>>;
+  /** This Year's page in Wren's almanac: its boon and challenges. */
+  conditions: { year: number; ids: string[] } | null;
+  /** Around Wickhaven: stages finished per restoration project (kept through Winter Rest). */
+  restorations: Record<string, number>;
   features: Partial<Record<Feature, true>>;
   firsts: Record<FirstId, true>;
 

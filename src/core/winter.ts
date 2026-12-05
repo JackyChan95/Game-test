@@ -1,5 +1,7 @@
 import { BALANCE } from '../content/balance';
 import { almanacTotal } from './almanac';
+import { conditionSeedMult } from './conditions';
+import { restorationTotals } from './restorations';
 import { grantFirst } from './firsts';
 import { seasonGoal } from './seasons';
 import type { GameState } from './types';
@@ -12,13 +14,13 @@ export function canWinterRest(state: GameState): boolean {
 export function seedsForRest(state: GameState): number {
   const goal = seasonGoal(state, state.year, 'winter');
   if (goal <= 0) return 0;
-  return Math.floor(BALANCE.winterRest.seedsFactor * Math.pow(Math.max(0, state.glowThisYear) / goal, BALANCE.winterRest.seedsExponent));
+  return Math.floor(BALANCE.winterRest.seedsFactor * Math.pow(Math.max(0, state.glowThisYear) / goal, BALANCE.winterRest.seedsExponent) * conditionSeedMult(state) * (1 + restorationTotals(state).seedPct / 100));
 }
 
 /** Unfloored, for the sim's "Seeds per minute peaks" rule. */
 export function seedsRaw(state: GameState): number {
   const goal = seasonGoal(state, state.year, 'winter');
-  return BALANCE.winterRest.seedsFactor * Math.pow(Math.max(0, state.glowThisYear) / goal, BALANCE.winterRest.seedsExponent);
+  return BALANCE.winterRest.seedsFactor * Math.pow(Math.max(0, state.glowThisYear) / goal, BALANCE.winterRest.seedsExponent) * conditionSeedMult(state) * (1 + restorationTotals(state).seedPct / 100);
 }
 
 /**

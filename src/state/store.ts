@@ -11,11 +11,15 @@ import type { PullResult } from '../core/post';
 // React sees a fresh object each time and only changed slices re-render.
 setAutoFreeze(false);
 
+export type PlantSort = 'order' | 'glow' | 'best';
+
 export interface GameStore {
   game: GameState;
   derived: Derived;
   hydrated: boolean;
   buyMode: BuyMode;
+  /** How the plant list is ordered: by tier, by share of Glow, or best buy first. */
+  plantSort: PlantSort;
   /** The event result being shown (harbor walk). */
   results: EventResult | null;
   /** Envelopes being revealed at the Post. */
@@ -28,6 +32,7 @@ export interface GameStore {
   away: (awayMs: number, now: number) => void;
   replace: (game: GameState) => void;
   setBuyMode: (m: BuyMode) => void;
+  setPlantSort: (s: PlantSort) => void;
   setHydrated: () => void;
   setResults: (r: EventResult | null) => void;
   setReveal: (r: PullResult[] | null) => void;
@@ -41,6 +46,7 @@ export const useGame = create<GameStore>()((set, get) => ({
   derived: derive(initial),
   hydrated: false,
   buyMode: 1,
+  plantSort: 'order',
   results: null,
   reveal: null,
   replay: null,
@@ -73,6 +79,7 @@ export const useGame = create<GameStore>()((set, get) => ({
 
   replace: (game) => set({ game, derived: derive(game) }),
   setBuyMode: (buyMode) => set({ buyMode }),
+  setPlantSort: (plantSort) => set({ plantSort }),
   setHydrated: () => set({ hydrated: true }),
   setResults: (results) => set({ results }),
   setReveal: (reveal) => set({ reveal }),
