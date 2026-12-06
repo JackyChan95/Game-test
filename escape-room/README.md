@@ -109,6 +109,21 @@ only way out is further in. This story is bigger, with several puzzles per room.
    wishing star makes whatever you can name, a rain cloud, a flock of sheep to
    herd home, and a clock that needs winding.
 
+**Between the Pages.** You opened Grandma's old storybook and fell right in.
+Everything is paper and ink, and the puzzles use the rules of books: what's
+written is true, small print matters, and paper can be cut, folded and drawn
+on. Dot, a runaway full stop, keeps you company.
+
+1. **Once Upon a Time.** A door that says it's locked (read the footnote),
+   and a pencil eraser that changes the world, one letter at a time. Only
+   real words that make sense will stick.
+2. **The Paper Woods.** Fold a notice into a boat, cut through the page to
+   the one underneath, flick through a notepad to see what it draws, and
+   finish a door that was only ever sketched.
+3. **The Last Page.** A bookworm has eaten THE END and a page number. Work
+   out the number, cut new words out of signs, and give the never-ending last
+   sentence somewhere to stop.
+
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the
 in-game HINT menu gets more specific each time you ask.
