@@ -9,7 +9,7 @@
   ER.registerStory({
     id: 'museum',
     title: 'Midnight Museum',
-    blurb: 'You fell asleep on a school trip. Now the museum is closed... with you inside!',
+    blurb: "You fell asleep on a school trip. Now you're locked in!",
   });
 
   D('floor_marble', 16, 16, (p) => {

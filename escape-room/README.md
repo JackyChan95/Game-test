@@ -58,6 +58,26 @@ Keeper Ada has rowed out into a storm, and it's up to you to light the lamp.
 3. **The Radio Room.** A lantern blinking PASSWORD, a secret word that only
    steam can show, and one fuse for two machines.
 
+**The Midnight Museum.** You dozed off on a school trip and woke up after
+closing time. Find your way out through the galleries.
+
+1. **The Greek Hall.** A key at the bottom of a narrow jar (remember the crow
+   and the jug?), and a stretched floor mosaic you have to look at from the end.
+2. **The Portrait Gallery.** Painted eyes that follow you round the room, except
+   one pair, and a page of Leonardo-style mirror writing.
+3. **The Dinosaur Hall.** Rock layers, footprints stomped on top of footprints,
+   three models to line up on a timeline, and a guard who won't wake up.
+
+**Tick-Tock Shop.** You're minding Grandpa Otto's clock shop when its time lock
+shuts you in and every clock stops.
+
+1. **The Front Shop.** Tune a pendulum to a metronome, and read a clock you can
+   only see in a mirror.
+2. **The Workshop.** Tiny engraving, a watchmaker's loupe, and a gear board where
+   the short way turns the bell backwards and three gears jam.
+3. **The Clock Tower.** Pigeon-proof bells: time exactly 9 minutes with only a
+   4-minute and a 7-minute sand timer.
+
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the
 in-game HINT menu gets more specific each time you ask.
@@ -70,7 +90,8 @@ rooms share). Each room is one more file that calls `ER.registerStage({...})`
 with `story:` set to the story's id. Add `<script>` tags for them in
 `index.html`, after the other stages and before `js/main.js`. Stories appear
 in the menu in script order, rooms in each story's list in script order, and
-each room unlocks when you finish the one before it.
+each room unlocks when you finish the one before it. The story menu has room
+for four stories plus OPTIONS.
 
 ### A minimal stage
 
