@@ -2,10 +2,10 @@
 // SPOILERS:
 // - A bookworm has eaten the END off the story (THE ___), and the page number
 //   off the page before the last one.
-// - A dragon blocks the gap in the hedge to the corner of the page. No
-//   sentence mentions it, so there's nothing to rub out. The page's printed
-//   text says the lane is EMPTY all the way to the corner. If it isn't written
-//   down, it isn't true: walk straight through it. It's only a doodle.
+// - A scribbly pencil dragon blocks the gap in the hedge to the corner of the
+//   page. Right next to it, the King's printed notice says there are NO
+//   dragons left in the kingdom. Written down means true, so the dragon can't
+//   be real: walk straight through it. It's only a doodle.
 // - The lost property locker opens with "the number of this page". It's been
 //   eaten, but the next page is 64, so this one is 63. Inside: glue.
 // - The signpost says DEAD END. Cut the word END out of it with the scissors.
@@ -14,8 +14,9 @@
 // - The last sentence never stops ("...and opened the book again and fell
 //   back in and..."). Dot is a full stop! Put Dot after "ran home" (or after
 //   "climbed out of the book"). Everything after Dot falls off the strip.
-// - Last of all: glue the hole in THE ___ and stick END on it. (It won't
-//   stick while the last sentence is still running on.)
+// - Last of all: stick END into the hole in THE ___, with glue on the sign or
+//   on the back of the word. (It won't stick while the last sentence is
+//   still running on.)
 (function () {
   const BK = ER.book;
   const { gfx } = ER;
@@ -24,15 +25,30 @@
   const ENDINGS = [['And the reader', 'climbed out of the', 'book.'], ['And the reader', 'climbed out of the', 'book and ran home.']];
   const LEFTOVER = ['and', 'opened', 'the', 'book', 'again', 'and', 'fell', 'back', 'in', 'and', 'climbed', 'out', 'ran', 'home'];
 
-  // The dragon isn't in the text anywhere, so it isn't true.
+  // Sticking END back on is the very last thing. Glue on the sign, or on the
+  // back of the word: either works.
+  async function finish(ctx, id) {
+    if (!ctx.flag('sentenceDone')) { await ctx.say('You hold the word END up to the gap... and it shivers and won\'t go on.', 'A story can\'t END halfway through a sentence. And the last sentence is still going round and round.'); return; }
+    if (id === 'endword' && !ctx.flag('glued')) { await ctx.say('You hold the word END in the gap. The moment you let go, it flutters straight off. It needs something to make it stick.'); return; }
+    ctx.take(id); ctx.set('endBack'); ctx.sfx('door');
+    await ctx.win([
+      'You press the word END into the gap. It sticks! THE END.',
+      'The letters glow. The whole book gives a happy sigh... and then the pages start to close around you.',
+      'FWUMP. You\'re sitting on the attic floor, with Grandma\'s storybook in your lap.',
+      'You turn to the last page. "...and ran home." Right after the last word sits a little round dot. It looks very happy there.',
+    ]);
+  }
+
+  // The dragon: a doodle nobody wrote into the story, in a kingdom where the
+  // printed text says there are no dragons at all.
   async function dragonTry(ctx) {
-    if (!ctx.flag('readLane')) {
+    if (!ctx.flag('readDecree')) {
       ctx.shake(10); ctx.sfx('error');
       const first = !ctx.flag('roared'); ctx.set('roared');
       await ctx.say('ROOOAAAR! A dragon fills the gap in the hedge. It snaps at you and you jump back.', ...(first ? ['It\'s drawn in smudgy grey pencil, all scribbly. Everything else on this page is printed in ink.'] : []));
       return;
     }
-    await ctx.say('Hang on. The page says the lane was EMPTY, all the way to the corner.', 'Not one word on this page says anything about a dragon. If it\'s written down, it\'s true... but this isn\'t written down anywhere.', 'You take a deep breath and walk straight at it. ROOOAAAR!');
+    await ctx.say('Hang on. The King\'s notice says there are NO dragons left in the kingdom. Not one.', 'It\'s printed in the book, so it\'s true. Which means this scribbly thing can\'t be a real dragon at all.', 'You take a deep breath and walk straight at it. ROOOAAAR!');
     ctx.set('notTrue');
     await ctx.say('...and you walk right through it, like a puff of pencil dust. It was only a doodle that somebody scribbled in the margin. It was never part of the story at all.');
   }
@@ -75,10 +91,18 @@
         name: 'The word END', desc: 'The word END, cut out of a signpost. Paper, and a bit ragged round the edges.',
         icon: ['............','............','kkkkkkkkkkkk','kwwwwwwwwwwk','kwkkwkwkwkkw','kwkwwkkkwkwk','kwkkwkwkwkwk','kwkwwkwkwkwk','kwkkwkwkwkkw','kwwwwwwwwwwk','kkkkkkkkkkkk','............'],
       },
+      stickyend: {
+        name: 'Sticky END', desc: 'The word END, cut out of a signpost, with glue all over the back. Sticky.',
+        icon: ['............','............','kkkkkkkkkkkk','kwwwwwwwwwwk','kwkkwkwkwkkw','kwkwwkkkwkwk','kwkkwkwkwkwk','kwkwwkwkwkwk','kwkkwkwkwkkw','kwwwwwwwwwwk','kkkkkkkkkkkk','.BB..BB..BB.'],
+      },
       cakeword: {
         name: 'The word CAKE', desc: 'The word CAKE, cut off the bakery sign. It smells of icing.',
         icon: ['............','............','kkkkkkkkkkkk','kppppppppppk','kpkkpkpkkppk','kpkppkpkpppk','kpkppkkkkppk','kpkppkpkpppk','kpkkpkpkkppk','kppppppppppk','kkkkkkkkkkkk','............'],
       },
+    },
+
+    combine: {
+      'glue+endword': { result: 'stickyend', consume: ['endword'], text: 'You smear glue all over the back of the word END. Lovely and sticky.' },
     },
 
     rooms: {
@@ -96,8 +120,8 @@
         ],
         objects: [
           {
-            id: 'lane', x: 6, y: 0, sprite: 'banner',
-            onInteract: async (ctx) => { ctx.set('readLane'); await ctx.say('Printed neatly across a strip of paper, the words of this page:'); await ctx.paper({ lines: ['The reader walked', 'down the quiet little', 'lane. It was empty,', 'all the way to the', 'corner of the page.'] }); },
+            id: 'decree', x: 7, y: 5, sprite: 'signpost',
+            onInteract: async (ctx) => { ctx.set('readDecree'); await ctx.say('A proper printed notice, in the same neat ink as the rest of the book:'); await ctx.paper({ title: 'BY ORDER OF', lines: ['THE KING', '', 'There are NO dragons', 'left anywhere in this', 'kingdom. Not one.', '', 'The last one moved', 'away in Chapter 2.'], center: true }); },
           },
           {
             id: 'dragon', x: 8, y: 6, layer: 'top', draw: (g, sx, sy, ctx) => { g.save(); g.translate(sx - 8, sy - 16); g.scale(2, 2); gfx.blit(g, (ctx.frame >> 3) % 2 ? 'doodle_1' : 'doodle_0', 0, 0); g.restore(); }, visible: (ctx) => !ctx.flag('notTrue'),
@@ -209,17 +233,8 @@
                 if (ctx.flag('glued')) { await ctx.say('It\'s plenty sticky already.'); return; }
                 ctx.set('glued'); await ctx.say('You smear glue all over the bitten hole. Nice and sticky.');
               },
-              endword: async (ctx) => {
-                if (!ctx.flag('sentenceDone')) { await ctx.say('You hold the word END up to the gap... and it shivers and won\'t go on.', 'A story can\'t END halfway through a sentence. And the last sentence is still going round and round.'); return; }
-                if (!ctx.flag('glued')) { await ctx.say('You hold the word END in the gap. The moment you let go, it flutters straight off. It needs something to stick it on.'); return; }
-                ctx.take('endword'); ctx.set('endBack'); ctx.sfx('door');
-                await ctx.win([
-                  'You press the word END onto the glue. It sticks! THE END.',
-                  'The letters glow. The whole book gives a happy sigh... and then the pages start to close around you.',
-                  'FWUMP. You\'re sitting on the attic floor, with Grandma\'s storybook in your lap.',
-                  'You turn to the last page. "...and ran home." Right after the last word sits a little round dot. It looks very happy there.',
-                ]);
-              },
+              endword: async (ctx) => finish(ctx, 'endword'),
+              stickyend: async (ctx) => finish(ctx, 'stickyend'),
               cakeword: async (ctx) => { await ctx.say('THE CAKE? That\'s a lovely thought, but it\'s not how stories finish.'); },
               dot: async (ctx) => { await ctx.say('"Not there," says Dot. "That\'s a title, not a sentence."'); },
             },
@@ -264,12 +279,12 @@
     },
 
     hints: [
-      { done: (ctx) => ctx.flag('notTrue'), hints: ['A dragon blocks the gap to the corner of the page. Is there anything written about it that you could change?', 'Read the printed words of this page, on the strip at the top. What do they say about the lane?', 'The page says the lane is EMPTY. The dragon isn\'t written down anywhere, so it isn\'t true. Walk straight through it.'] },
+      { done: (ctx) => ctx.flag('notTrue'), hints: ['A dragon blocks the gap to the corner of the page. Remember the first rule of storybooks.', 'Read the King\'s notice right next to the dragon. If it\'s written down, it\'s true.', 'The notice says there are NO dragons in the kingdom, so this one can\'t be real. Walk straight through it.'] },
       { done: (ctx) => ctx.flag('lockerOpen'), hints: ['The locker wants the number of this page.', 'Page numbers go at the bottom of the page. This one has been eaten. What about the pages next to it?', 'Turn to the next page: it\'s page 64. So this is page 63. Open the locker with 63.'] },
       { done: (ctx) => ctx.flag('gotEnd'), hints: ['The bookworm ate THE END. You\'ll need a new END.', 'Is the word END written anywhere else?', 'Use the scissors on the DEAD END signpost to cut out END.'] },
       { done: (ctx) => ctx.flag('wormFed'), hints: ['The bookworm won\'t budge until it has eaten something sweet.', 'It eats words. Is there a sweet word written anywhere?', 'Cut CAKE off the bakery sign with the scissors, and give it to the bookworm.'] },
       { done: (ctx) => ctx.flag('sentenceDone'), hints: ['Read the last sentence. "Every sentence must END."', 'Dot used to sit at the end of a sentence. What sits at the end of a sentence?', 'Dot is a full stop! Use Dot on the long sentence and put Dot after "ran home".'] },
-      { done: () => false, hints: ['THE END needs its END back.', 'A paper word won\'t stay on all by itself.', 'Use the glue on THE ___ sign, then stick the word END on it.'] },
+      { done: () => false, hints: ['THE END needs its END back.', 'A paper word won\'t stay on all by itself.', 'Put glue on THE ___ sign (or on the back of the word END), then stick END on.'] },
     ],
   });
 })();

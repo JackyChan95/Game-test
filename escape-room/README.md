@@ -116,11 +116,12 @@ on. Dot, a runaway full stop, keeps you company.
 
 1. **Once Upon a Time.** A door that says it's locked (read the footnote),
    and a pencil eraser that changes the world, one letter at a time. Only
-   real words that make sense will stick.
+   real words that make sense will stick, and the right word is always the
+   tool for the job: a troll, a monkey, a horse and a fire.
 2. **The Paper Woods.** Fold a notice into a boat, cut through the page to
    the one underneath, flick through a notepad to see what it draws, and
    finish a door that was only ever sketched.
-3. **The Last Page.** A dragon that nothing on the page ever mentions, a
+3. **The Last Page.** A dragon in a kingdom that has no dragons, a
    bookworm that has eaten THE END and a page number, words cut out of signs,
    and a never-ending last sentence that needs somewhere to stop before the
    book can finally END.

@@ -3,25 +3,21 @@
 // - The pencil on the desk is mostly eraser. With it you can rub out letters
 //   of the CAPITAL word in any printed sentence, but the change only sticks if
 //   it leaves a real word that makes sense there ("Nonsense never sticks").
+//   You can trace rubbed-out letters back in, so nothing gets stuck.
 // - The cottage door says "The door was locked.*". The star points to a
 //   footnote at the very bottom of the page: "*...from the inside." You're
 //   inside, so now you can just slide the bolt.
-// - CROW -> COW on the windowsill is just for fun (and to learn the rules).
-// - The troll on the bridge: TROLL -> ROLL (a seagull eats it) or
-//   TROLL -> TOLL (a toll booth: pay with the coin from MONKEY -> MONEY).
-// - A STONE sits on the corner of the page. STONE -> TONE, a musical note
-//   that floats away. Then lift the corner and turn the page.
+// - The troll on the bridge: TROLL -> TOLL turns it into a toll booth, which
+//   wants a coin. MONKEY -> MONEY fills the apple tree with gold coins.
+//   (TROLL -> ROLL works too, but a giant bread roll still blocks the bridge.)
+// - A FIRE guards the corner of the page. HORSE -> HOSE turns the horse at the
+//   water trough into a hose. Spray the fire, then turn the page.
+//   (FIRE -> FIR works too, but a fir tree still blocks the corner.)
 (function () {
   const BK = ER.book;
   const W = (ctx, key, def) => BK.word(ctx, key, def);
 
-  const crossed = (ctx) => ctx.flag('trollGone') || ctx.flag('paid');
-
-  const crowSentence = BK.sentence({
-    key: 'crow', before: 'A big black ', word: 'CROW', after: ' sat on the windowsill.',
-    ok: { COW: { msg: 'MOOO! A whole cow, squashed onto the windowsill. Silly, but it makes sense.' } },
-    silly: ['ROW'],
-  });
+  const crossed = (ctx) => ctx.flag('paid');
 
   const monkeySentence = BK.sentence({
     key: 'monkey', before: 'A cheeky ', word: 'MONKEY', after: ' sat up in the apple tree.',
@@ -38,31 +34,26 @@
   const trollSentence = BK.sentence({
     key: 'troll', before: 'A grumpy ', word: 'TROLL', after: ' guarded the bridge.',
     ok: {
-      ROLL: { msg: 'POOF! The troll shrinks into a small, grumpy bread roll.', close: true },
+      ROLL: { msg: 'POOF! A giant, grumpy bread roll now sits on the bridge. It smells lovely. It\'s still in the way.' },
       TOLL: { msg: 'CLUNK! The troll folds itself up into a little toll booth.', close: true },
     },
-    locked: (ctx) => W(ctx, 'troll', 'TROLL') !== 'TROLL',
+    locked: (ctx) => W(ctx, 'troll', 'TROLL') === 'TOLL',
     onChange: async (ctx, w) => {
-      if (w === 'ROLL') {
-        ctx.sfx('push');
-        await ctx.say('The bread roll glares at you. It\'s still grumpy, and it\'s still sitting on the bridge...', 'SWOOP! A seagull drops out of the sky, snatches the roll and flaps away with it. The bridge is clear!');
-        ctx.set('trollGone');
-      } else if (w === 'TOLL') {
-        await ctx.say('A painted sign on the booth says: TOLL BRIDGE. ONE COIN, PLEASE. The barrier is down.');
-      }
+      if (w === 'TOLL') await ctx.say('A painted sign on the booth says: TOLL BRIDGE. ONE COIN, PLEASE. The barrier is down.');
     },
   });
 
-  const stoneSentence = BK.sentence({
-    key: 'stone', before: 'A heavy ', word: 'STONE', after: ' held down the corner of the page.',
-    ok: { TONE: { msg: 'The stone turns into a low humming TONE. Tones don\'t weigh a thing.', close: true } },
-    locked: (ctx) => W(ctx, 'stone', 'STONE') === 'TONE',
-    onChange: async (ctx, w) => {
-      if (w !== 'TONE') return;
-      ctx.tone(196, 1.2, { type: 'sine', vol: 0.08 });
-      await ctx.say('Hmmmmmmmm... The note floats up off the corner of the page and drifts away over the hedge.');
-      ctx.set('stoneGone');
-    },
+  const horseSentence = BK.sentence({
+    key: 'horse', before: 'A grey ', word: 'HORSE', after: ' stood by the water trough.',
+    ok: { HOSE: { msg: 'The horse curls up, longer and longer, into a garden hose, still plugged into the water trough!', close: true } },
+    locked: (ctx) => W(ctx, 'horse', 'HORSE') === 'HOSE',
+  });
+
+  const fireSentence = BK.sentence({
+    key: 'fire', before: 'A roaring ', word: 'FIRE', after: ' guarded the corner of the page.',
+    ok: { FIR: { msg: 'WHOOMPH. The fire turns into a big fir tree. Not hot any more... but it\'s still sitting right on the corner.' } },
+    silly: ['IRE'],
+    locked: (ctx) => ctx.flag('fireOut'),
   });
 
   ER.registerStage({
@@ -93,6 +84,10 @@
         name: 'Pencil stub', desc: 'A pencil worn right down. The lead is just a tiny stub, but the eraser on the end is nice and big.',
         icon: ['..........kk','.........kyk','........kyyk','.......kyyk.','......kyyk..','.....kyyk...','....kyyk....','...kSSk.....','..krrk......','.krrrk......','.krrk.......','..kk........'],
       },
+      hose: {
+        name: 'Garden hose', desc: 'A garden hose, plugged into the water trough. It stretches a very long way. It used to be a horse.',
+        icon: ['............','..kkkk......','.kGGGGk.....','kGk..kGk....','kGk...kGk...','.kGk...kGk..','..kGk...kGk.','...kk....kGk','..........kS','..........kS','...........k','............'],
+      },
       coin: {
         name: 'Gold coin', desc: 'A gold coin. It still smells a little bit of monkey.',
         icon: ['............','....kkkk....','...kyyyyk...','..kyYYYYyk..','..kyYyyYyk..','..kyYyyYyk..','..kyYyyYyk..','..kyYYYYyk..','...kyyyyk...','....kkkk....','............','............'],
@@ -116,8 +111,7 @@
         objects: [
           // ---- the cottage
           { id: 'fire', x: 1, y: 0, sprite: 'fireplace', text: 'A drawing of a fire. It isn\'t hot, but it looks very cosy.' },
-          { id: 'window', x: 3, y: 0, draw: (g, sx, sy, ctx) => { ER.gfx.blit(g, 'window_ink', sx, sy); const w = W(ctx, 'crow', 'CROW'); ER.gfx.blit(g, w === 'COW' ? 'cow' : 'crow', sx, sy + 3); }, text: (ctx) => (W(ctx, 'crow', 'CROW') === 'COW' ? 'A cow is wedged onto the windowsill. It looks quite pleased about it. "Moo."' : 'A big black crow on the windowsill. The window behind it is only painted on.') },
-          { id: 'crowline', x: 4, y: 0, sprite: 'banner', onInteract: crowSentence },
+          { id: 'window', x: 3, y: 0, draw: (g, sx, sy) => { ER.gfx.blit(g, 'window_ink', sx, sy); ER.gfx.blit(g, 'crow', sx, sy + 3); }, text: 'A big black crow on the windowsill. The window behind it is only painted on.' },
           { id: 'bed', x: 1, y: 2, sprite: 'bed_ink', text: 'A bed drawn with about four lines. Not very comfy.' },
           {
             id: 'desk', x: 5, y: 1, sprite: (ctx) => (ctx.flag('gotPencil') ? 'desk_ink' : 'pencil_on'),
@@ -177,6 +171,7 @@
             id: 'troll', x: 11, y: 4, sprite: 'troll', visible: (ctx) => W(ctx, 'troll', 'TROLL') === 'TROLL',
             text: ['A big grumpy troll, sitting slap bang in the middle of the bridge.', '"NOBODY CROSSES MY BRIDGE! NOBODY!"'],
           },
+          { id: 'roll', x: 11, y: 4, sprite: 'roll', visible: (ctx) => W(ctx, 'troll', 'TROLL') === 'ROLL', text: 'A giant bread roll, sitting on the bridge and glaring at you. It smells delicious. It won\'t budge.' },
           {
             id: 'booth', x: 11, y: 4, sprite: 'tollbooth', visible: (ctx) => W(ctx, 'troll', 'TROLL') === 'TOLL' && !ctx.flag('paid'),
             text: 'A little toll booth with its barrier down. TOLL BRIDGE. ONE COIN, PLEASE.',
@@ -186,21 +181,48 @@
           },
           { id: 'boothup', x: 11, y: 4, sprite: 'tollup', solid: false, visible: (ctx) => ctx.flag('paid'), text: 'The toll booth, with its barrier up. It\'s sulking.' },
           { id: 'trollline', x: 10, y: 3, sprite: 'signpost', onInteract: trollSentence },
-          BK.dot(8, 7, (ctx) => {
+          { id: 'trough', x: 7, y: 6, sprite: 'trough', text: 'A wooden water trough, full to the brim with clear (well, slightly inky) water.' },
+          {
+            id: 'horse', x: 8, y: 6, sprite: (ctx) => (W(ctx, 'horse', 'HORSE') === 'HOSE' ? 'hose' : 'horse'), visible: (ctx) => !ctx.flag('gotHose'),
+            onInteract: async (ctx) => {
+              if (W(ctx, 'horse', 'HORSE') !== 'HOSE') { await ctx.say('A grey horse, slurping water from the trough. It looks at you, then goes back to drinking.'); return; }
+              ctx.set('gotHose');
+              await ctx.say('A long garden hose, plugged into the bottom of the water trough. You pick up the nozzle. Water dribbles out.');
+              await ctx.give('hose');
+            },
+          },
+          { id: 'horseline', x: 9, y: 7, sprite: 'signpost', onInteract: horseSentence },
+          BK.dot(9, 5, (ctx) => {
             if (!crossed(ctx)) {
-              if (W(ctx, 'troll', 'TROLL') === 'TOLL') return '"A toll booth! They always want money. I\'ve never had any money. I\'m a dot."';
+              const w = W(ctx, 'troll', 'TROLL');
+              if (w === 'TOLL') return '"A toll booth! They always want money. I\'ve never had any money. I\'m a dot."';
+              if (w === 'ROLL') return '"A bread roll! I\'d eat it if I wasn\'t a dot. It\'s still in the way, though."';
               return '"Trolls! I hate trolls. I hate the WORD troll, even. Far too many L\'s."';
             }
-            if (!ctx.flag('stoneGone')) return '"See the corner of the page, down there? That\'s how you turn to the next one. But something\'s sitting on it."';
+            if (!ctx.flag('fireOut')) {
+              if (ctx.has('hose')) return '"Go on then! Give it a soaking!"';
+              return '"That fire\'s sat right on the corner of the page. Fire and paper don\'t mix. That horse has been drinking all day, though. Lucky horse."';
+            }
             return '"Go on, turn the page! I\'ll catch you up."';
           }, { id: 'dot2', visible: (ctx) => ctx.flag('doorOpen') }),
           {
-            id: 'stone', x: 14, y: 8, sprite: 'stone', visible: (ctx) => !ctx.flag('stoneGone'),
-            text: 'A great big stone, sitting right on the corner of the page. You push it. It doesn\'t even wobble.',
+            id: 'firebig', x: 14, y: 8, frames: ['flame_0', 'flame_1'], frameTime: 10, visible: (ctx) => !ctx.flag('fireOut') && W(ctx, 'fire', 'FIRE') === 'FIRE',
+            text: 'A roaring fire, sitting right on the corner of the page. The paper underneath is going brown. You can\'t get anywhere near it.',
+            onUse: {
+              hose: async (ctx) => {
+                ctx.set('fireOut'); ctx.sfx('push');
+                await ctx.say('You point the hose and squeeze. SPLOOOSH! Hissss... The fire goes out in a big puff of steam.', 'The corner of the page is a bit soggy, but it\'s free!');
+              },
+            },
           },
-          { id: 'stoneline', x: 13, y: 6, sprite: 'signpost', onInteract: stoneSentence },
           {
-            id: 'corner', x: 14, y: 8, sprite: 'pagecorner', layer: 'floor', visible: (ctx) => ctx.flag('stoneGone'),
+            id: 'fir', x: 14, y: 8, sprite: 'tree_ink', visible: (ctx) => !ctx.flag('fireOut') && W(ctx, 'fire', 'FIRE') === 'FIR',
+            text: 'A big fir tree, sitting right on the corner of the page. It won\'t budge.',
+            onUse: { hose: async (ctx) => { await ctx.say('You water the fir tree. It looks very happy about it. It\'s still sitting on the corner, though.'); } },
+          },
+          { id: 'fireline', x: 13, y: 6, sprite: 'signpost', onInteract: fireSentence },
+          {
+            id: 'corner', x: 14, y: 8, sprite: 'pagecorner', layer: 'floor', visible: (ctx) => ctx.flag('fireOut'),
             onInteract: async (ctx) => {
               if (!await ctx.yes('The corner of the page, curling up a little. Turn the page?')) return;
               ctx.sfx('door');
@@ -214,8 +236,8 @@
     hints: [
       { done: (ctx) => ctx.flag('gotPencil'), hints: ['Look around the cottage. Something on the furniture might be useful.', 'Check the desk.'] },
       { done: (ctx) => ctx.flag('doorOpen'), hints: ['Read exactly what the door says.', 'There\'s a little star after "locked". In books, a star sends you to the small print at the bottom of the page.', 'Go to the very bottom of the cottage, near the bookshelf, and read the footnote in the margin. Then try the door again.'] },
-      { done: crossed, hints: ['If it\'s written down, it\'s true. So the troll is only there because the sign says so.', 'Your pencil is nearly all eraser. Use it on the troll\'s sign. Only real words that make sense will stick.', 'Rub out the T to make ROLL, or the R to make TOLL. A toll needs a coin: rub the K out of MONKEY.'] },
-      { done: (ctx) => ctx.flag('stoneGone'), hints: ['The corner of the page is how you turn it. Something heavy is in the way.', 'What\'s heavy is just a word. Take away one letter and it weighs nothing at all.', 'Rub out the S: STONE becomes TONE, a musical note. Then turn the page.'] },
+      { done: crossed, hints: ['If it\'s written down, it\'s true. So the troll is only there because the sign says so.', 'Your pencil is nearly all eraser. Use it on the troll\'s sign. Only real words that make sense will stick. A toll booth would let you pay your way across...', 'Rub out the R to make TOLL. Then rub the K out of MONKEY to get MONEY, and pay the toll with the coin.'] },
+      { done: (ctx) => ctx.flag('fireOut'), hints: ['A fire is sitting on the corner of the page. You\'ll need water, and something to aim it with.', 'Look at the sign by the horse at the water trough. Change one letter of what\'s written.', 'Rub out the R: HORSE becomes HOSE. Pick up the hose and use it on the fire. Then turn the page.'] },
     ],
   });
 })();
