@@ -82,6 +82,19 @@ shuts you in and every clock stops.
 3. **The Clock Tower.** Pigeon-proof bells: time exactly 9 minutes with only a
    4-minute and a 7-minute sand timer.
 
+**Glitch Quest.** You blew on a dusty game cartridge and got sucked inside an
+unfinished video game. Real-life logic won't help here: every puzzle uses the
+rules of video games.
+
+1. **The Save Point.** A floor full of invisible trapdoors (tap-to-walk knows
+   where they are), a vault that traps you, and a save crystal. Loading resets
+   the world, but never your bag.
+2. **The Checkpoint Caves.** A phantom made of the background music, a key in
+   a cell you can only get into by falling down a pit, and a level so wide its
+   edges join up.
+3. **The Final Boss.** A reflection that copies your steps the wrong way round,
+   and a dragon with 996 HP and a counter with only three digits.
+
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the
 in-game HINT menu gets more specific each time you ask.
@@ -94,8 +107,8 @@ rooms share). Each room is one more file that calls `ER.registerStage({...})`
 with `story:` set to the story's id. Add `<script>` tags for them in
 `index.html`, after the other stages and before `js/main.js`. Stories appear
 in the menu in script order, rooms in each story's list in script order, and
-each room unlocks when you finish the one before it. The story menu has room
-for four stories plus OPTIONS.
+each room unlocks when you finish the one before it. The story menu shows
+five rows at a time and scrolls.
 
 ### A minimal stage
 

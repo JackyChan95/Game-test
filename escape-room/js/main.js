@@ -82,9 +82,12 @@
   // ------------------------------------------------------------ Story and room lists
   // One list screen for both menus: a title, rows, a blurb box underneath.
   function listScene(o) {
-    let i = o.start || 0;
+    let i = o.start || 0, top = 0;
     audio.music('title');
     const n = () => o.rows().length;
+    // Five rows fit; longer lists scroll to keep the selected row in view.
+    const VIS = 5;
+    const scroll = () => { top = Math.max(0, Math.min(top, i, n() - VIS)); if (i >= top + VIS) top = i - VIS + 1; };
     return {
       update(inp) {
         if (ui.stack.length) { ui.update(inp); return; }
@@ -97,8 +100,10 @@
       },
       click(x, y, inp) {
         if (y >= 96) return;
-        const k = Math.floor((y - 21) / 14);
-        if (k < 0 || k >= n()) return;
+        scroll();
+        if (y < 21) { if (top > 0) { i = Math.max(0, i - 1); audio.sfx('move'); } return; }
+        const k = top + Math.floor((y - 21) / 14);
+        if (k < top || k >= Math.min(n(), top + VIS)) return;
         if (k === i) inp.pulse('A'); else { i = k; audio.sfx('move'); }
       },
       draw() {
@@ -108,12 +113,18 @@
         const nm = ER.save.data.name || '';
         txt(nm, W - 8 - nm.length * 6, 7, 2);
         g.fillStyle = gfx.ui(2); g.fillRect(6, 17, W - 12, 1);
+        scroll();
         o.rows().forEach((r, k) => {
-          const y = 24 + k * 14;
+          if (k < top || k >= top + VIS) return;
+          const y = 24 + (k - top) * 14;
           txt(r.label, 16, y, r.dim ? 2 : 3);
           if (r.right) txt(r.right, W - 10 - r.right.length * 6, y, r.dim ? 2 : 3);
           if (k === i) txt('▶', 7, y);
         });
+        // Little scroll arrows in the gaps above and below the rows.
+        g.fillStyle = gfx.ui(2);
+        if (top > 0) for (let k = 0; k < 3; k++) g.fillRect(W / 2 - k, 19 + k, 2 * k + 1, 1);
+        if (top + VIS < n()) for (let k = 0; k < 3; k++) g.fillRect(W / 2 - k, 91 - k, 2 * k + 1, 1);
         ui.frame(g, 0, 96, W, 48);
         font.wrap(o.rows()[i].blurb || '', 24).slice(0, 3).forEach((l, k) => txt(l, 8, 104 + k * 12));
       },
