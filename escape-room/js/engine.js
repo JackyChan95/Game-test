@@ -14,7 +14,7 @@
   // ---------------------------------------------------------------- Save data
   const KEY = 'locked-in-escape.v1';
   ER.save = {
-    data: { name: '', options: { text: 'MID', palette: 'GREEN', music: true, sfx: true }, done: {} },
+    data: { name: '', options: { text: 'MID', palette: 'GREEN', music: true, sfx: true }, done: {}, found: {} },
     load() {
       try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) Object.assign(this.data, d, { options: Object.assign(this.data.options, d.options) }); } catch (e) { /* storage unavailable */ }
       return this.data;
@@ -573,18 +573,27 @@
     if (n && n !== game.name) { ER.save.data.name = n; ER.save.write(); await ctx.say(`From now on, you are ${n}!`); }
   }
 
+  // Some palettes start locked: they show as ????? until a stage unlocks them.
+  ER.LOCKED_PALETTES = ['VIOLET'];
+  ER.paletteFound = (k) => !ER.LOCKED_PALETTES.includes(k) || !!(ER.save.data.found || {})[k];
+  ER.unlockPalette = (k) => { ER.save.data.found = ER.save.data.found || {}; if (!ER.save.data.found[k]) { ER.save.data.found[k] = true; ER.save.write(); } };
+
   // Options: text speed, palette, music, sound. Changes apply live.
   class OptionsLayer extends ui.Layer {
-    constructor() { super(); this.i = 0; }
+    constructor() { super(); this.i = 0; this.pal = ER.save.data.options.palette; }
     rows() {
       const o = ER.save.data.options;
-      return [['TEXT', o.text], ['COLOR', o.palette], ['MUSIC', o.music ? 'ON' : 'OFF'], ['SOUND', o.sfx ? 'ON' : 'OFF'], ['DONE', '']];
+      return [['TEXT', o.text], ['COLOR', ER.paletteFound(this.pal) ? this.pal : '?????'], ['MUSIC', o.music ? 'ON' : 'OFF'], ['SOUND', o.sfx ? 'ON' : 'OFF'], ['DONE', '']];
     }
     change(d) {
       const o = ER.save.data.options;
       const cyc = (arr, v) => arr[(arr.indexOf(v) + d + arr.length) % arr.length];
       if (this.i === 0) o.text = cyc(['SLOW', 'MID', 'FAST', 'INSTANT'], o.text);
-      if (this.i === 1) { o.palette = cyc(ER.PALETTE_ORDER, o.palette); gfx.setPalette(o.palette); ER.applyTheme(); }
+      if (this.i === 1) {
+        // A locked color shows as ????? and can't be chosen yet.
+        this.pal = cyc(ER.PALETTE_ORDER, this.pal);
+        if (ER.paletteFound(this.pal)) { o.palette = this.pal; gfx.setPalette(o.palette); ER.applyTheme(); }
+      }
       if (this.i === 2) { o.music = !o.music; audio.setMusicOn(o.music); }
       if (this.i === 3) { o.sfx = !o.sfx; audio.sfxOn = o.sfx; }
       audio.sfx('click');
@@ -612,9 +621,10 @@
         if (v) ui.text(g, '◀' + v.padStart(7, ' ') + '▶', 74, y, i === this.i ? 3 : 2);
         if (i === this.i) ui.text(g, '▶', 22, y);
       });
-      const about = ['How fast text appears.', 'Changes how everything looks. Try them all!', 'Background music.', 'Sound effects.', 'Back to the game.'][this.i];
+      const locked = !ER.paletteFound(this.pal);
+      const about = ['How fast text appears.', locked ? 'Locked. Some colors have to be found.' : 'Changes how everything looks. Try them all!', 'Background music.', 'Sound effects.', 'Back to the game.'][this.i];
       ui.frame(g, 4, 102, 152, 38);
-      font.wrap(about, 24).slice(0, 2).forEach((l, k) => font.draw(g, l, 10, 110 + k * 12, gfx.ui(3)));
+      font.wrap(about, 23).slice(0, 2).forEach((l, k) => font.draw(g, l, 10, 110 + k * 12, gfx.ui(3)));
     }
   }
   ER.OptionsLayer = OptionsLayer;

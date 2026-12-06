@@ -208,6 +208,8 @@
     tiles: { G: { sprite: 'glass', solid: true, text: 'A wall of thick glass. Behind it, a sunflower in a pot.' } },
 
     onFrame(ctx) {
+      // Being in the greenhouse is what unlocks the ????? color, quietly.
+      ER.unlockPalette('VIOLET');
       if (ctx.palette === 'VIOLET' && ctx.room === 'lab' && !ctx.flag('sawInk')) ctx.set('sawInk');
       // Sunny grows only while you're not watching.
       if (ctx.flag('watered') && !ctx.flag('bloomed') && !inGreenhouse(ctx)) {
@@ -388,7 +390,7 @@
         hints: [
           'Read the bee poster. Aunt Wren hid her shears at the end of a trail only bees can see, but her blacklight is broken.',
           "You can't fix the lamp. Is there another way to change how EVERYTHING looks? Check the MENU.",
-          'In MENU > OPTIONS, change COLOR to VIOLET, then look at the flowers.',
+          'Remember the locked ????? color in OPTIONS? It isn\'t locked any more. Try it, then look at the flowers.',
         ],
       },
       {

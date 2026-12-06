@@ -30,7 +30,7 @@ on. Tap the held card again to look at it.
 | X / K / Backspace / Esc | Back, or put the held item away. Hold it while walking to run. |
 | Enter / M / Tab | Menu: BAG (use, examine, combine), your player card, HINT, OPTIONS, restart, quit |
 
-Each time you press play, the game asks for your options (colors start on GREEN) and then your name (starts blank). Progress and your other options are saved in the browser.
+Each time you press play, the game asks for your options (colors start on GREEN; one color is locked as ????? until you reach the greenhouse) and then your name (starts blank). Progress and your other options are saved in the browser.
 
 ## The story
 
