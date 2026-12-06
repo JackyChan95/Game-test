@@ -41,18 +41,35 @@
 
   // Taps/clicks on the game screen, in 160x144 screen coordinates.
   inp.taps = [];
+  // Swipes and the mouse wheel become scroll steps for menus: +1 shows the
+  // next row down. `dragged` says whether the current touch has become a swipe.
+  inp.scrolls = 0;
+  inp.dragged = false;
+  const STEP = 12; // screen pixels of finger travel per row
+  let dragY = null, dragAcc = 0;
   function bindScreen(canvas) {
+    const toScreen = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return [((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height];
+    };
     canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       ER.audio.unlock();
-      const r = canvas.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width) * canvas.width;
-      const y = ((e.clientY - r.top) / r.height) * canvas.height;
+      const [x, y] = toScreen(e);
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* not supported */ }
+      dragY = y; dragAcc = 0; inp.dragged = false;
       inp.taps.push([Math.floor(x), Math.floor(y)]);
       inp.press('TOUCH');
     });
+    canvas.addEventListener('pointermove', (e) => {
+      if (dragY === null) return;
+      const y = toScreen(e)[1];
+      dragAcc += dragY - y; dragY = y;
+      while (Math.abs(dragAcc) >= STEP) { const s = Math.sign(dragAcc); inp.scrolls += s; dragAcc -= s * STEP; inp.dragged = true; }
+    });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (e.deltaY) inp.scrolls += Math.sign(e.deltaY); }, { passive: false });
     // TOUCH is held while a finger or mouse button is down (telegraph keys).
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(ev, () => inp.release('TOUCH'));
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(ev, () => { dragY = null; inp.release('TOUCH'); });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   // A one-frame virtual button press (used by taps).

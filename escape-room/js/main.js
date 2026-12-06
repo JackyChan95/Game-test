@@ -82,7 +82,7 @@
   // ------------------------------------------------------------ Story and room lists
   // One list screen for both menus: a title, rows, a blurb box underneath.
   function listScene(o) {
-    let i = o.start || 0, top = 0;
+    let i = o.start || 0, top = 0, pendingPick = false;
     audio.music('title');
     const n = () => o.rows().length;
     // Five rows fit; longer lists scroll to keep the selected row in view.
@@ -91,20 +91,33 @@
     return {
       update(inp) {
         if (ui.stack.length) { ui.update(inp); return; }
-        if (sceneBusy) return;
+        if (sceneBusy) { pendingPick = false; return; }
+        // A tap on the chosen row picks it when the finger lifts, unless the
+        // touch turned into a swipe.
+        if (pendingPick && !inp.held('TOUCH')) { pendingPick = false; if (!inp.dragged) { o.pick(i); return; } }
         if (inp.repeat('down')) { i = (i + 1) % n(); audio.sfx('move'); }
         if (inp.repeat('up')) { i = (i + n() - 1) % n(); audio.sfx('move'); }
         if (inp.pressed('START')) { runScene(() => ER.optionsMenu()); return; }
         if (inp.pressed('A')) o.pick(i);
         if (inp.pressed('B')) o.back();
       },
+      // Swipe or wheel: move the view, keeping the cursor on a visible row.
+      scrollBy(s) {
+        scroll();
+        const t = Math.max(0, Math.min(n() - VIS, top + s));
+        if (t === top) return;
+        top = t; i = Math.max(top, Math.min(top + VIS - 1, i));
+        audio.sfx('move');
+      },
       click(x, y, inp) {
         if (y >= 96) return;
         scroll();
-        if (y < 21) { if (top > 0) { i = Math.max(0, i - 1); audio.sfx('move'); } return; }
+        // The arrows above and below the rows scroll one row.
+        if (y < 21) { if (top > 0) this.scrollBy(-1); return; }
+        if (y >= 88 && top + VIS < n()) { this.scrollBy(1); return; }
         const k = top + Math.floor((y - 21) / 14);
         if (k < top || k >= Math.min(n(), top + VIS)) return;
-        if (k === i) inp.pulse('A'); else { i = k; audio.sfx('move'); }
+        if (k === i) pendingPick = true; else { i = k; audio.sfx('move'); }
       },
       draw() {
         g.fillStyle = gfx.ui(0); g.fillRect(0, 0, W, H);
@@ -241,6 +254,7 @@
         if (top) { if (top.click) top.click(tap[0], tap[1], input); else input.pulse('A'); }
         else if (scene.click) scene.click(tap[0], tap[1], input);
       }
+      if (input.scrolls) { if (!ui.top() && scene.scrollBy) scene.scrollBy(input.scrolls); input.scrolls = 0; }
       scene.update(input);
       input.endFrame();
       ER.bag.sync();
