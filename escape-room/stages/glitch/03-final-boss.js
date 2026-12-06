@@ -13,11 +13,12 @@
   const D = gfx.define;
   const G = ER.glitch;
 
-  // Left zone x0..4, right zone x6..10, both y5..9, split by the mirror (x5).
+  // Left zone x0..4, right zone x5..9, both y5..9. The mirror is a thin pane
+  // between them, so the whole room fits on one screen (10 tiles wide).
   const ROCKS_L = [[4, 5], [0, 7], [4, 7], [1, 9]];
-  const ROCKS_R = [[9, 5], [8, 6], [7, 6], [9, 8]];
-  const PLATE_A = [2, 6], PLATE_B = [6, 9];
-  const SHADOW0 = [8, 9];
+  const ROCKS_R = [[8, 5], [7, 6], [6, 6], [8, 8]];
+  const PLATE_A = [2, 6], PLATE_B = [5, 9];
+  const SHADOW0 = [7, 9];
   const MAX = 996;
   const pad = (n) => String(n).padStart(3, '0');
   const flipDir = { left: 'right', right: 'left', up: 'up', down: 'down' };
@@ -46,7 +47,7 @@
   // ---------------------------------------------------------------- the reflection
   // It copies each step you take, flipped left-right. Rocks and the edges of
   // its side stop it, even when you keep walking.
-  const inRight = (x, y) => x >= 6 && x <= 10 && y >= 5 && y <= 9;
+  const inRight = (x, y) => x >= 5 && x <= 9 && y >= 5 && y <= 9;
   function stepShadow(ctx, dx, dy) {
     const o = ctx.obj('shadow'), nx = o.x - dx, ny = o.y + dy;
     o.dir = flipDir[ctx.player.dir];
@@ -86,7 +87,13 @@
       await ctx.say('FINAL LEVEL. Fanfare blares. Somewhere above, something enormous ROARS.', 'Next to you is a huge, gleaming mirror, and there you are in it, a darker copy of you.', 'A treasure box sits at your feet. Inside: a sword! ...A small, wooden sword.');
       await ctx.give('sword');
     },
-    tiles: { W: { sprite: 'wall_glitch', solid: true }, '.': { sprite: 'floor_pixel' }, g: { sprite: 'glass', solid: true, text: 'The mirror. Your reflection stares back, looking a bit shifty.' } },
+    tiles: { W: { sprite: 'wall_glitch', solid: true }, '.': { sprite: 'floor_pixel' }, r: { sprite: 'floor_pixel', solid: true, text: 'That side is behind the mirror. Only your reflection can go there.' } },
+    // The mirror: a pane of glass on the line between the two halves.
+    drawOverlay: (g, ctx, cx, cy) => {
+      const P = gfx.painter(g), x = 5 * 16 - 2 - cx, y = 5 * 16 - cy, h = 5 * 16;
+      P.rect(x, y - 2, 4, h + 2, 1); P.vline(x, y - 2, h + 2, 3); P.vline(x + 3, y - 2, h + 2, 3);
+      for (let k = 6; k < h; k += 14) { P.px(x + 1, y + k, 0); P.px(x + 2, y + k + 1, 0); P.px(x + 1, y + k + 2, 0); }
+    },
 
     items: {
       sword: {
@@ -102,9 +109,11 @@
     },
 
     // Watch for steps (not on onStep, which would make walking stutter).
+    // p.x/p.y change the moment a step lands, even while you keep walking, so
+    // comparing every frame catches each step exactly once.
     onFrame: (ctx) => {
       const p = ctx.player, last = ctx.game.lastPos;
-      if (!last || p.moving) { if (!last) ctx.game.lastPos = [p.x, p.y]; return; }
+      if (!last) { ctx.game.lastPos = [p.x, p.y]; return; }
       const dx = p.x - last[0], dy = p.y - last[1];
       if (dx || dy) {
         ctx.game.lastPos = [p.x, p.y];
@@ -124,16 +133,16 @@
     rooms: {
       arena: {
         map: [
-          'WWWWWWWWWWW',
-          '...........',
-          '...........',
-          '...........',
-          'WW.WWWWWWWW',
-          '.....g.....',
-          '.....g.....',
-          '.....g.....',
-          '.....g.....',
-          '.....g.....',
+          'WWWWWWWWWW',
+          '..........',
+          '..........',
+          '..........',
+          'WW.WWWWWWW',
+          '.....rrrrr',
+          '.....rrrrr',
+          '.....rrrrr',
+          '.....rrrrr',
+          '.....rrrrr',
         ],
         objects: [
           // ---- the mirror puzzle
@@ -162,7 +171,7 @@
               ctx.set('gotPotion'); await ctx.say('You open the treasure box...'); await ctx.give('potion');
             },
           },
-          G.note('hpnote', 10, 2, 'DEV NOTES', ['The HP counter only', 'has 3 DIGITS, so the', 'biggest HP is 999.', '', 'Nothing will EVER go', 'over 999. Right?', '', '...Right??']),
+          G.note('hpnote', 9, 2, 'DEV NOTES', ['The HP counter only', 'has 3 DIGITS, so the', 'biggest HP is 999.', '', 'Nothing will EVER go', 'over 999. Right?', '', '...Right??']),
           {
             id: 'exit', x: 5, y: 0, sprite: 'door_open', visible: (ctx) => ctx.flag('beaten'),
             onInteract: async (ctx) => {
