@@ -120,9 +120,10 @@ on. Dot, a runaway full stop, keeps you company.
 2. **The Paper Woods.** Fold a notice into a boat, cut through the page to
    the one underneath, flick through a notepad to see what it draws, and
    finish a door that was only ever sketched.
-3. **The Last Page.** A bookworm has eaten THE END and a page number. Work
-   out the number, cut new words out of signs, and give the never-ending last
-   sentence somewhere to stop.
+3. **The Last Page.** A dragon that nothing on the page ever mentions, a
+   bookworm that has eaten THE END and a page number, words cut out of signs,
+   and a never-ending last sentence that needs somewhere to stop before the
+   book can finally END.
 
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the

@@ -108,6 +108,19 @@
   D('theend', 16, 16, (p) => { p.box(0, 3, 16, 10, 0, 3); p.hline(2, 7, 5, 3); p.hline(2, 9, 5, 3); p.rect(9, 5, 5, 6, 1); p.px(9, 5, 0); p.px(13, 10, 0); p.px(11, 5, 0); });
   D('theend_ok', 16, 16, (p) => { p.box(0, 3, 16, 10, 0, 3); p.hline(2, 7, 5, 3); p.hline(2, 9, 5, 3); p.hline(9, 7, 5, 3); p.hline(9, 9, 5, 3); });
   D('strip', 16, 16, (p) => { p.box(0, 4, 16, 8, 0, 3); for (let x = 2; x < 15; x += 4) p.hline(x, 7, 3, 2); for (let x = 1; x < 15; x += 5) p.hline(x, 9, 3, 2); });
+  D('strip_done', 16, 16, (p) => { p.box(0, 4, 16, 8, 0, 3); p.hline(2, 7, 9, 2); p.hline(2, 9, 6, 2); p.circle(10, 9, 1, 3); });
+  const dragon = (p, j) => {
+    // A scribbly pencil doodle of a dragon, wobbling as if freshly drawn.
+    p.ring(7, 10, 4, 2); p.ring(7, 10, 3, 1);                         // body
+    p.line(9, 7, 12, 3, 2); p.ring(13, 3, 2, 2); p.px(14, 2, 3);      // neck, head, eye
+    p.line(15, 4, 16, 6, 2); p.line(13, 5, 16, 6, 2);                 // open jaws
+    p.line(5, 7, 2, 1 + j, 2); p.line(2, 1 + j, 8, 5, 2); p.line(4, 3 + j, 6, 6, 1); // wing
+    p.line(3, 11, 0, 8 + j, 2); p.px(0, 7 + j, 2);                    // tail
+    p.line(5, 13, 4, 15, 2); p.line(9, 13, 10, 15, 2);               // legs
+    p.px(16 - 1, 8 + j, 1); p.px(14, 9 - j, 1);                       // smoke puffs
+  };
+  D('doodle_0', 16, 16, (p) => dragon(p, 0));
+  D('doodle_1', 16, 16, (p) => dragon(p, 1));
   D('pagenum', 16, 16, (p) => { p.rect(0, 0, 16, 16, 0); p.hline(0, 1, 16, 2); p.dither(0, 2, 16, 14, 1); });
   D('bitten', 16, 16, (p) => { p.rect(0, 0, 16, 16, 0); p.hline(0, 1, 16, 2); p.circle(9, 9, 4, 2); p.circle(12, 6, 2, 2); for (const [x, y] of [[5, 7], [7, 13], [13, 10]]) p.px(x, y, 3); });
 
