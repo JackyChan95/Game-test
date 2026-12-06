@@ -203,6 +203,7 @@
 
   // ---------------------------------------------------------------- stage
   ER.registerStage({
+    story: 'wren',
     id: 'musicroom',
     title: 'The Music Room',
     short: 'Music Room',

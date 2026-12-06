@@ -72,76 +72,106 @@
     o.palette = 'GREEN'; gfx.setPalette('GREEN'); ER.applyTheme(); ER.save.write();
     await ui.say('First, set the game up how you like it. You can change these any time from MENU > OPTIONS.');
     await ER.optionsMenu();
-    await ui.say('Great-Aunt Wren has invited you to Wren Manor for her birthday. She is an inventor, an astronomer, a musician, a gardener... and a terrible prankster.');
-    await ui.say('She signed the invitation "to my favorite relative". What did she call you?');
+    await ui.say('Now, before you get locked in anywhere... what should we call you?');
     const n = await ui.open(new ui.NameEntry({ title: 'YOUR NAME?', initial: '' }));
     ER.save.data.name = n; ER.save.write();
-    await ui.say(`${n}! Pack a toothbrush. And maybe a flashlight.`);
-    setScene(stageSelect());
+    await ui.say(`${n}! Remember that name. It might matter more than you think.`);
+    setScene(storySelect());
   }
 
-  // ------------------------------------------------------------ Stage select
-  function stageSelect() {
-    let i = 0, t = 0;
-    const done = () => ER.save.data.done;
-    const unlocked = (k) => k === 0 || !!done()[ER.stages[k - 1].id] || !!done()[ER.stages[k].id];
-    // Start the cursor on the first unfinished room.
-    i = Math.max(0, ER.stages.findIndex((s) => !done()[s.id])); if (!unlocked(i)) i = 0;
+  // ------------------------------------------------------------ Story and room lists
+  // One list screen for both menus: a title, rows, a blurb box underneath.
+  function listScene(o) {
+    let i = o.start || 0;
     audio.music('title');
-    const rows = () => ER.stages.length + 1;
+    const n = () => o.rows().length;
     return {
       update(inp) {
-        t++;
         if (ui.stack.length) { ui.update(inp); return; }
         if (sceneBusy) return;
-        if (inp.repeat('down')) { i = (i + 1) % rows(); audio.sfx('move'); }
-        if (inp.repeat('up')) { i = (i + rows() - 1) % rows(); audio.sfx('move'); }
+        if (inp.repeat('down')) { i = (i + 1) % n(); audio.sfx('move'); }
+        if (inp.repeat('up')) { i = (i + n() - 1) % n(); audio.sfx('move'); }
         if (inp.pressed('START')) { runScene(() => ER.optionsMenu()); return; }
-        if (inp.pressed('A')) {
-          if (i === ER.stages.length) { audio.sfx('select'); runScene(() => ER.optionsMenu()); return; }
-          if (!unlocked(i)) { audio.sfx('error'); return; }
-          audio.sfx('select');
-          ER.startStage(ER.stages[i]);
-        }
-        if (inp.pressed('B')) { setScene(titleScene()); }
+        if (inp.pressed('A')) o.pick(i);
+        if (inp.pressed('B')) o.back();
       },
       click(x, y, inp) {
         if (y >= 96) return;
         const k = Math.floor((y - 21) / 14);
-        const optRow = Math.floor((y - (24 + ER.stages.length * 14 + 1)) / 14) === 0;
-        const row = k >= 0 && k < ER.stages.length ? k : optRow ? ER.stages.length : -1;
-        if (row < 0) return;
-        if (row === i) inp.pulse('A'); else { i = row; audio.sfx('move'); }
+        if (k < 0 || k >= n()) return;
+        if (k === i) inp.pulse('A'); else { i = k; audio.sfx('move'); }
       },
       draw() {
         g.fillStyle = gfx.ui(0); g.fillRect(0, 0, W, H);
         ui.frame(g, 0, 0, W, 96);
-        txt('CHOOSE A ROOM', 8, 7);
-        txt(ER.save.data.name, W - 8 - ER.save.data.name.length * 6, 7, 2);
+        txt(o.title, 8, 7);
+        const nm = ER.save.data.name || '';
+        txt(nm, W - 8 - nm.length * 6, 7, 2);
         g.fillStyle = gfx.ui(2); g.fillRect(6, 17, W - 12, 1);
-        ER.stages.forEach((s, k) => {
-          const y = 24 + k * 14, d = done()[s.id];
-          const label = unlocked(k) ? `${k + 1}. ${s.title}` : `${k + 1}. ? ? ?`;
-          txt(label, 16, y, unlocked(k) ? 3 : 2);
-          if (d) txt('★'.repeat(d.stars || 1), 140 - 6 * 3 + 6 * (3 - (d.stars || 1)), y);
+        o.rows().forEach((r, k) => {
+          const y = 24 + k * 14;
+          txt(r.label, 16, y, r.dim ? 2 : 3);
+          if (r.right) txt(r.right, W - 10 - r.right.length * 6, y, r.dim ? 2 : 3);
           if (k === i) txt('▶', 7, y);
         });
-        const oy = 24 + ER.stages.length * 14 + 4;
-        txt('OPTIONS', 16, oy, 2); if (i === ER.stages.length) txt('▶', 7, oy);
-        // Blurb box
         ui.frame(g, 0, 96, W, 48);
-        let blurb = '';
-        if (i === ER.stages.length) blurb = 'Text speed, color palette, music and sound.';
-        else if (!unlocked(i)) blurb = 'Escape the previous room to unlock this one.';
-        else {
-          const s = ER.stages[i], d = done()[s.id];
-          blurb = s.blurb + (d ? `\nBest: ${ER.fmtTime(d.time)}, ${d.hints} hint${d.hints === 1 ? '' : 's'}` : '');
-        }
-        font.wrap(blurb, 24).slice(0, 3).forEach((l, k) => txt(l, 8, 104 + k * 12));
+        font.wrap(o.rows()[i].blurb || '', 24).slice(0, 3).forEach((l, k) => txt(l, 8, 104 + k * 12));
       },
     };
   }
-  ER.toStageSelect = () => { gfx.mode = 'light'; setScene(stageSelect()); };
+
+  const done = () => ER.save.data.done;
+  const storyStages = (st) => ER.stages.filter((s) => (s.story || ER.stories[0].id) === st.id);
+  let currentStory = null;
+
+  function storySelect() {
+    const stories = ER.stories;
+    return listScene({
+      title: 'CHOOSE A STORY',
+      start: Math.max(0, stories.indexOf(currentStory)),
+      rows: () => stories.map((st) => {
+        const ss = storyStages(st), n = ss.filter((s) => done()[s.id]).length;
+        return { label: st.title, right: `${n}/${ss.length}`, blurb: st.blurb };
+      }).concat([{ label: 'OPTIONS', dim: true, blurb: 'Text speed, colors, music and sound.' }]),
+      pick(i) {
+        audio.sfx('select');
+        if (i === stories.length) { runScene(() => ER.optionsMenu()); return; }
+        currentStory = stories[i];
+        setScene(stageSelect(currentStory));
+      },
+      back() { setScene(titleScene()); },
+    });
+  }
+
+  function stageSelect(story) {
+    const ss = storyStages(story);
+    const unlocked = (k) => k === 0 || !!done()[ss[k - 1].id] || !!done()[ss[k].id];
+    let start = ss.findIndex((s) => !done()[s.id]); if (start < 0 || !unlocked(start)) start = 0;
+    return listScene({
+      title: story.title.toUpperCase(),
+      start,
+      rows: () => ss.map((s, k) => {
+        const d = done()[s.id];
+        let blurb = s.blurb;
+        if (!unlocked(k)) blurb = 'Escape the previous room to unlock this one.';
+        else if (d) blurb += `\nBest: ${ER.fmtTime(d.time)}, ${d.hints} hint${d.hints === 1 ? '' : 's'}`;
+        return { label: unlocked(k) ? `${k + 1}. ${s.title}` : `${k + 1}. ? ? ?`, dim: !unlocked(k), right: d ? '★'.repeat(d.stars || 1) : '', blurb };
+      }).concat([{ label: 'BACK TO STORIES', dim: true, blurb: 'Pick a different story.' }]),
+      pick(i) {
+        if (i === ss.length) { audio.sfx('cancel'); setScene(storySelect()); return; }
+        if (!unlocked(i)) { audio.sfx('error'); return; }
+        audio.sfx('select');
+        ER.startStage(ss[i]);
+      },
+      back() { audio.sfx('cancel'); setScene(storySelect()); },
+    });
+  }
+  ER.toStageSelect = () => {
+    gfx.mode = 'light';
+    const st = ER.game && ER.stories.find((s) => s.id === (ER.game.stage.story || ER.stories[0].id));
+    if (st) currentStory = st;
+    setScene(currentStory ? stageSelect(currentStory) : storySelect());
+  };
 
   // ------------------------------------------------------------ Playing
   ER.startStage = (def) => {

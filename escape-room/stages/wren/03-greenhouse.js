@@ -195,6 +195,7 @@
 
   // ---------------------------------------------------------------- stage
   ER.registerStage({
+    story: 'wren',
     id: 'greenhouse',
     title: 'The Greenhouse',
     short: 'Greenhouse',

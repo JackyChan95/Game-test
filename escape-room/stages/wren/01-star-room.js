@@ -156,6 +156,7 @@
   const winSprite = (ctx) => `win_${ctx.flag('curtainsOpen') ? 1 : 0}${ctx.flag('unlocked') ? 0 : 1}${ctx.flag('climbing') ? 1 : 0}`;
 
   ER.registerStage({
+    story: 'wren',
     id: 'starroom',
     title: 'The Star Room',
     short: 'Star Room',

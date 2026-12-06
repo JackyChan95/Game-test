@@ -49,7 +49,10 @@
       const x = ((e.clientX - r.left) / r.width) * canvas.width;
       const y = ((e.clientY - r.top) / r.height) * canvas.height;
       inp.taps.push([Math.floor(x), Math.floor(y)]);
+      inp.press('TOUCH');
     });
+    // TOUCH is held while a finger or mouse button is down (telegraph keys).
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(ev, () => inp.release('TOUCH'));
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   // A one-frame virtual button press (used by taps).

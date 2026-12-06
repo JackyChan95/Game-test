@@ -25,6 +25,10 @@
   // ---------------------------------------------------------------- Stages
   ER.stages = [];
   ER.registerStage = (def) => { ER.stages.push(def); return def; };
+  // Stories group stages under one menu entry. A stage names its story with
+  // `story: id`; stages without one belong to the first story registered.
+  ER.stories = [];
+  ER.registerStory = (def) => { ER.stories.push(def); return def; };
 
   // Default tiles. A stage can add its own with `tiles: { ch: {...} }` and a
   // room can override with `legend`.
@@ -237,8 +241,10 @@
       if (tx === p.x && ty === p.y) { this.act(); return; }
       const dirFrom = (x, y) => (Math.abs(tx - x) > Math.abs(ty - y) ? (tx > x ? 'right' : 'left') : (ty > y ? 'down' : 'up'));
       if (!this.blocked(tx, ty)) {
+        // Items used on the ground (a shovel) get used where you walk to.
+        const ground = this.selected && this.items[this.selected] && this.items[this.selected].useOnGround;
         const path = this.findPath([[tx, ty]]);
-        if (path) { this.path = path; this.pathAction = null; } else audio.sfx('bump');
+        if (path) { this.path = path; this.pathAction = ground ? () => this.act() : null; } else audio.sfx('bump');
         return;
       }
       const adjacent = Math.abs(tx - p.x) + Math.abs(ty - p.y) === 1;

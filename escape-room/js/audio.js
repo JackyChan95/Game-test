@@ -44,6 +44,17 @@
       o.connect(g); g.connect(bus);
       o.start(t); o.stop(t + dur + 0.02);
     },
+    // A tone that sounds until the returned function is called (telegraph keys).
+    hold(f, opts) {
+      opts = opts || {};
+      if (!ac || (!audio.sfxOn && !opts.force)) return () => {};
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = opts.type || 'sine'; o.frequency.setValueAtTime(freq(f), t);
+      const v = opts.vol == null ? 0.08 : opts.vol;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01);
+      o.connect(g); g.connect(master); o.start(t);
+      return () => { const e = ac.currentTime; g.gain.cancelScheduledValues(e); g.gain.setValueAtTime(v, e); g.gain.exponentialRampToValueAtTime(0.0001, e + 0.03); o.stop(e + 0.05); };
+    },
     noise(dur, vol) {
       if (!ac || !audio.sfxOn) return;
       const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);

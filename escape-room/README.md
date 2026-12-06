@@ -32,28 +32,40 @@ on. Tap the held card again to look at it.
 
 Each time you press play, the game asks for your options (colors start on GREEN; one color is locked as ????? until you reach the greenhouse) and then your name (starts blank). Progress and your other options are saved in the browser.
 
-## The story
+## The stories
 
-You're spending the night at Wren Manor for Great-Aunt Wren's birthday. She's
-an inventor, astronomer, musician and gardener, and her birthday present to
-herself is watching you escape her house to find her in her workshop. Each
-room's puzzles come from what that room is about, and the room teaches you
-anything you need to know.
+Pick a story from the menu, then a room. Rooms unlock in order within a
+story; every story is open from the start. Each room's puzzles come from what
+that room is about, and the room teaches you anything you need to know.
+
+**Wren Manor.** You're spending the night at Great-Aunt Wren's for her
+birthday. She's an inventor, astronomer, musician and gardener, and her present
+to herself is watching you escape her house to find her in her workshop.
 
 1. **The Star Room.** Pointer stars, a glow-in-the-dark sky and the phases of the moon.
 2. **The Music Room.** A floor piano, a music box, reading notes on a staff, and a voice lock.
 3. **The Greenhouse.** What bees can see, which plants want sun or shade, and a very shy sunflower.
 
+**Gull Rock Light.** Your first night as a lighthouse keeper's apprentice.
+Keeper Ada has rowed out into a storm, and it's up to you to light the lamp.
+
+1. **The Boathouse.** A buried key, a compass, and something heavy pulling the needle.
+2. **The Lamp Room.** Wet matches, a setting sun, mirrors and a lens.
+3. **The Radio Room.** A fogged window, a blown fuse, and a lantern blinking Morse code.
+
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the
 in-game HINT menu gets more specific each time you ask.
 
-## Adding a stage
+## Adding a story or a stage
 
-A stage is one JavaScript file in `stages/` that calls `ER.registerStage({...})`.
-Add a `<script>` tag for it in `index.html`, after the other stages and before
-`js/main.js`. Stages appear in the room list in script order, and each one
-unlocks when you finish the one before it.
+Each story is a folder in `stages/`. Its `story.js` calls
+`ER.registerStory({ id, title, blurb })` (and can define sprites the story's
+rooms share). Each room is one more file that calls `ER.registerStage({...})`
+with `story:` set to the story's id. Add `<script>` tags for them in
+`index.html`, after the other stages and before `js/main.js`. Stories appear
+in the menu in script order, rooms in each story's list in script order, and
+each room unlocks when you finish the one before it.
 
 ### A minimal stage
 
@@ -65,6 +77,7 @@ unlocks when you finish the one before it.
   gfx.define('safe', 16, 16, (p) => { p.box(1, 2, 14, 13, 1, 3); p.circle(8, 8, 3, 3); });
 
   ER.registerStage({
+    story: 'mystory',             // the story this room belongs to
     id: 'vault',                  // unique, used for save data
     title: 'The Vault',
     short: 'Vault',               // shown on the player card
@@ -185,4 +198,5 @@ Stage-level hooks: `onStart(ctx)`, `onStep(ctx, x, y)` after every step,
 | `js/engine.js` | Rooms, movement, pushing, scripting, the START menu, saves |
 | `js/bag.js` | The item cards under the screen, and item icons |
 | `js/main.js` | Title, naming, room list, results, main loop |
-| `stages/*.js` | One file per room |
+| `stages/<story>/story.js` | A story's menu entry and shared sprites |
+| `stages/<story>/*.js` | One file per room |
