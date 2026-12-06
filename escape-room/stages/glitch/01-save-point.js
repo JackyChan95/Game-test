@@ -157,7 +157,7 @@
           { id: 'vaultopen', x: 2, y: 3, layer: 'floor', solid: false, sprite: 'vaultopen', visible: (ctx) => !ctx.flag('vaultShut') },
           { id: 'vaultbars', x: 2, y: 3, sprite: 'vaultbars', visible: (ctx) => ctx.flag('vaultShut'), text: 'Solid iron bars. They won\'t budge, not even a pixel.' },
           // ---- the hall
-          G.note('trapnote', 5, 7, 'DEV NOTES', ['TODO: trapdoors are', 'invisible! Nobody', 'will find the path.', '', 'Eh. TAP somewhere', 'and the auto-walk', 'plans the route. It', 'knows every trap.']),
+          G.note('trapnote', 5, 7, 'DEV NOTES', ['TODO: trapdoors are', 'invisible! Nobody', 'will find the path.', '', 'Funny, I never fall', 'in when I test it.', 'Then again, I never', 'steer. I just point', 'where I want to go.']),
           {
             id: 'crystal', x: 7, y: 4, frames: ['crystal_0', 'crystal_1'], frameTime: 40,
             onInteract: async (ctx) => {
@@ -187,9 +187,9 @@
           G.bug(10, 7, (ctx) => {
             if (!ctx.flag('metBug')) { ctx.set('metBug'); return ['"Hi! I\'m BUG. The developer never squashed me, hee hee!"', '"This game was never finished, so it\'s full of glitches. Real-life rules won\'t get you out of here."', '"GAME rules will. Think like a player!"']; }
             if (ctx.has('gems') || (ctx.flag('sockets') || 0) >= 2) return '"Two gems! The dev only ever made one. You glitched the game!"';
-            if (ctx.flag('loadedWithGem')) return '"When you load, the WORLD goes back in time. The gem, the bars... But what about your bag?"';
+            if (ctx.flag('loadedWithGem')) return '"Loading put everything back how it was. The gem, the bars, you... Everything? Hmm."';
             if (ctx.flag('trapped')) return '"Trapped in the vault? Hmm. Is there anything in there with you?"';
-            if (ctx.flag('fell')) return '"The trapdoors are invisible to us. But the game knows where they are. Read the dev\'s note!"';
+            if (ctx.flag('fell')) return '"WE can\'t see the trapdoors. But the game must know where they are. It put them there."';
             return '"The gate wants two gems. I\'ve only ever seen one... in the vault, top left."';
           }),
           { id: 'rock1', x: 0, y: 10, sprite: 'crate', text: 'A crate labelled UNUSED ASSETS.' },

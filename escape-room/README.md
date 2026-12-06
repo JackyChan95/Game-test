@@ -95,6 +95,20 @@ rules of video games.
 3. **The Final Boss.** A reflection that copies your steps the wrong way round,
    and a dragon with 996 HP and a counter with only three digits.
 
+**The Dream Hotel.** You keep dreaming of the same hotel. Dreams have rules of
+their own: text never reads the same way twice, switches do nothing, and the
+only way out is further in. This story is bigger, with several puzzles per room.
+
+1. **The Lobby.** Prove you're dreaming, read a guestbook that keeps changing
+   its mind, move a sleeping cat, search a pitch-dark luggage room, and get the
+   elevator to a floor it doesn't have a button for.
+2. **The Seventh Floor.** A hallway that loops until you notice what's wrong
+   with it, then a hotel room too noisy to fall asleep in: a ticking clock, a
+   dripping tap, a snoring neighbour and a TV channel full of sheep.
+3. **The Deepest Dream.** Stairs that only go up (forever), a rooftop where a
+   wishing star makes whatever you can name, a rain cloud, a flock of sheep to
+   herd home, and a clock that needs winding.
+
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the
 in-game HINT menu gets more specific each time you ask.

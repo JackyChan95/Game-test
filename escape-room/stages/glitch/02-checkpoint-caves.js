@@ -134,11 +134,11 @@
         ],
         objects: [
           // ---- the start area
-          G.note('todo', 7, 0, 'DEV TODO LIST', ['1. The PHANTOM is', '   made of MUSIC. Only', '   draw him while it', '   is playing.', '2. Pits: just send', '   them to the last', '   FLAG they touched.', '3. Room is too wide!', '   Edges JOIN UP now.'], { sprite: 'wallnote' }),
+          G.note('todo', 7, 0, 'DEV TODO LIST', ['1. Phantom: hooked', '   him up to the BGM.', '   Spooky! Done.', '2. Pits: send them', '   back to the last', '   FLAG they touched.', '3. Room too wide for', '   the screen. Used', '   the arcade trick.'], { sprite: 'wallnote' }),
           G.bug(9, 2, (ctx) => {
-            if (!ctx.flag('ghostGone')) return ctx.flag('metPhantom') ? ['"He sings EXACTLY in time with the music. Every note. Like he IS the music..."', '"I wonder if YOU can change the music somehow?"'] : '"Something is blocking the way west. Go and look... carefully."';
+            if (!ctx.flag('ghostGone')) return ctx.flag('metPhantom') ? '"Have you noticed? He hits every note EXACTLY in time with the music. Every single one. Spooky."' : '"Something is blocking the way west. Go and look... carefully."';
             if (!ctx.has('levelkey') && !ctx.flag('opened')) return ctx.flag('touchedB') ? '"You touched the flag in the cell! So if you fell down a pit now... where would you come back?"' : '"The key\'s locked in that cell. No door. But a flag in there... hmm."';
-            if (!ctx.flag('wrapped')) return '"The exit\'s behind that wall on the right. No door... But this room is too wide for the screen. Read the TODO list!"';
+            if (!ctx.flag('wrapped')) return '"The exit\'s behind that wall on the right, and there\'s no door. The dev must have had a plan. Did they?"';
             return '"The exit door is right there!"';
           }),
           { id: 'rockA', x: 6, y: 8, sprite: 'stalagmite', text: 'A stalagmite. It looks a bit like a pixelated carrot.' },
@@ -148,7 +148,7 @@
             visible: (ctx) => !ctx.flag('ghostGone'),
             onInteract: async (ctx) => {
               ctx.set('metPhantom');
-              await ctx.say('"HOOOO-OOOO! I am the PHANTOM OF THE SOUNDTRACK! ♪"', '"I sing along with every note, forever and ever! As long as my SONG keeps playing, I will NEVER leave this hall! ♪"');
+              await ctx.say('"HOOOO-OOOO! I am the PHANTOM OF THE SOUNDTRACK! ♪"', '"Dum, dum, DAAAA... Hear that? That\'s ME! I\'m in every note! You will NEVER get past me! ♪"');
             },
           },
           // ---- the cave (west)
@@ -176,7 +176,7 @@
               },
             },
           },
-          { id: 'exitnote', x: 12, y: 8, sprite: 'devnote', onInteract: (ctx) => ctx.paper({ title: 'DEV NOTES', lines: ['Exit room done!', '', 'Forgot to add a door', 'into it, though.', '', '...Players can just', 'wrap round. Probably.'] }) },
+          { id: 'exitnote', x: 12, y: 8, sprite: 'devnote', onInteract: (ctx) => ctx.paper({ title: 'DEV NOTES', lines: ['Exit room done!', '', 'Forgot to add a door', 'into it, though.', '', '...Players will work', 'it out. Probably.'] }) },
         ],
       },
     },

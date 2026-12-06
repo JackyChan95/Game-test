@@ -271,9 +271,19 @@
   // ------------------------------------------------------------------ Name entry
   const NROWS = ['ABCDEFGHI', 'JKLMNOPQR', 'STUVWXYZ-', 'abcdefghi', 'jklmnopqr', 'stuvwxyz.'];
   class NameEntry extends Layer {
-    constructor(o) { super(); this.o = o || {}; this.v = this.o.initial || ''; this.r = 0; this.c = 0; this.max = 7; }
+    constructor(o) { super(); this.o = o || {}; this.v = this.o.initial || ''; this.r = 0; this.c = 0; this.max = this.o.max || 7; }
     finish() { const v = this.v.trim(); if (!v) { if (this.o.cancelable) { audio.sfx('cancel'); this.done(null); } else audio.sfx('error'); return; } audio.sfx('select'); this.done(v); }
     update(inp) {
+      // Typing on a keyboard: keys count only as letters this frame, not as
+      // the buttons they're also mapped to (M = menu, Z = A, WASD = moving...).
+      if (inp.typed.length) {
+        for (const ch of inp.typed) {
+          if (ch === 'Enter') { this.finish(); return; }
+          if (ch === 'Backspace') { if (this.v) { this.v = this.v.slice(0, -1); audio.sfx('cancel'); } continue; }
+          if (/^[A-Za-z0-9.\- ]$/.test(ch)) { if (this.v.length < this.max) { this.v += ch; audio.sfx('blip'); } else audio.sfx('error'); }
+        }
+        return;
+      }
       const rows = NROWS.length + 1;
       if (inp.repeat('down')) { this.r = (this.r + 1) % rows; audio.sfx('move'); }
       if (inp.repeat('up')) { this.r = (this.r + rows - 1) % rows; audio.sfx('move'); }
@@ -281,11 +291,6 @@
       if (this.c >= cols) this.c = cols - 1;
       if (inp.repeat('right')) { this.c = (this.c + 1) % cols; audio.sfx('move'); }
       if (inp.repeat('left')) { this.c = (this.c + cols - 1) % cols; audio.sfx('move'); }
-      for (const ch of inp.typed) {
-        if (ch === 'Enter') { this.finish(); return; }
-        if (ch === 'Backspace') continue; // handled as the B button
-        if (/^[A-Za-z0-9.\- ]$/.test(ch) && this.v.length < this.max) { this.v += ch; audio.sfx('blip'); }
-      }
       if (inp.pressed('START')) { this.finish(); return; }
       if (inp.pressed('B') && this.v) { this.v = this.v.slice(0, -1); audio.sfx('cancel'); }
       if (inp.pressed('A')) {

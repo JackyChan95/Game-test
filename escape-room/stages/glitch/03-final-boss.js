@@ -154,13 +154,13 @@
           { id: 'gate', x: 2, y: 4, sprite: 'bossgate', visible: (ctx) => !ctx.flag('gateOpen'), text: 'The arena gate. A sign says: TWO PLATES, TWO HEROES. One plate on your side of the mirror... and one on the other side.' },
           {
             id: 'plaque', x: 3, y: 4, sprite: 'mirrorplaque',
-            onInteract: async (ctx) => { ctx.set('readPlaque'); await ctx.paper({ title: 'MIRROR OF COPYING', lines: ['Your reflection', 'copies every step', 'you take...', '', '...but it IS a', 'mirror, so left and', 'right are swapped.', 'And mirror rocks', 'are not your rocks!'] }); },
+            onInteract: async (ctx) => { ctx.set('readPlaque'); await ctx.paper({ title: 'MIRROR OF COPYING', lines: ['Your reflection', 'copies every step', 'you take...', '', '...but it IS a', 'mirror, after all.'] }); },
           },
           G.bug(0, 4, (ctx) => {
-            if (!ctx.flag('gateOpen')) return ['"Your reflection is stuck on its side of the mirror. But it copies you!"', '"If something blocks it and not you, it falls out of step. You can use that!"'];
+            if (!ctx.flag('gateOpen')) return '"Your reflection copies everything you do. Well... nearly everything. Its side of the mirror isn\'t quite the same as yours."';
             if (!ctx.flag('triedSword')) return '"The boss is up there. Go on, give it a whack! ...I\'ll wait here. On this wall. Far away."';
             if (!ctx.has('potion') && !ctx.flag('gulped')) return '"996 hits, and it heals every one. We need a different idea. Did you check that box in the corner?"';
-            if (!ctx.flag('gulped')) return '"Read the dev\'s note up there. Look at the dragon\'s HP. Count the digits."';
+            if (!ctx.flag('gulped')) return '"996 HP and it heals everything. The dev was very proud of that. Maybe a bit TOO proud."';
             return '"HP 001! Quick, before the dev notices!"';
           }, { layer: 'top' }),
           // ---- the arena
@@ -171,7 +171,7 @@
               ctx.set('gotPotion'); await ctx.say('You open the treasure box...'); await ctx.give('potion');
             },
           },
-          G.note('hpnote', 9, 2, 'DEV NOTES', ['The HP counter only', 'has 3 DIGITS, so the', 'biggest HP is 999.', '', 'Nothing will EVER go', 'over 999. Right?', '', '...Right??']),
+          G.note('hpnote', 9, 2, 'DEV NOTES', ['FINAL BOSS: done!', '996 HP, and it heals', 'every hit. Nobody', 'will EVER beat it.', '', '(Made the HP box', 'small, to fit the', 'screen. Looks fine.)']),
           {
             id: 'exit', x: 5, y: 0, sprite: 'door_open', visible: (ctx) => ctx.flag('beaten'),
             onInteract: async (ctx) => {
