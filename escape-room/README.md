@@ -64,9 +64,13 @@ closing time. Find your way out through the galleries.
 1. **The Greek Hall.** A key at the bottom of a narrow jar (remember the crow
    and the jug?), and a stretched floor mosaic you have to look at from the end.
 2. **The Portrait Gallery.** Painted eyes that follow you round the room, except
-   one pair, and a page of Leonardo-style mirror writing.
-3. **The Dinosaur Hall.** Rock layers, footprints stomped on top of footprints,
-   three models to line up on a timeline, and a guard who won't wake up.
+   one pair. Mirror writing hidden under a bust says to do what Leonardo did:
+   draw half a face and let a mirror finish it. The easel's sketch is the left
+   half of every letter, and only the mirror shows the door's word.
+3. **The Dinosaur Hall.** The guard's noise-blocking headphones stop high
+   sounds but let deep rumbles through. The pan pipes show that longer tubes
+   sound lower. So route the air through the Parasaurolophus crest the long way
+   round, and HONK.
 
 **Tick-Tock Shop.** You're minding Grandpa Otto's clock shop when its time lock
 shuts you in and every clock stops.

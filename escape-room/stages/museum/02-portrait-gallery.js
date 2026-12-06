@@ -6,8 +6,13 @@
 //   diagonally and it lands on one of four identical marble busts. Push it
 //   aside: underneath is a page of the museum's Leonardo puzzle.
 // - The page is in MIRROR WRITING (Leonardo wrote backwards, and a plaque
-//   says his friends read it with a mirror). A pocket mirror is in the lost
-//   property box. Through it the page gives the door code: 1452.
+//   says his friends read it with a mirror; a pocket mirror is in the lost
+//   property box). It says Leonardo drew HALF a face and let a mirror finish
+//   it, and to do the same to the sketch on the easel.
+// - The easel sketch is a column of HALF letters, cut down one line. Stand
+//   the mirror on the line and the whole letters appear: M O U T H, the
+//   word for the door's five letter wheels. (A smile study, so SMILE is a
+//   tempting wrong guess: S, L and E can't be made from halves.)
 (function () {
   const { gfx, font } = window.ER;
   const D = gfx.define;
@@ -20,7 +25,8 @@
   ];
   const GAZE_BUST = 'b1';
   const BUSTS = [{ id: 'b1', x: 4, y: 3 }, { id: 'b2', x: 8, y: 3 }, { id: 'b3', x: 3, y: 6 }, { id: 'b4', x: 8, y: 6 }];
-  const PAGE_LINES = ['Leonardo was born', 'in the year 1452.', '', 'That year opens the', 'gallery door.', '', '      - The Curator'];
+  const PAGE_LINES = ['Leonardo drew HALF a', 'face, then let a', 'MIRROR finish it,', 'because faces match', 'side to side.', '', 'Do the same to the', 'sketch on the easel!', '   - The Curator'];
+  const WORD = 'MOUTH';
 
   const look = (ctx, p) => p.fixed || [Math.sign(ctx.player.x - p.x), ctx.player.y > 2 ? 1 : 0];
 
@@ -36,6 +42,7 @@
     for (const x of [3, 5, 11, 13]) p.line(x, 5, 8, 8, 2);
     p.vline(8, 2, 8, 3);
   });
+  D('easel', 16, 16, (p) => { p.line(3, 15, 7, 1, 3); p.line(13, 15, 9, 1, 3); p.box(2, 2, 12, 9, 0, 3); p.vline(8, 3, 7, 2); p.hline(4, 5, 3, 3); p.hline(4, 8, 3, 3); });
   D('pagefloor', 16, 16, (p) => { p.box(3, 4, 10, 9, 0, 3); for (let y = 6; y < 12; y += 2) p.hline(5, y, 6, 2); });
 
   // A portrait whose pupils point (dx, dy).
@@ -68,6 +75,29 @@
   }
 
   const bustMoved = (ctx) => { const b = ctx.obj(GAZE_BUST), s = BUSTS[0]; return b.x !== s.x || b.y !== s.y; };
+
+  // The easel sketch: half of each letter, all cut down the same line.
+  function easelView(full) {
+    return (g, x, y, w) => {
+      const P = gfx.painter(g, 'light'), cx = x + w / 2;
+      P.box(cx - 30, y + 14, 60, 82, 0, 2);
+      font.draw(g, 'STUDY OF A SMILE', x + 24, y + 3, gfx.ui(3));
+      // Letters at 3x2 pixels. Columns 0-2 sit left of the line, and the
+      // mirror supplies columns 3-4 (every letter of MOUTH is symmetric).
+      const lineX = Math.round(cx) + 1, gx = lineX - 9;
+      if (full) P.rect(lineX, y + 16, 1, 78, 1);
+      else for (let k = y + 16; k < y + 94; k += 4) P.rect(lineX, k, 1, 2, 2);
+      const half = (ch, ly, mirror) => {
+        g.save(); g.beginPath();
+        if (mirror) g.rect(lineX, ly, 20, 14); else g.rect(gx - 2, ly, lineX - gx + 2, 14);
+        g.clip(); g.translate(gx, ly); g.scale(3, 2);
+        font.draw(g, ch, 0, 0, gfx.ui(mirror ? 2 : 3), { mirror }); g.restore();
+      };
+      [...WORD].forEach((ch, i) => { half(ch, y + 18 + i * 15, false); if (full) half(ch, y + 18 + i * 15, true); });
+      const say = full ? ['The mirror finishes', 'each letter. Read', 'from top to bottom!'] : ['Half of every letter', 'is missing, cut down', 'one dotted line.'];
+      say.forEach((l, i) => font.draw(g, l, x + 10, y + 97 + i * 10, gfx.ui(3)));
+    };
+  }
 
   async function readPage(ctx) {
     if (ctx.has('mirror') && (await ctx.yes('Hold the page up to your pocket mirror?'))) {
@@ -134,10 +164,10 @@
             id: 'door', x: 11, y: 0, sprite: (ctx) => (ctx.flag('out') ? 'door_open' : 'museumdoor'),
             onInteract: async (ctx) => {
               if (ctx.flag('out')) return;
-              await ctx.say('A door to the next hall. It has a number pad: four digits.');
-              const v = await ctx.keypad({ title: 'DOOR CODE', max: 4, submit: 'OPEN', letters: false });
+              await ctx.say('A door to the next hall, with a lock of FIVE letter wheels.');
+              const v = await ctx.dial({ title: 'DOOR WORD', wheels: [0, 1, 2, 3, 4].map(() => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')) });
               if (v === null) return;
-              if (v !== '1452') { ctx.sfx('error'); return ctx.say('BZZT. The pad flashes red.'); }
+              if (v !== WORD) { ctx.sfx('error'); return ctx.say(v === 'SMILE' ? 'A good guess... but no. The wheels won\'t budge.' : 'The wheels won\'t budge.'); }
               ctx.set('out'); ctx.sfx('door');
               await ctx.say('Beep beep! The door clicks open.');
               await ctx.win(['Beyond the door is a huge dark hall. Something enormous looms over you...', 'A dinosaur skeleton! And beyond it: the museum\'s front doors.']);
@@ -163,6 +193,20 @@
               await ctx.say('Where the bust was sitting, there\'s a folded page!');
               await ctx.give('page');
               await readPage(ctx);
+            },
+          },
+          {
+            id: 'easel', x: 10, y: 3, sprite: 'easel',
+            onInteract: async (ctx) => {
+              await ctx.say('An easel with a copy of a Leonardo sketch: "Study of a Smile". It looks... unfinished.');
+              await ctx.paper({ draw: easelView(false) });
+            },
+            onUse: {
+              mirror: async (ctx) => {
+                ctx.set('sawWhole'); ctx.sfx('select');
+                await ctx.say('You stand the pocket mirror upright on the dotted line, and peek in...');
+                await ctx.paper({ draw: easelView(true) });
+              },
             },
           },
           {
@@ -193,7 +237,11 @@
         ],
       },
       { done: (ctx) => ctx.flag('readPage'), hints: ['The page is written backwards. Read about Leonardo by the flying machine.', 'You need a mirror. Check the lost property box.', 'Hold the page up to the mirror: tap the page, then COMBINE it with the mirror.'] },
-      { done: (ctx) => ctx.flag('out'), hints: ['Type the year from the page into the door: 1452.'] },
+      {
+        done: (ctx) => ctx.flag('sawWhole'),
+        hints: ['The page says to finish the easel sketch with a mirror.', 'Use the pocket mirror on the easel: hold it, then tap the easel.'],
+      },
+      { done: (ctx) => ctx.flag('out'), hints: ['Read the whole letters from top to bottom: M O U T H. Set the door wheels to MOUTH.'] },
     ],
   });
 })();
