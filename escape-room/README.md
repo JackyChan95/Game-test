@@ -14,8 +14,10 @@ cd escape-room && python3 -m http.server 8000   # then open http://localhost:800
 ```
 
 **Tap or click** the screen to play: tap a floor tile to walk there, tap a
-thing to walk up to it and inspect it, tap something you're standing next to
-to push it, and tap buttons and choices in menus. The **Menu** button under
+thing to walk up to it and inspect it, and tap buttons and choices in menus.
+To push something, tap it: arrows appear on the sides it can slide toward.
+Tap an arrow and you walk round behind it and push it one tile. Tap the
+thing again to inspect it instead. The **Menu** button under
 the screen opens the menu, or goes back when a menu is already open.
 
 Items you find appear as cards in your **bag**, under the screen. Tap a card to

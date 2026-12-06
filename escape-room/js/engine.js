@@ -208,7 +208,17 @@
       if (this.stage.onStep) this.run(this.stage.onStep, p.x, p.y);
     }
     tryPush(o, dx, dy) {
-      // Every tile the object would move into must be free.
+      if (!this.canPushTo(o, dx, dy)) return false;
+      this.run(async (ctx) => {
+        audio.sfx('push');
+        await ctx.slide(o, dx, dy);
+        if (o.onPushed) await o.onPushed(ctx, o);
+        if (this.stage.onPush) await this.stage.onPush(ctx, o);
+      });
+      return true;
+    }
+    // Could o slide one tile by (dx, dy)? Every tile it moves into must be free.
+    canPushTo(o, dx, dy) {
       for (let j = 0; j < o.h; j++) for (let i = 0; i < o.w; i++) {
         const x = o.x + i + dx, y = o.y + j + dy;
         if (this.covers(o, x, y)) continue;
@@ -218,13 +228,53 @@
         if (x === this.player.x && y === this.player.y) return false;
       }
       if (o.canPush && !o.canPush(this.ctx, dx, dy)) return false;
-      this.run(async (ctx) => {
-        audio.sfx('push');
-        await ctx.slide(o, dx, dy);
-        if (o.onPushed) await o.onPushed(ctx, o);
-        if (this.stage.onPush) await this.stage.onPush(ctx, o);
-      });
       return true;
+    }
+
+    // ---- pushing by tapping: tap a pushable thing to pick it, then tap an
+    // arrow beside it. You walk round behind it and push it one tile.
+    pushOptions(o) {
+      const p = this.player, out = [];
+      for (const d in DIRS) {
+        const [dx, dy] = DIRS[d];
+        if (!this.canPushTo(o, dx, dy)) continue;
+        // Where the arrow sits (the tile it will move into) and where you stand.
+        const ax = dx > 0 ? o.x + o.w : dx < 0 ? o.x - 1 : o.x, ay = dy > 0 ? o.y + o.h : dy < 0 ? o.y - 1 : o.y;
+        const sx = dx > 0 ? o.x - 1 : dx < 0 ? o.x + o.w : o.x, sy = dy > 0 ? o.y - 1 : dy < 0 ? o.y + o.h : o.y;
+        const here = p.x === sx && p.y === sy;
+        if (!here && (this.blocked(sx, sy) || !this.findPath([[sx, sy]]))) continue;
+        out.push({ d, ax, ay, sx, sy, here });
+      }
+      return out;
+    }
+    pushChoices() {
+      const o = this.pushTarget;
+      if (!o || !this.room.objects.includes(o) || !this.visible(o)) { this.pushTarget = null; return []; }
+      const p = this.player, key = [o.x, o.y, p.x, p.y].join();
+      if (this.pushKey !== key) { this.pushKey = key; this.pushOpts = this.pushOptions(o); }
+      return this.pushOpts;
+    }
+    drawPushArrows(g, cx, cy) {
+      if (!this.pushTarget || this.busy || ui.stack.length) return;
+      const opts = this.pushChoices(), o = this.pushTarget;
+      if (!o) return;
+      const P = gfx.painter(g, 'light'), bob = Math.floor(this.frame / 15) % 2;
+      // Corner brackets on the picked object.
+      const x0 = o.x * T - cx - 2, y0 = o.y * T - cy - 2, x1 = x0 + o.w * T + 3, y1 = y0 + o.h * T + 3;
+      for (const [x, y, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+        P.rect(sx > 0 ? x : x - 4, y, 5, 1, 3); P.rect(x, sy > 0 ? y : y - 4, 1, 5, 3);
+      }
+      // An arrow on each tile it could slide into, pointing that way.
+      for (const a of opts) {
+        const [dx, dy] = DIRS[a.d];
+        const tx = a.ax * T + 8 - cx + dx * (3 + bob), ty = a.ay * T + 8 - cy + dy * (3 + bob);
+        const row = (k, half, sh) => {
+          const px = tx - dx * k, py = ty - dy * k;
+          if (dx) P.rect(px, py - half, 1, half * 2 + 1, sh); else P.rect(px - half, py, half * 2 + 1, 1, sh);
+        };
+        for (let k = -1; k <= 8; k++) row(k, k < 5 ? Math.max(0, k) + 1 : 2, 0); // outline
+        for (let k = 0; k <= 7; k++) row(k, k < 5 ? k : 1, 3);
+      }
     }
     // A tap on the world: walk there, or walk up to the thing tapped and use it.
     click(sx, sy) {
@@ -238,6 +288,26 @@
     clickTile(tx, ty) {
       const p = this.player, r = this.room;
       if (tx < 0 || ty < 0 || tx >= r.w || ty >= r.h) return;
+      if (this.pushTarget) {
+        const a = this.pushChoices().find((q) => q.ax === tx && q.ay === ty);
+        if (a) {
+          const push = () => { p.dir = a.d; this.tryMove(a.d); };
+          if (a.here) push(); else { this.path = this.findPath([[a.sx, a.sy]]); this.pathAction = push; }
+          return;
+        }
+        const tapped = this.objectsAt(tx, ty).includes(this.pushTarget);
+        this.pushTarget = null;
+        if (tapped) { this.walkToAndAct(tx, ty); return; } // second tap: inspect it
+      }
+      if (!this.selected) {
+        const pushable = this.objectsAt(tx, ty).find((o) => o.pushable);
+        if (pushable) {
+          this.pushTarget = pushable; this.pushKey = null; audio.sfx('blip');
+          if (!this.pushChoices().length) ui.toast("It won't budge from here.");
+          else if (!ER.save.data.pushTip) { ER.save.data.pushTip = true; ER.save.write(); ui.toast('Tap an arrow to push it'); }
+          return;
+        }
+      }
       if (tx === p.x && ty === p.y) { this.act(); return; }
       const dirFrom = (x, y) => (Math.abs(tx - x) > Math.abs(ty - y) ? (tx > x ? 'right' : 'left') : (ty > y ? 'down' : 'up'));
       if (!this.blocked(tx, ty)) {
@@ -247,8 +317,12 @@
         if (path) { this.path = path; this.pathAction = ground ? () => this.act() : null; } else audio.sfx('bump');
         return;
       }
+      this.walkToAndAct(tx, ty);
+    }
+    walkToAndAct(tx, ty) {
+      const p = this.player;
+      const dirFrom = (x, y) => (Math.abs(tx - x) > Math.abs(ty - y) ? (tx > x ? 'right' : 'left') : (ty > y ? 'down' : 'up'));
       const adjacent = Math.abs(tx - p.x) + Math.abs(ty - p.y) === 1;
-      if (adjacent && !this.selected && this.objectsAt(tx, ty).some((o) => o.pushable)) { p.dir = dirFrom(p.x, p.y); this.tryMove(p.dir); return; }
       const act = () => { p.dir = dirFrom(p.x, p.y); this.act(); };
       if (adjacent) { act(); return; }
       const goals = [[tx, ty + 1], [tx, ty - 1], [tx - 1, ty], [tx + 1, ty]].filter(([x, y]) => !this.blocked(x, y));
@@ -374,6 +448,7 @@
       }
       vis.filter((o) => layer(o) === 'top').forEach(drawObj);
       if (this.stage.drawOverlay) this.stage.drawOverlay(g, ctx, cx, cy);
+      this.drawPushArrows(g, cx, cy);
       if (this.fade > 0) { g.globalAlpha = Math.min(1, this.fade); g.fillStyle = gfx.ui(3); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
       if (this.flashT > 0) { g.globalAlpha = this.flashT / 10; g.fillStyle = gfx.ui(0); g.fillRect(0, 0, W, H); g.globalAlpha = 1; this.flashT--; }
     }
@@ -469,7 +544,7 @@
       async warp(room, x, y, dir) {
         audio.sfx('door');
         await ctx.fadeOut(10);
-        game.path = game.pathAction = game.queuedTap = null;
+        game.path = game.pathAction = game.queuedTap = game.pushTarget = null;
         game.roomId = room; Object.assign(game.player, { x, y, moving: false, wasMoving: false });
         if (dir) game.player.dir = dir;
         const rd = game.rooms[room].def;
