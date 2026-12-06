@@ -1,9 +1,10 @@
 // GULL ROCK 1 - THE BOATHOUSE (compasses)
 // - Ada buried the lighthouse key: "From the ANCHOR, 4 paces NORTH, then 3
 //   paces EAST, and dig."
-// - The compass on the table says north is UP the screen... because a crate
-//   of iron cannonballs sits right next to it. The almanac explains that
-//   iron drags a compass needle toward itself. Push the crate away and the
+// - The compass says north is UP the screen... because Ada's cast-iron
+//   skillet is sitting on a stool right above it. The almanac explains that
+//   iron drags a compass needle toward itself. Carry the skillet off (while
+//   you hold it, the needle points at YOU), set it down well away, and the
 //   needle swings: true north is to the LEFT, so east is UP.
 // - From the anchor (9,8): 4 left, 3 up = (5,5). Dig there with the shovel.
 //   Trusting "up is north" sends you to (12,4): a boot.
@@ -30,10 +31,10 @@
     p.box(1, 6, 14, 6, 1, 3); p.rect(2, 12, 2, 4, 3); p.rect(12, 12, 2, 4, 3);
     p.circle(8, 6, 4, 3); p.circle(8, 6, 3, 0); p.px(8, 4, 3); p.px(8, 5, 3); p.px(8, 7, 2);
   });
-  D('cannonballs', 16, 16, (p) => {
-    p.box(0, 4, 16, 12, 1, 3); p.rect(1, 5, 14, 2, 0);
-    p.circle(4, 3, 3, 3); p.circle(11, 3, 3, 3); p.circle(8, 1, 2, 3); p.px(3, 2, 1); p.px(10, 2, 1);
-    p.hline(1, 10, 14, 2); p.rect(5, 11, 6, 3, 2); p.hline(6, 12, 4, 0);
+  D('stool', 16, 16, (p) => { p.rbox(2, 6, 12, 4, 1, 3); p.rect(3, 10, 2, 6, 3); p.rect(11, 10, 2, 6, 3); p.hline(4, 13, 8, 2); });
+  D('skillet', 16, 16, (p) => {
+    p.circle(6, 8, 5, 3); p.circle(6, 8, 4, 2); p.px(4, 6, 1); p.px(5, 6, 1);
+    p.rect(10, 7, 6, 2, 3); p.px(15, 7, 2);
   });
   D('rowboat', 48, 16, (p) => {
     p.rbox(1, 3, 46, 11, 1, 3); p.rect(4, 5, 40, 6, 2); p.rect(4, 5, 40, 2, 3);
@@ -58,9 +59,12 @@
   // Iron within two tiles drags the needle toward it; otherwise it points
   // at true north, which in this boathouse is to the left of the screen.
   function needle(ctx) {
-    const c = ctx.obj('crate');
-    const dx = c.x - COMPASS[0], dy = c.y - COMPASS[1];
-    if (Math.max(Math.abs(dx), Math.abs(dy)) <= 2) return { near: true, a: Math.atan2(dy, dx) };
+    const sk = ctx.obj('skillet');
+    const iron = ctx.has('skillet') ? ctx.player : !sk.hidden ? sk : null;
+    if (iron) {
+      const dx = iron.x - COMPASS[0], dy = iron.y - COMPASS[1];
+      if (Math.max(Math.abs(dx), Math.abs(dy)) <= 2) return { near: true, a: Math.atan2(dy, dx), carried: ctx.has('skillet') };
+    }
     return { near: false, a: Math.PI };
   }
   const compassView = (ctx) => (g, x, y, w, h, t) => {
@@ -76,19 +80,19 @@
     P.line(cx, cy, Math.round(tx), Math.round(ty), 3);
     P.circle(cx, cy, 2, 3);
     ink(g, 'N', Math.round(cx + Math.cos(a) * 30) - 2, Math.round(cy + Math.sin(a) * 30) - 3, 3);
-    const msg = n.near ? ['The needle shivers, as', 'if something tugs it.'] : ['The needle is calm', 'and perfectly still.'];
+    const msg = n.carried ? ['The needle swings round', 'to point right at YOU.'] : n.near ? ['The needle shivers, as', 'if something tugs it.'] : ['The needle is calm', 'and perfectly still.'];
     msg.forEach((l, i) => ink(g, l, x + 8, y + 100 + i * 10, 2));
   };
   function almanac(g, x, y) {
     const P = gfx.painter(g, 'light');
     ink(g, "THE SAILOR'S COMPASS", x + 12, y + 8);
-    const cx = x + 26, cy = y + 46;
+    const cx = x + 26, cy = y + 43;
     P.circle(cx, cy, 15, 3); P.circle(cx, cy, 14, 0);
     P.line(cx, cy - 11, cx, cy + 11, 2); P.line(cx - 11, cy, cx + 11, cy, 2);
     P.line(cx, cy, cx, cy - 11, 3);
-    ink(g, 'N', cx - 2, cy - 27); ink(g, 'S', cx - 2, cy + 18); ink(g, 'W', cx - 23, cy - 3); ink(g, 'E', cx + 19, cy - 3);
+    ink(g, 'N', cx - 2, cy - 26); ink(g, 'S', cx - 2, cy + 17); ink(g, 'W', cx - 23, cy - 3); ink(g, 'E', cx + 19, cy - 3);
     ['Face NORTH:', 'EAST is on', 'your RIGHT,', 'WEST on your', 'left.'].forEach((l, i) => ink(g, l, x + 58, y + 24 + i * 9));
-    ['The needle points', 'north, but IRON tugs', 'it toward itself!', 'Keep compasses away', 'from anchors, chains', 'and cannonballs.'].forEach((l, i) => ink(g, l, x + 8, y + 68 + i * 9, i < 3 ? 3 : 2));
+    ['The needle points', 'north, but IRON tugs', 'it toward itself!', 'Keep compasses away', 'from pans, anchors', 'and chains.'].forEach((l, i) => ink(g, l, x + 8, y + 72 + i * 9, i < 3 ? 3 : 2));
   }
 
   const dug = (ctx) => ctx.flag('dug') || (ctx.set('dug', {}), ctx.flag('dug'));
@@ -129,6 +133,19 @@
             await ctx.say("You can't dig through an anchor.");
             delete d[k];
           } else await ctx.say(['Just wet sand.', 'Sand, and a very annoyed crab.', 'Only sand and a seashell.'][Object.keys(d).length % 3]);
+        },
+      },
+      skillet: {
+        name: 'Iron skillet', desc: "Ada's cast-iron frying pan. Heavy, and very much made of iron.", useOnGround: true,
+        icon: ['............','...kkkk.....','..kSSSSk....','.kSsSSSSk...','.kSSSSSSkkkk','.kSSSSSSkSSk','.kSSSSSSkkkk','..kSSSSk....','...kkkk.....','............','............','............'],
+        // Set it down where you're standing.
+        onUse: async (ctx) => {
+          const p = ctx.player;
+          if (ctx.room !== 'boat' || ctx.objectsAt(p.x, p.y).some((o) => o.id !== 'holes' && o.id !== 'skillet')) return ctx.say("There's no room to put it down right here.");
+          const sk = ctx.obj('skillet');
+          sk.x = p.x; sk.y = p.y; sk.hidden = false; sk.layer = 'floor'; sk.solid = false;
+          ctx.take('skillet'); ctx.sfx('push');
+          await ctx.say('You set the heavy skillet down on the sand.');
         },
       },
       key: {
@@ -204,9 +221,14 @@
               ctx.set(needle(ctx).near ? 'sawBadCompass' : 'sawTrueNorth');
             },
           },
+          { id: 'stool', x: COMPASS[0], y: COMPASS[1] - 1, sprite: 'stool' },
           {
-            id: 'crate', x: COMPASS[0], y: COMPASS[1] - 1, sprite: 'cannonballs', pushable: true,
-            text: ['A crate of old iron cannonballs. VERY heavy.', 'It would slide if you pushed it.'],
+            id: 'skillet', x: COMPASS[0], y: COMPASS[1] - 1, sprite: 'skillet', layer: 'top',
+            onInteract: async (ctx, o) => {
+              const first = !ctx.flag('movedSkillet');
+              await ctx.say(first ? "A cast-iron skillet, left on the stool. Ada's breakfast pan, by the smell of it." : 'The iron skillet, where you left it.');
+              if (await ctx.yes('Pick it up?')) { o.hidden = true; ctx.set('movedSkillet'); await ctx.give('skillet', { silent: !first }); }
+            },
           },
           { id: 'boat', x: 1, y: 8, w: 3, sprite: 'rowboat', text: "A spare rowboat. Ada must have taken the other one." },
           { id: 'buoy', x: 13, y: 8, sprite: 'plant', text: 'A potted sea-thrift plant. Even the plants here are salty.' },
@@ -222,7 +244,8 @@
         hints: [
           'Which way is north? Check the compass, and read the almanac on the shelf.',
           'The almanac says iron tugs a compass needle. What is sitting right next to the compass?',
-          'Push the crate of iron cannonballs well away from the compass, then look at the compass again.',
+          "Pick up the iron skillet. While you carry it, it still tugs the needle. Hold it, then tap a spot far from the compass to set it down.",
+          'With the skillet put down well away, look at the compass again.',
         ],
       },
       {

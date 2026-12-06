@@ -75,7 +75,7 @@
     });
     if (gm.newItem) setTimeout(() => { if (gm.newItem) { gm.newItem = null; } }, 900);
     const held = gm.selected && gm.items[gm.selected];
-    tip.textContent = held ? `Holding the ${held.name}. Tap where to use it, or tap it again to look at it.` : '';
+    tip.textContent = held ? `Holding the ${held.name}. Tap where to use it, or tap it again for more.` : '';
   }
 
   function tapItem(id) {
@@ -84,17 +84,7 @@
     if (!gm || gm.won) return;
     if (gm.busy || ui.stack.length) { audio.sfx('bump'); return; }
     if (gm.selected !== id) { gm.select(id); return; }
-    // Second tap: look at it (and combine, in stages that have recipes).
-    gm.select(null);
-    gm.run(async (ctx) => {
-      await ER.examineItem(ctx, id);
-      const others = gm.inv.filter((x) => x !== id);
-      if (gm.stage.combine && others.length && gm.inv.includes(id)) {
-        const labels = others.map((x) => gm.items[x].name.toUpperCase()).concat(['NO THANKS']);
-        const b = await ui.choose(labels, { x: 8, y: 0, w: 144, cancel: labels.length - 1, title: 'COMBINE WITH?' });
-        if (b >= 0 && b < others.length) await gm.combine(id, others[b]);
-      }
-    });
+    gm.itemMenu(id);
   }
 
   // The held item, shown in a bubble over the player's head.

@@ -1,12 +1,14 @@
 // GULL ROCK 2 - THE LAMP ROOM (light)
 // - The matches are soaked. Ada's log: a lens gathers sunlight into one hot
-//   spot, and the setting sun shines in the west window.
+//   spot, and the setting sun shines in through the window.
 // - A poster explains that a mirror bounces light like a ball off a wall.
 //   Five mirrors on pivots: tap one to turn it between / and \. The beam is
 //   drawn live, so you can watch it bounce (and block it with your body).
-// - The last mirror is too tarnished to reflect. Combine the rag with the
-//   brass polish, then polish it. Beam route: window -> (3,4)/ -> (3,1)/ ->
-//   (6,1)\ -> (6,5)\ -> (8,5)\ -> down through the lens (8,7) onto the wick.
+// - But the lens was smashed in last week's storm. Ada's goldfish bowl has a
+//   note: keep it out of the sun, because a round bowl of water focuses
+//   sunlight like a lens. Put the bowl on the empty lens stand.
+//   Beam route: window -> (3,4)/ -> (3,1)/ -> (6,1)\ -> (6,5)\ -> (8,5)\ ->
+//   down through the bowl (8,7) onto the wick.
 (function () {
   const { gfx, font } = window.ER;
   const D = gfx.define;
@@ -23,8 +25,19 @@
   for (const s of [0, 1]) for (const d of [0, 1]) D(`mirror_${s}${d}`, 16, 16, (p) => mirror(p, s, d));
   D('lensstand', 16, 16, (p) => {
     p.rect(7, 11, 2, 4, 3); p.rect(4, 14, 8, 2, 3);
-    p.rbox(3, 1, 10, 10, 0, 3); p.rect(5, 3, 6, 6, 1); p.rect(6, 4, 2, 2, 0);
+    p.rbox(3, 1, 10, 10, 2, 3); p.rect(5, 3, 6, 6, 3);
+    p.line(5, 3, 7, 6, 0); p.px(10, 4, 0); p.px(9, 8, 0); // jagged bits of broken glass
   });
+  function bowl(p, standing) {
+    if (standing) { p.rect(7, 12, 2, 3, 3); p.rect(4, 14, 8, 2, 3); }
+    else { p.box(1, 10, 14, 6, 1, 3); }
+    p.circle(8, 6, 6, 3); p.circle(8, 6, 5, 0); p.rect(3, 6, 11, 5, 1); p.hline(3, 6, 11, 0);
+    p.rect(4, 0, 9, 2, 3); p.rect(5, 1, 7, 1, 0);
+    p.rect(7, 7, 3, 2, 3); p.px(10, 7, 3); p.px(10, 8, 3); p.px(7, 7, 0);
+  }
+  D('fishbowl', 16, 16, (p) => bowl(p, false));
+  D('bowlstand', 16, 16, (p) => bowl(p, true));
+  D('table_empty', 16, 16, (p) => { p.box(1, 10, 14, 6, 1, 3); p.box(4, 2, 8, 6, 0, 2); p.hline(5, 4, 6, 2); p.hline(5, 6, 4, 2); });
   D('bigLamp', 16, 16, (p) => {
     p.rect(3, 12, 10, 4, 3); p.rect(2, 1, 12, 12, 3); p.rect(3, 2, 10, 10, 1);
     for (let y = 3; y < 11; y += 2) p.hline(3, y, 10, 2);
@@ -41,8 +54,6 @@
   });
   D('oiltank', 16, 16, (p) => { p.rbox(2, 2, 12, 14, 1, 3); p.hline(3, 6, 10, 3); p.hline(3, 12, 10, 3); p.rect(6, 0, 4, 3, 3); });
   D('cupboard', 16, 16, (p) => { p.box(1, 1, 14, 15, 1, 3); p.vline(8, 2, 13, 3); p.px(6, 8, 3); p.px(10, 8, 3); });
-  D('raghook', 16, 16, (p) => { p.rect(6, 2, 4, 2, 3); p.vline(8, 4, 3, 3); p.rect(4, 6, 8, 8, 0); p.rect(4, 6, 8, 8, 1); p.dither(4, 6, 8, 8, 0); p.hline(4, 13, 8, 2); });
-  D('raghook_empty', 16, 16, (p) => { p.rect(6, 2, 4, 2, 3); p.vline(8, 4, 3, 3); });
   D('trapdoor', 16, 16, (p) => { p.box(1, 1, 14, 14, 2, 3); for (let y = 4; y < 14; y += 3) p.hline(2, y, 12, 3); });
   D('lightposter', 16, 16, (p) => { p.box(1, 1, 14, 12, 0, 3); p.line(2, 10, 8, 4, 2); p.line(8, 4, 14, 10, 2); p.hline(3, 11, 10, 3); });
 
@@ -68,11 +79,15 @@
       const m = objs.find((o) => o.mirror);
       if (m) {
         pts.push(c);
-        if (m.dull && !ctx.flag('polished')) { result = 'dull'; break; }
         dir = BOUNCE[m.slash ? '/' : '\\'][dir];
         prev = 'mirror'; continue;
       }
-      if (objs.some((o) => o.id === 'lens')) { if (dir === 'down') { prev = 'lens'; continue; } pts.push(c); result = 'blocked'; break; }
+      // The bowl focuses light coming down through it; the empty stand doesn't.
+      if (objs.some((o) => o.id === 'lens')) {
+        if (!ctx.flag('bowlPlaced')) { prev = null; continue; }
+        if (dir === 'down') { prev = 'lens'; continue; }
+        pts.push(c); result = 'blocked'; break;
+      }
       if (objs.some((o) => o.id === 'lamp')) { pts.push(c); result = prev === 'lens' && dir === 'down' ? 'lit' : 'warm'; break; }
       if (objs.some((o) => o.solid !== false)) { pts.push([c[0] - DV[dir][0] * 6, c[1] - DV[dir][1] * 6]); result = 'blocked'; break; }
       prev = null;
@@ -91,7 +106,6 @@
       else { P.rect(x0 - 1, y0, 3, h + 1, 'G'); P.dither(x0 - 2 + wob * 4, y0, 1, h + 1, 'G'); }
     }
     const [ex, ey] = pts[pts.length - 1];
-    if (result === 'dull') { P.ring(ex - cx, ey - cy, 4 + wob, 'G'); }
     if (result === 'lit' || ctx.flag('lit')) { P.ring(ex - cx, ey - cy, 6 + wob * 2, 'G'); P.ring(ex - cx, ey - cy, 3, 'G'); }
   }
 
@@ -115,28 +129,17 @@
     { id: 'm2', x: 3, y: 1, slash: false },
     { id: 'm3', x: 6, y: 1, slash: true },
     { id: 'm4', x: 6, y: 5, slash: true },
-    { id: 'm5', x: 8, y: 5, slash: true, dull: true },
+    { id: 'm5', x: 8, y: 5, slash: true },
   ];
   const mirrorObj = (m) => ({
-    id: m.id, x: m.x, y: m.y, mirror: true, slash: m.slash, dull: !!m.dull,
-    sprite: (ctx, o) => `mirror_${o.slash ? 1 : 0}${o.dull && !ctx.flag('polished') ? 1 : 0}`,
+    id: m.id, x: m.x, y: m.y, mirror: true, slash: m.slash,
+    sprite: (ctx, o) => `mirror_${o.slash ? 1 : 0}0`,
     onInteract: async (ctx, o) => {
       if (ctx.flag('lit')) return;
       o.slash = !o.slash; ctx.sfx('click');
-      if (o.dull && !ctx.flag('polished') && !ctx.flag('sawDull')) {
-        ctx.set('sawDull');
-        await ctx.say('This mirror is black with tarnish. It barely reflects anything.', 'It needs a really good polish.');
-      }
+
     },
-    onUse: {
-      polishrag: async (ctx, id, o) => {
-        if (!o.dull || ctx.flag('polished')) return ctx.say('This mirror is already shiny.');
-        ctx.take('polishrag'); ctx.set('polished'); ctx.sfx('solve');
-        await ctx.say('Rub, rub, rub... The tarnish comes off, and the mirror shines like new!');
-      },
-      rag: (ctx) => ctx.say('You rub it with the dry rag. It just smears the tarnish around.', 'You need some kind of polish on the rag.'),
-      polish: (ctx) => ctx.say("You'd need something to rub the polish in with."),
-    },
+
   });
 
   ER.registerStage({
@@ -150,7 +153,7 @@
     onStart: async (ctx) => {
       gfx.mode = 'dim';
       await ctx.say(
-        'The lamp room, at the very top of the lighthouse. The setting sun pours through the west window.',
+        'The lamp room, at the very top of the lighthouse. The setting sun pours in through the window.',
         "A ship's horn sounds again, closer. The lamp MUST be lit before dark.",
         "There's a box of matches by the lamp... soaked through. The storm got in.",
       );
@@ -158,12 +161,11 @@
     tiles: { W: { sprite: 'wall_stone', solid: true } },
 
     items: {
-      rag: { name: 'Rag', desc: 'A soft, dry cleaning rag.', icon: ['............','..kkkkkkk...','.kwwwswwwk..','.kwswwwswk..','.kwwwwwwwk..','..kswwwswk..','..kwwwwwwk..','.kwwswwwk...','.kwwwwwwk...','..kkwkkkk...','....k.......','............'] },
-      polish: { name: 'Brass polish', desc: 'A tin of polish. "Makes metal and mirrors SHINE!"', icon: ['............','............','..kkkkkkkk..','.kyyyyyyyyk.','.kYYYYYYYYk.','.kyyyyyyyyk.','.kyrrrrrryk.','.kyrwwwwryk.','.kyrrrrrryk.','.kyyyyyyyyk.','..kkkkkkkk..','............'] },
-      polishrag: { name: 'Polishing rag', desc: 'A rag dabbed with brass polish.', icon: ['............','..kkkkkkk...','.kwwwyywwk..','.kwyyyyywk..','.kwyyYyywk..','..kyyyyywk..','..kwyyywwk..','.kwwywwwk...','.kwwwwwwk...','..kkwkkkk...','....k.......','............'] },
-    },
-    combine: {
-      'rag+polish': { text: 'You dab some brass polish onto the rag.', result: 'polishrag' },
+      bowl: {
+        name: 'Goldfish bowl', desc: 'A round glass bowl full of water, with a goldfish called Beacon.',
+        examine: (ctx) => ctx.say('Beacon the goldfish stares at you through the curved glass. The glass makes him look HUGE.', 'Round glass, full of water...'),
+        icon: ['....kkkk....','...kssssk...','..kccccccsk.'.slice(0, 12),'.kccccccccsk'.slice(0, 12),'.kcuuuuuuck.','.kuuoouuuuk.','.kuooouuuuk.','.kuuoouuuuk.','.kuuuuuuuuk.','..kuuuuuuk..','...kkkkkk...','............'],
+      },
     },
 
     onFrame(ctx) {
@@ -180,7 +182,7 @@
         });
       } else if (r === 'warm' && !ctx.flag('warned')) {
         ctx.set('warned');
-        ctx.game.run((c) => c.say('The sunbeam hits the lamp, warming the glass. But it isn\'t nearly hot enough to light it.', 'It needs to be focused into one hot spot.'));
+        ctx.game.run((c) => c.say('The sunbeam hits the lamp, warming the glass. But it isn\'t nearly hot enough to light it.', c.flag('bowlPlaced') ? 'It has to come straight DOWN through the bowl to be focused.' : 'It needs to be focused into one hot spot, and the lens is broken.'));
       }
     },
     drawOverlay: drawBeam,
@@ -200,28 +202,40 @@
           'W...........',
         ],
         objects: [
-          { id: 'sun', x: SRC[0], y: SRC[1], sprite: 'sunsetwin', text: 'The west window. The sun is sinking into the sea, red and gold.' },
+          { id: 'sun', x: SRC[0], y: SRC[1], sprite: 'sunsetwin', text: 'A window over the sea. The sun is sinking into the water, red and gold.' },
           { id: 'poster', x: 2, y: 0, sprite: 'lightposter', onInteract: async (ctx) => { await ctx.paper({ draw: lightPoster }); ctx.set('readPoster'); } },
-          {
-            id: 'rag', x: 5, y: 0, sprite: (ctx) => (ctx.flag('gotRag') ? 'raghook_empty' : 'raghook'),
-            onInteract: async (ctx) => { if (ctx.flag('gotRag')) return ctx.say('An empty hook.'); ctx.set('gotRag'); await ctx.say('A cleaning rag hangs on a hook.'); await ctx.give('rag'); },
-          },
           {
             id: 'log', x: 8, y: 0, w: 2, sprite: 'logdesk',
             onInteract: async (ctx) => {
-              await ctx.paper({ title: "KEEPER'S LOG", lines: ['Note to self: if the', 'matches are ever wet,', 'use the old trick.', 'A LENS can focus the', 'sun into a spot, hot', 'enough to light a', 'wick. The lens stand', 'is above the lamp.', '              -Ada'] });
+              await ctx.paper({ title: "KEEPER'S LOG", lines: ['If the matches are', 'ever wet: a LENS can', 'focus sunlight into a', 'spot hot enough to', 'light the wick.', '', 'PS. Storm smashed the', 'lens. New one coming', 'next week!    -Ada'] });
               ctx.set('readLog');
             },
           },
+          { id: 'cupboard', x: 11, y: 0, sprite: 'cupboard', text: 'Spare wicks, a funnel, and a lot of dust.' },
           {
-            id: 'cupboard', x: 11, y: 0, sprite: 'cupboard',
+            id: 'fishtable', x: 10, y: 3, sprite: (ctx) => (ctx.flag('gotBowl') ? 'table_empty' : 'fishbowl'),
             onInteract: async (ctx) => {
-              if (ctx.flag('gotPolish')) return ctx.say('Spare wicks, a funnel, and a lot of dust.');
-              ctx.set('gotPolish'); await ctx.say('A supply cupboard. Spare wicks, a funnel... and a tin of polish.'); await ctx.give('polish');
+              if (!ctx.flag('gotBowl')) {
+                await ctx.say('A goldfish bowl on a little table, kept well back from the window. A goldfish called Beacon swims in circles.');
+                await ctx.paper({ title: "BEACON'S BOWL", lines: ['KEEP OUT OF THE SUN!', '', 'A round bowl of water', 'bends sunlight just', 'like a lens, into one', 'HOT spot. It once', 'singed my curtains!', '              -Ada'] });
+                ctx.set('readBowl');
+                if (await ctx.yes('Take the goldfish bowl?')) { ctx.set('gotBowl'); await ctx.give('bowl'); }
+                return;
+              }
+              await ctx.paper({ title: "BEACON'S BOWL", lines: ['KEEP OUT OF THE SUN!', '', 'A round bowl of water', 'bends sunlight just', 'like a lens, into one', 'HOT spot. It once', 'singed my curtains!', '              -Ada'] });
             },
           },
           ...MIRRORS.map(mirrorObj),
-          { id: 'lens', x: 8, y: 7, sprite: 'lensstand', text: ['A big magnifying lens on a stand, aimed straight down at the lamp.', 'Light coming DOWN through it would be focused onto the wick.'] },
+          {
+            id: 'lens', x: 8, y: 7, sprite: (ctx) => (ctx.flag('bowlPlaced') ? 'bowlstand' : 'lensstand'),
+            text: (ctx) => (ctx.flag('bowlPlaced') ? ['Beacon\'s bowl sits on the lens stand, right above the wick.', 'Beacon seems unbothered.'] : ['The lens stand, aimed straight down at the lamp. The lens itself is smashed.', 'Light coming DOWN through a lens here would focus onto the wick.']),
+            onUse: {
+              bowl: async (ctx) => {
+                ctx.take('bowl'); ctx.set('bowlPlaced'); ctx.sfx('click');
+                await ctx.say('You set the goldfish bowl in the ring where the lens used to be. A round bowl of water: a lens that swims.');
+              },
+            },
+          },
           {
             id: 'lamp', x: 8, y: 8, sprite: (ctx) => (ctx.flag('lit') ? 'bigLamp_lit' : 'bigLamp'),
             text: (ctx) => (ctx.flag('lit') ? 'The lamp blazes.' : ['The great lighthouse lamp. A fresh wick, full of oil. Completely dark.', 'Beside it, a box of matches, soaked through.']),
@@ -238,18 +252,18 @@
         hints: ['The matches are useless. Read the log on the desk and the poster on the wall.'],
       },
       {
-        done: (ctx) => ctx.flag('polished') || ctx.flag('lit'),
+        done: (ctx) => ctx.flag('bowlPlaced') || ctx.flag('lit'),
         hints: [
-          'Tap a mirror to turn it. Steer the sunbeam from the window toward the lens above the lamp.',
-          'One mirror is too tarnished to reflect. You need to polish it.',
-          'Get the rag from its hook and the polish from the cupboard. Combine them (tap one in your bag twice), then use it on the tarnished mirror.',
+          'Tap a mirror to turn it. You can steer the sunbeam, but the lens over the lamp is smashed.',
+          'Is there anything else in the room that could act like a lens? Read every note.',
+          "Ada's goldfish bowl focuses sunlight like a lens. Take it and put it on the empty lens stand.",
         ],
       },
       {
         done: (ctx) => ctx.flag('lit'),
         hints: [
-          'The beam has to come DOWN through the lens onto the lamp.',
-          'From the window: the first mirror sends it up, the second sends it right, the third down, the fourth right, the last down into the lens.',
+          'The beam has to come DOWN through the bowl onto the lamp.',
+          'From the window: the first mirror sends it up, the second sends it right, the third down, the fourth right, the last down into the bowl.',
           'Mirror angles, in order: / / \\ \\ \\. Don\'t stand in the beam!',
         ],
       },

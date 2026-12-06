@@ -138,7 +138,7 @@
       if (inp.pressed('START')) { this.run(startMenu); return; }
       // Number keys pick an item from the bag; Q cycles through it.
       for (const ch of inp.typed) {
-        if (ch >= '1' && ch <= '9') this.select(this.inv[+ch - 1] === this.selected ? null : this.inv[+ch - 1] || null);
+        if (ch >= '1' && ch <= '9') { const id = this.inv[+ch - 1]; if (id && id === this.selected) this.itemMenu(id); else this.select(id || null); }
         else if (ch === 'q' || ch === 'Q') this.select(this.inv.length ? this.inv[(this.inv.indexOf(this.selected) + 1) % this.inv.length] : null);
       }
       if (inp.pressed('A')) { this.act(); return; }
@@ -164,6 +164,22 @@
     act() {
       if (this.selected) { const id = this.selected; this.select(null); this.run(() => this.useItem(id)); }
       else this.interact();
+    }
+    // Tapping the held item again: look at it, combine it, or put it away.
+    itemMenu(id) {
+      this.select(null);
+      this.run(async (ctx) => {
+        const name = this.items[id].name.toUpperCase();
+        const others = this.inv.filter((x) => x !== id);
+        const opts = ['LOOK AT IT'].concat(others.length ? ['COMBINE WITH...'] : [], ['PUT AWAY']);
+        const i = await ui.choose(opts, { x: 8, y: 0, w: 144, cancel: opts.length - 1, title: name });
+        if (opts[i] === 'LOOK AT IT') await examine(ctx, id);
+        else if (opts[i] === 'COMBINE WITH...') {
+          const labels = others.map((x) => this.items[x].name.toUpperCase()).concat(['CANCEL']);
+          const b = await ui.choose(labels, { x: 8, y: 0, w: 144, cancel: labels.length - 1, title: 'COMBINE WITH?' });
+          if (b >= 0 && b < others.length) await this.combine(id, others[b]);
+        }
+      });
     }
     select(id) {
       if (id && !this.inv.includes(id)) id = null;
@@ -504,7 +520,7 @@
         await ui.say(`${game.name} got the ${game.items[id].name}!`);
         if (!ER.save.data.bagTip) {
           ER.save.data.bagTip = true; ER.save.write();
-          await ui.say('It went into your bag, under the screen. Tap an item to hold it, then tap what to use it on. Tap it again to look at it.');
+          await ui.say('It went into your bag, under the screen. Tap an item to hold it, then tap what to use it on. Tap it again to look at it or combine it.');
         }
       },
       take: (id) => { const i = game.inv.indexOf(id); if (i >= 0) game.inv.splice(i, 1); if (game.selected === id) game.selected = null; },
@@ -582,42 +598,19 @@
     const game = ctx.game;
     let sel = 0;
     for (;;) {
-      const opts = ['BAG', game.name.toUpperCase(), 'HINT', 'OPTIONS', 'RESTART', 'QUIT', 'EXIT'];
-      const i = await ui.choose(opts, { x: 88, y: 0, w: 72, start: sel, cancel: 6 });
-      sel = i < 0 ? 0 : i;
-      if (i === 0) { const r = await bagMenu(ctx); if (r === 'close') return; }
-      else if (i === 1) await playerCard(ctx);
-      else if (i === 2) { await game.hint(); return; }
-      else if (i === 3) await optionsMenu();
-      else if (i === 4) { if (await ctx.yes('Restart this room from the beginning?')) { ER.startStage(game.stage); return; } }
-      else if (i === 5) { if (await ctx.yes('Leave this room and return to the stage list?')) { ER.toStageSelect(); return; } }
+      // Items live in the bag under the screen, so the menu has no BAG.
+      const opts = [game.name.toUpperCase(), 'HINT', 'OPTIONS', 'RESTART', 'QUIT', 'EXIT'];
+      const i = await ui.choose(opts, { x: 88, y: 0, w: 72, start: sel, cancel: 5 });
+      sel = Math.max(0, i);
+      if (i === 0) await playerCard(ctx);
+      else if (i === 1) { await game.hint(); return; }
+      else if (i === 2) await optionsMenu();
+      else if (i === 3) { if (await ctx.yes('Restart this room from the beginning?')) { ER.startStage(game.stage); return; } }
+      else if (i === 4) { if (await ctx.yes('Leave this room and return to the stage list?')) { ER.toStageSelect(); return; } }
       else return;
     }
   }
 
-  async function bagMenu(ctx) {
-    const game = ctx.game;
-    let sel = 0;
-    for (;;) {
-      if (!game.inv.length) { await ctx.say('Your bag is empty.'); return; }
-      const names = game.inv.map((id) => game.items[id].name.toUpperCase()).concat(['CANCEL']);
-      const i = await ui.choose(names, { x: 8, y: 0, w: 144, start: sel, cancel: names.length - 1, footer: (k) => k < game.inv.length ? short(game.items[game.inv[k]]) : '' });
-      if (i < 0 || i >= game.inv.length) return;
-      sel = i;
-      const id = game.inv[i];
-      const a = await ui.choose(['USE', 'EXAMINE', 'COMBINE', 'BACK'], { x: 88, y: 56, w: 72, cancel: 3 });
-      if (a === 0) { ui.closeAll(); await game.useItem(id); return 'close'; }
-      if (a === 1) { await examine(ctx, id); }
-      if (a === 2) {
-        const others = game.inv.filter((x) => x !== id);
-        if (!others.length) { await ctx.say('You have nothing to combine it with.'); continue; }
-        const labels = others.map((x) => game.items[x].name.toUpperCase()).concat(['CANCEL']);
-        const b = await ui.choose(labels, { x: 8, y: 0, w: 144, cancel: labels.length - 1, title: 'WITH?' });
-        if (b >= 0 && b < others.length) { await game.combine(id, others[b]); sel = 0; }
-      }
-    }
-  }
-  function short(item) { return item.desc || ''; }
   async function examine(ctx, id) {
     const item = ctx.game.items[id];
     const e = item.examine;

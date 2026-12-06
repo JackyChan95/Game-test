@@ -22,15 +22,15 @@ the screen opens the menu, or goes back when a menu is already open.
 
 Items you find appear as cards in your **bag**, under the screen. Tap a card to
 hold that item (it floats over your head), then tap what you want to use it
-on. Tap the held card again to look at it.
+on. Tap the held card again to look at it or combine it with something.
 
 | Keyboard | Does |
 |---|---|
 | Arrows / WASD | Walk. Walk into crates to push them. |
-| 1-9 / Q | Hold an item from the bag (Q cycles). A uses it on what you're facing. |
+| 1-9 / Q | Hold an item from the bag (Q cycles); press its number again to look at or combine it. A uses it on what you're facing. |
 | Z / Space / J | Talk, inspect, use the held item, confirm |
 | X / K / Backspace / Esc | Back, or put the held item away. Hold it while walking to run. |
-| Enter / M / Tab | Menu: BAG (use, examine, combine), your player card, HINT, OPTIONS, restart, quit |
+| Enter / M / Tab | Menu: your player card, HINT, OPTIONS, restart, quit |
 
 Each time you press play, the game asks for your options (colors start on GREEN; one color is locked as ????? until you reach the greenhouse) and then your name (starts blank). Progress and your other options are saved in the browser.
 
@@ -51,8 +51,8 @@ to herself is watching you escape her house to find her in her workshop.
 **Gull Rock Light.** Your first night as a lighthouse keeper's apprentice.
 Keeper Ada has rowed out into a storm, and it's up to you to light the lamp.
 
-1. **The Boathouse.** A buried key, a compass, and something heavy pulling the needle.
-2. **The Lamp Room.** Wet matches, a setting sun, mirrors and a lens.
+1. **The Boathouse.** A buried key, a compass, and something iron pulling the needle.
+2. **The Lamp Room.** Wet matches, a setting sun, mirrors, a broken lens and a goldfish.
 3. **The Radio Room.** A fogged window, a blown fuse, and a lantern blinking Morse code.
 
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
