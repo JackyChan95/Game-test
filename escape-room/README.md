@@ -51,9 +51,12 @@ to herself is watching you escape her house to find her in her workshop.
 **Gull Rock Light.** Your first night as a lighthouse keeper's apprentice.
 Keeper Ada has rowed out into a storm, and it's up to you to light the lamp.
 
-1. **The Boathouse.** A buried key, a compass, and something iron pulling the needle.
-2. **The Lamp Room.** Wet matches, a setting sun, mirrors, a broken lens and a goldfish.
-3. **The Radio Room.** A fogged window, a blown fuse, and a lantern blinking Morse code.
+1. **The Boathouse.** A buried key, a tide that hides the anchor, a compass that
+   lies, and a frying pan that has to do a shovel's job.
+2. **The Lamp Room.** Wet matches, a setting sun, a missing mirror (you), and a
+   broken lens replaced by a glass float full of rainwater.
+3. **The Radio Room.** A lantern blinking PASSWORD, a secret word that only
+   steam can show, and one fuse for two machines.
 
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the

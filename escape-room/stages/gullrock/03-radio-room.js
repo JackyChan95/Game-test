@@ -1,12 +1,14 @@
 // GULL ROCK 3 - THE RADIO ROOM (signals)
-// - The window is fogged by steam from a whistling kettle. A poster explains
-//   fog: warm wet air on cold glass. Turn the stove off and the fog clears.
-// - Out at sea, Ada's lantern flashes Morse code: WHO (she can see someone
-//   lit the lamp). A chart on the wall teaches Morse.
-// - The radio's speaker is broken, but the telegraph key works once you
-//   replace the blown fuse (the fuse box label explains fuses).
-// - The answer is YOUR name, tapped out on the key: tap for a dot, hold
-//   for a dash. Nothing in the room tells you the code; you already know it.
+// - Out at sea, Ada's lantern flashes Morse code: PASSWORD. A chart on the
+//   wall teaches Morse, and the window close-up keeps a tape of the flashes.
+// - Ada's note: answer on the telegraph key; the secret word is "where only
+//   steam can show it". The fog poster: finger writing on glass comes back
+//   when it fogs up again. Ada wrote PUFFIN on the window.
+// - There's only ONE good fuse. In the STOVE slot (the stove's knob is
+//   snapped off, so power = on) the kettle steams up the window and shows the
+//   word, but the fog hides the lantern. In the RADIO slot (after pulling out
+//   the melted one) the telegraph works, and the fog slowly clears.
+// - Send PUFFIN on the key: tap for a dot, hold for a dash.
 (function () {
   const { gfx, font, ui, audio } = window.ER;
   const D = gfx.define;
@@ -52,19 +54,31 @@
     tl.push([0, U * 10]);
     return tl;
   }
-  const WHO = timeline('WHO');
-  const WHO_LEN = WHO.reduce((a, b) => a + b[1], 0);
-  function lanternOn(f) { let t = f % WHO_LEN; for (const [on, d] of WHO) { if (t < d) return !!on; t -= d; } return false; }
+  const MSG = 'PASSWORD';
+  const TL = timeline(MSG);
+  const TL_LEN = TL.reduce((a, b) => a + b[1], 0);
+  function lanternOn(f) { let t = f % TL_LEN; for (const [on, d] of TL) { if (t < d) return !!on; t -= d; } return false; }
+  // The flashes seen so far this time round, as dots and dashes per letter.
+  function tape(f) {
+    let t = f % TL_LEN; const out = [''];
+    for (const [on, d] of TL) {
+      if (t <= 0) break;
+      if (on) out[out.length - 1] += d > U ? '—' : '·';
+      else if (d === U * 3 && t >= d) out.push('');
+      t -= d;
+    }
+    return out.filter(Boolean);
+  }
 
-  const fog = (ctx) => (ctx.flag('stoveOff') ? Math.max(0, 1 - (ctx.frame - ctx.flag('stoveOff')) / 240) : 1);
+  const fog = (ctx) => ctx.flag('fog') || 0;
 
   function drawWindow(g, sx, sy, ctx) {
     const P = gfx.painter(g);
     P.rect(sx + 1, sy + 1, 30, 13, 3); P.rect(sx + 3, sy + 2, 26, 10, 3);
     P.hline(sx + 3, sy + 8, 26, 2);
     const f = fog(ctx);
-    if (f < 0.5 && lanternOn(ctx.frame)) { P.rect(sx + 21, sy + 6, 2, 2, 'G'); P.px(sx + 21, sy + 5, 'G'); P.px(sx + 23, sy + 7, 'G'); }
-    if (f > 0) for (let k = 0; k < 3; k++) if (f > k / 3) P.dither(sx + 3, sy + 2, 26, 10, k === 2 ? 0 : 1, k);
+    if (f < 0.4 && lanternOn(ctx.frame)) { P.rect(sx + 21, sy + 6, 2, 2, 'G'); P.px(sx + 21, sy + 5, 'G'); P.px(sx + 23, sy + 7, 'G'); }
+    for (let k = 0; k < 3; k++) if (f > (k + 0.5) / 3.5) P.dither(sx + 3, sy + 2, 26, 10, k === 2 ? 0 : 1, k);
     P.vline(sx + 15, sy + 2, 10, 2); P.vline(sx + 16, sy + 2, 10, 2);
     P.rect(sx, sy + 12, 32, 3, 1); P.hline(sx, sy + 14, 32, 3);
   }
@@ -72,6 +86,9 @@
   const ink = (g, s, x, y, sh) => font.draw(g, s, x, y, gfx.ui(sh == null ? 3 : sh));
   // Close-up of the window: a big flashing lantern, with a paper tape of
   // what it has flashed so far (as dots and dashes, not letters).
+  // Close-up of the window. Clear: a big flashing lantern, with a paper tape
+  // of what it has flashed so far. Fogged: the lantern is lost, but the
+  // word Ada once wrote with her finger shows up in the fog.
   const windowView = (ctx) => {
     let lastOn = false;
     return (g, x, y, w, h, t) => {
@@ -79,15 +96,33 @@
       g.fillStyle = gfx.ui(3); g.fillRect(x, y, w, h);
       for (const [a, b] of [[14, 14], [120, 22], [60, 10], [100, 40], [30, 34]]) P.px(x + a, y + b, 1);
       P.hline(x, y + 70, w, 2); for (let k = 0; k < 6; k++) P.hline(x + 10 + k * 22, y + 76 + (k % 2) * 4, 12, 2);
-      const f = ctx.frame + t, on = lanternOn(f);
-      if (on && !lastOn) audio.tone('A5', 0.05, { type: 'sine', vol: 0.03 });
+      const fr = ctx.frame + t, f = fog(ctx), on = lanternOn(fr);
+      const clear = f < 0.4;
+      if (clear && on && !lastOn) audio.tone('A5', 0.05, { type: 'sine', vol: 0.03 });
       lastOn = on;
       P.rect(x + 66, y + 58, 12, 6, 2); P.rect(x + 58, y + 64, 28, 4, 2);
       if (on) { P.circle(x + 72, y + 52, 6, 'G'); P.circle(x + 72, y + 52, 9, 'G'); }
       else P.circle(x + 72, y + 52, 3, 2);
-      ink(g, "Ada's lantern, far out", x + 6, y + 92, 0);
-      ink(g, 'at sea. Short and long', x + 6, y + 104, 0);
-      ink(g, 'flashes, over and over.', x + 6, y + 116, 0);
+      // Fog, thicker the more steam there is.
+      for (let k = 0; k < 3; k++) if (f > (k + 0.5) / 3.5) P.dither(x, y, w, 88, k === 2 ? 0 : 1, k);
+      if (f > 0.6) {
+        // Finger writing stays clear of fog: dark letters with drips.
+        const word = 'PUFFIN', wx = x + 36;
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) font.draw(g, word, wx + dx, y + 34 + dy, gfx.ui(3));
+        for (const k of [2, 14, 27, 40, 51, 63]) P.vline(wx + k, y + 44, 4 + (k % 3) * 2, 3);
+        ink(g, 'Steam fogs the glass.', x + 6, y + 92, 0);
+        ink(g, 'Letters show up in it,', x + 6, y + 104, 0);
+        ink(g, 'written by a finger!', x + 6, y + 116, 0);
+      } else if (clear) {
+        const tp = tape(fr);
+        ink(g, tp.slice(0, 4).join(' '), x + 6, y + 84, 1);
+        ink(g, tp.slice(4).join(' '), x + 6, y + 94, 1);
+        ink(g, "Ada's lantern flashes", x + 6, y + 106, 0);
+        ink(g, 'short and long, again.', x + 6, y + 116, 0);
+      } else {
+        ink(g, 'Half fogged. You can', x + 6, y + 92, 0);
+        ink(g, "barely see a thing.", x + 6, y + 104, 0);
+      }
     };
   };
   function morseChart(g, x, y) {
@@ -157,27 +192,57 @@
   }
 
   // ---------------------------------------------------------------- stage
-  const nameCode = (ctx) => ctx.name.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const SECRET = 'PUFFIN';
+
+  // Fuse slots: 'good', 'melted' or null (empty). There is one good fuse.
+  const slots = (ctx) => ctx.flag('slots') || (ctx.set('slots', { radio: 'melted', stove: null }), ctx.flag('slots'));
+  const radioOn = (ctx) => slots(ctx).radio === 'good';
+  const stoveOn = (ctx) => slots(ctx).stove === 'good';
 
   async function telegraph(ctx) {
-    if (!ctx.flag('power')) return ctx.say('A radio set with a telegraph key. Every light on it is dark.', 'No power at all.');
+    if (!radioOn(ctx)) return ctx.say('A radio set with a telegraph key. Every light on it is dark.', 'No power at all.');
     const sent = await ctx.open(new Telegraph());
     if (sent === null) return;
-    if (!sent) return ctx.say('You didn\'t send anything.');
+    if (!sent) return ctx.say("You didn't send anything.");
     ctx.set('sentSomething');
-    if (sent === nameCode(ctx)) {
+    if (sent === SECRET) {
       ctx.set('answered'); ctx.sfx('solve');
       await ctx.wait(400);
-      await ctx.say(`You tap out your name: ${sent}.`, 'A long pause... then the lantern flashes a new message, slow and steady. You don\'t even need the chart: H-I. And then: C-O-M-I-N-G  H-O-M-E.');
+      await ctx.say(`You tap out the secret word: ${sent}.`, "A long pause... then the lantern flashes a new message, slow and steady. You don't even need the chart: H-I. And then: C-O-M-I-N-G  H-O-M-E.");
       ctx.sfx('win');
-      await ctx.say(`An hour later the rowboat bumps against the rocks. Keeper Ada stomps in, soaked to the bone, grinning.`, `"So YOU'RE ${ctx.name}! Compass, lamp and telegraph, all on your first night. Put the kettle back on, apprentice."`);
+      await ctx.say('An hour later the rowboat bumps against the rocks. Keeper Ada stomps in, soaked to the bone, grinning.', `"So YOU'RE ${ctx.name}! Tides, lamp and telegraph, all on your first night. Put the kettle back on, apprentice."`);
       await ctx.win(['THE END of Gull Rock Light.', 'The fishing boat made it home safe, thanks to the lamp you lit.']);
       return;
     }
     if (sent === 'SOS') return ctx.say('You tap out SOS.', 'The lantern flashes back, a bit grumpily: I KNOW. THAT IS MY JOB.');
-    if (sent === 'WHO') return ctx.say('You flash WHO right back at her.', 'The lantern flashes WHO again. Faster. She sounds annoyed.');
+    if (sent === 'PASSWORD') return ctx.say('You flash PASSWORD right back at her.', "The lantern flashes PASSWORD again, slower. As if to say: yes... and WHAT is it?");
+    if (sent === ctx.name.toUpperCase().replace(/[^A-Z0-9]/g, '')) return ctx.say(`You tap out your name: ${sent}.`, "The lantern blinks HI... then goes right back to asking for the PASSWORD. Anyone could say they're you!");
     ctx.sfx('error');
-    await ctx.say(`You tap out: ${sent}.`, 'The lantern just keeps flashing the same question. That wasn\'t the answer she wanted.');
+    await ctx.say(`You tap out: ${sent}.`, "The lantern just keeps flashing the same thing. That wasn't the word she wanted.");
+  }
+
+  const SLOT_NAMES = ['LAMP', 'RADIO', 'STOVE'];
+  async function fuseBox(ctx) {
+    const s = slots(ctx);
+    const label = (v) => (v === 'good' ? 'good fuse' : v === 'melted' ? 'MELTED' : 'empty');
+    await ctx.paper({ title: 'FUSE BOX', lines: ['A FUSE is a thin wire', 'that melts to protect', 'a machine. No fuse,', 'or a melted one: no', 'power gets through.', '', 'LAMP:  good fuse', `RADIO: ${label(s.radio)}`, `STOVE: ${label(s.stove)}`] });
+    ctx.set('sawFuses');
+    const i = await ctx.ask('Which slot?', ['LAMP', 'RADIO', 'STOVE', 'CLOSE']);
+    if (i === 0) return ctx.say("That one powers the great lamp upstairs, and a ship needs it tonight. Best not touch it!");
+    if (i !== 1 && i !== 2) return;
+    const k = i === 1 ? 'radio' : 'stove', name = SLOT_NAMES[i];
+    if (s[k] === 'melted') {
+      s[k] = null; ctx.sfx('click');
+      return ctx.say(`You pull the melted fuse out of the ${name} slot. Its little wire is snapped. Into the bin it goes.`);
+    }
+    if (s[k] === 'good') {
+      s[k] = null; ctx.sfx('switch'); await ctx.give('fuse', { silent: true });
+      return ctx.say(`You pull the good fuse out of the ${name} slot and pocket it.`, k === 'stove' ? 'The stove clicks off. The kettle starts to go quiet.' : 'The radio goes dark.');
+    }
+    if (!ctx.has('fuse')) return ctx.say(`The ${name} slot is empty. It needs a fuse.`);
+    s[k] = 'good'; ctx.take('fuse'); ctx.sfx('switch');
+    if (k === 'stove') await ctx.say('You click the fuse into the STOVE slot. The stove hums, and the kettle on top starts to rumble...');
+    else await ctx.say('You click the fuse into the RADIO slot. The radio hums to life! The speaker only crackles, but the telegraph key lights up.');
   }
 
   ER.registerStage({
@@ -185,18 +250,33 @@
     id: 'radioroom',
     title: 'The Radio Room',
     short: 'Radio Room',
-    blurb: "The lamp is lit. Out at sea, Ada's lantern is trying to tell you something.",
+    blurb: "The lamp is lit. Out at sea, Ada's lantern is asking you something.",
     music: 'room',
     start: { room: 'radio', x: 4, y: 7, dir: 'up' },
     intro: [
-      'Down one floor is the radio room. A kettle on the stove is shrieking, and the whole room is full of steam.',
+      'Down one floor is the radio room. It is cold and quiet, and the radio is dead.',
       'Through the window, somewhere out in the storm, a tiny light is blinking.',
     ],
     tiles: { W: { sprite: 'wall_stone', solid: true } },
 
+    onFrame(ctx) {
+      const f = fog(ctx), nf = stoveOn(ctx) ? Math.min(1, f + 1 / 300) : Math.max(0, f - 1 / 300);
+      if (nf !== f) ctx.set('fog', nf);
+      if (nf >= 1 && !ctx.flag('fogged')) { ctx.set('fogged'); ctx.toast('The kettle whistles!'); }
+    },
+
+    // Steam drifting through the room.
+    drawOverlay(g, ctx) {
+      const f = fog(ctx);
+      if (f < 0.2) return;
+      g.fillStyle = gfx.color(0);
+      const step = f > 0.7 ? 3 : 5, drift = Math.floor(ctx.frame / 8);
+      for (let y = (drift % step); y < 144; y += step) for (let x = (y * 7 + drift) % step; x < 160; x += step * 2) g.fillRect(x, y, 1, 1);
+    },
+
     items: {
       fuse: {
-        name: 'Spare fuse', desc: 'A small glass fuse with a thin wire inside.',
+        name: 'Fuse', desc: 'A small glass fuse with a thin, unbroken wire inside.',
         icon: ['............','............','....kkkk....','...ksssskk..','..ksccccsk..','.kscykycsk..','.kscccccsk..','..kssssskk..','...kkkkk....','............','............','............'],
       },
     },
@@ -215,51 +295,42 @@
           '..........',
         ],
         objects: [
+          { id: 'fusebox', x: 1, y: 0, sprite: 'fusebox', onInteract: fuseBox, onUse: { fuse: fuseBox } },
           {
-            id: 'fusebox', x: 1, y: 0, sprite: 'fusebox',
+            id: 'poster', x: 3, y: 0, sprite: 'fogposter',
             onInteract: async (ctx) => {
-              await ctx.paper({ title: 'FUSE BOX', lines: ['A FUSE is a thin wire', 'that melts if extra', 'power flows, to save', 'the radio. A melted', 'fuse must be swapped.', '', ctx.flag('power') ? 'All three fuses: OK.' : 'Fuse 1: OK', ctx.flag('power') ? '' : 'Fuse 2: wire MELTED', ctx.flag('power') ? '' : 'Fuse 3: OK'] });
-              ctx.set('sawFuses');
-            },
-            onUse: {
-              fuse: async (ctx) => {
-                ctx.take('fuse'); ctx.set('power'); ctx.sfx('switch');
-                await ctx.say('You pop out the melted fuse and click in the new one.', 'The radio on the desk hums to life! Its speaker just crackles, but the telegraph key lights up.');
-              },
+              await ctx.paper({ title: 'WHY WINDOWS FOG UP', lines: ['Steam touching cold', 'glass turns into tiny', 'drops of water: FOG.', '', 'Draw on foggy glass', 'with a finger and it', 'dries. But next time', 'it fogs up, your', 'drawing comes BACK!'] });
+              ctx.set('readFog');
             },
           },
-          { id: 'poster', x: 3, y: 0, sprite: 'fogposter', onInteract: async (ctx) => { await ctx.paper({ title: 'WHY WINDOWS FOG UP', lines: ['Warm, wet air, like', 'steam from a kettle,', 'touches cold glass,', 'and turns back into', 'tiny water droplets.', 'That is FOG.', '', 'No steam: no fog.'] }); ctx.set('readFog'); } },
           {
             id: 'window', x: 5, y: 0, w: 2, draw: drawWindow,
             onInteract: async (ctx) => {
-              if (fog(ctx) > 0.5) return ctx.say('The window is completely fogged up with steam. You wipe it, and it fogs up again straight away.', 'There is a light out there, but you can\'t make it out.');
-              ctx.set('sawLantern');
+              const f = fog(ctx);
+              if (f > 0.6) ctx.set('sawSecret');
+              if (f < 0.4) ctx.set('sawLantern');
               await ctx.paper({ style: 'dark', draw: windowView(ctx) });
             },
           },
           { id: 'chart', x: 8, y: 0, sprite: 'morsechart', onInteract: async (ctx) => { await ctx.paper({ draw: morseChart }); ctx.set('readChart'); } },
           {
             id: 'stove', x: 9, y: 3, sprite: 'stove',
-            onInteract: async (ctx) => {
-              if (ctx.flag('stoveOff')) return ctx.say('The stove is off. The kettle is quiet.');
-              ctx.set('stoveOff', ctx.frame); ctx.sfx('switch');
-              await ctx.say('You turn off the stove. The kettle sighs and stops shrieking.', 'The steam starts to drift away.');
-            },
+            text: (ctx) => [stoveOn(ctx) ? (fog(ctx) >= 1 ? 'The kettle is whistling away, puffing out clouds of steam.' : 'The stove is warming up. The kettle rumbles.') : 'An electric stove with a full kettle on top. It is stone cold.', 'Its knob snapped off long ago. Looks like it runs whenever it has power.'],
           },
-          { id: 'steam', x: 9, y: 2, solid: false, layer: 'top', frames: ['steam_0', 'steam_1'], frameTime: 12, visible: (ctx) => !ctx.flag('stoveOff') },
+          { id: 'steam', x: 9, y: 2, solid: false, layer: 'top', frames: ['steam_0', 'steam_1'], frameTime: 12, visible: (ctx) => fog(ctx) > 0.3 && stoveOn(ctx) },
           {
             id: 'desk', x: 1, y: 4, w: 2, sprite: 'logdesk',
             onInteract: async (ctx) => {
-              await ctx.paper({ title: "KEEPER'S LOG", lines: ['If the radio speaker', 'breaks, use the KEY.', 'A quick tap is a DOT,', 'a long press, a DASH.', 'Pause between letters', 'for the next one.', 'Lanterns talk like', 'this: short and long.', '              -Ada'] });
+              await ctx.paper({ title: 'FOR MY APPRENTICE', lines: ["If I'm out at sea, I", 'may ask things by', 'lantern. Answer on', 'the radio KEY: a tap', 'is a dot, hold for a', 'dash.', 'Our SECRET WORD is', 'where only steam can', 'show it.      -Ada'] });
               ctx.set('readLog');
-              if (!ctx.flag('gotFuse')) { ctx.set('gotFuse'); await ctx.say('In the desk drawer, a little box of spares...'); await ctx.give('fuse'); }
+              if (!ctx.flag('gotFuse')) { ctx.set('gotFuse'); await ctx.say('In the desk drawer: a single fuse, and nothing else.'); await ctx.give('fuse'); }
             },
           },
           {
-            id: 'radio', x: 5, y: 3, w: 2, sprite: (ctx) => (ctx.flag('power') ? 'radiodesk_on' : 'radiodesk'),
+            id: 'radio', x: 5, y: 3, w: 2, sprite: (ctx) => (radioOn(ctx) ? 'radiodesk_on' : 'radiodesk'),
             onInteract: telegraph,
           },
-          { id: 'chair', x: 8, y: 7, sprite: 'plant', text: 'A spider plant. It seems to like the steam.' },
+          { id: 'chair', x: 8, y: 7, sprite: 'plant', text: 'A spider plant. It looks thirsty for steam.' },
           { id: 'coats', x: 0, y: 7, sprite: 'oiltank', text: 'A barrel of spare oil for the lamp.' },
         ],
       },
@@ -267,21 +338,28 @@
 
     hints: [
       {
-        done: (ctx) => ctx.flag('stoveOff'),
-        hints: ['You can\'t see through the fogged window. Read the poster about fog.', 'The steam is coming from the kettle. Turn off the stove.'],
+        done: (ctx) => ctx.flag('sawLantern'),
+        hints: ['Look out of the window.'],
       },
-      { done: (ctx) => ctx.flag('sawLantern'), hints: ['Wait for the fog to clear, then look out of the window.'] },
       {
-        done: (ctx) => ctx.flag('power'),
-        hints: ['The radio has no power. Check the fuse box by the door.', 'One fuse is melted. There are spares in the desk drawer.'],
+        done: (ctx) => ctx.flag('readChart') && ctx.flag('readLog'),
+        hints: ['The lantern flashes short and long. Read the chart on the wall, and the note on the desk.'],
+      },
+      {
+        done: (ctx) => ctx.flag('sawSecret'),
+        hints: [
+          'The lantern spells PASSWORD. Ada says the secret word is where only steam can show it. Read the fog poster.',
+          'You need steam. The stove has no knob, so it only runs when it has power. Check the fuse box.',
+          'Put the fuse from the desk into the STOVE slot, wait for the steam, then look at the window.',
+        ],
+      },
+      {
+        done: (ctx) => radioOn(ctx) || ctx.flag('answered'),
+        hints: ['The radio needs power too, but you only have one fuse.', 'Take the melted fuse out of the RADIO slot, then move the good fuse from STOVE to RADIO.'],
       },
       {
         done: (ctx) => ctx.flag('answered'),
-        hints: [
-          'The lantern flashes Morse code. Use the chart to work out the message.',
-          "The message is WHO. Ada wants to know who lit the lamp. She's never met you.",
-          'Tap out your own name on the telegraph key, then press SEND.',
-        ],
+        hints: ['Tap the secret word from the window on the telegraph key, then press SEND.', 'P U F F I N, using the Morse chart.'],
       },
     ],
   });

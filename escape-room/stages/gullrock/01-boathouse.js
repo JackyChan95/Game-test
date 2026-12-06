@@ -1,15 +1,17 @@
-// GULL ROCK 1 - THE BOATHOUSE (compasses)
-// - Ada buried the lighthouse key: "From the ANCHOR, 4 paces NORTH, then 3
-//   paces EAST, and dig."
-// - The compass says north is UP the screen... because Ada's cast-iron
-//   skillet is sitting on a stool right above it. The almanac explains that
-//   iron drags a compass needle toward itself. Carry the skillet off (while
-//   you hold it, the needle points at YOU), set it down well away, and the
-//   needle swings: true north is to the LEFT, so east is UP.
-// - From the anchor (9,8): 4 left, 3 up = (5,5). Dig there with the shovel.
-//   Trusting "up is north" sends you to (12,4): a boot.
+// GULL ROCK 1 - THE BOATHOUSE (compasses and tides)
+// - Ada's note: the lighthouse key is buried "4 paces NORTH, then 3 paces
+//   EAST" from the ANCHOR, and she took the shovel to bail out her boat.
+// - There's no anchor to be seen: it's under water at high tide. The tide
+//   chart explains tides; wait and the sea pulls back to reveal it (and later
+//   comes in again). Your footprints in the sand help count paces.
+// - The compass says north is UP... because Ada's cast-iron skillet sits on
+//   a stool right above it, and the almanac explains that iron tugs the
+//   needle. While you carry the skillet the needle points at YOU, so put it
+//   down well away. True north is LEFT, so east is UP.
+// - With no shovel, the skillet is the digging tool. From the anchor (9,8):
+//   4 left, 3 up = (5,5). Trusting "up is north" digs up a boot at (12,4).
 (function () {
-  const { gfx, font } = window.ER;
+  const { gfx, font, ui } = window.ER;
   const D = gfx.define;
 
   // ---------------------------------------------------------------- sprites
@@ -95,7 +97,55 @@
     ['The needle points', 'north, but IRON tugs', 'it toward itself!', 'Keep compasses away', 'from pans, anchors', 'and chains.'].forEach((l, i) => ink(g, l, x + 8, y + 72 + i * 9, i < 3 ? 3 : 2));
   }
 
+  D('tidechart', 16, 16, (p) => {
+    p.box(1, 1, 14, 12, 0, 3);
+    for (let x = 2; x < 14; x++) p.px(x, Math.round(7 + Math.sin(x / 2) * 3), 3);
+    p.hline(2, 11, 12, 2);
+  });
+
+  // ---------------------------------------------------------------- the tide
+  // Flooded rows from the bottom: high tide covers 3 rows, low tide just 1.
+  const PERIOD = 3600;
+  function tideRows(frame) {
+    const f = frame % PERIOD;
+    if (f < 600) return 3;
+    if (f < 840) return f < 720 ? 3 : 2;
+    if (f < 2760) return 1;
+    if (f < 3000) return f < 2880 ? 1 : 2;
+    return 3;
+  }
+  const ROWS = 10;
+  const flooded = (ctx, y) => y >= ROWS - tideRows(ctx.frame);
+  function drawWater(g, sx, sy, ctx, o) {
+    if (!flooded(ctx, o.y)) return;
+    const P = gfx.painter(g);
+    const edge = o.y === ROWS - tideRows(ctx.frame);
+    P.rect(sx, sy, 16 * 14, 16, 2);
+    for (let x = 0; x < 14 * 16; x += 8) {
+      const k = Math.floor((ctx.frame / 20 + x / 8 + o.y) % 4);
+      P.hline(sx + x + k, sy + 5 + (x / 8 % 2) * 6, 4, 1);
+    }
+    if (edge) { P.dither(sx, sy, 16 * 14, 2, 0, Math.floor(ctx.frame / 15) % 2); }
+  }
+
   const dug = (ctx) => ctx.flag('dug') || (ctx.set('dug', {}), ctx.flag('dug'));
+  const prints = (ctx) => ctx.flag('prints') || (ctx.set('prints', []), ctx.flag('prints'));
+
+  async function dig(ctx) {
+    const p = ctx.player, d = dug(ctx), k = p.x + ',' + p.y;
+    if (d[k]) return ctx.say("You've already dug here.");
+    if (p.x === ANCHOR[0] && p.y === ANCHOR[1]) return ctx.say("You can't dig through an anchor.");
+    d[k] = true; ctx.sfx('push'); ctx.shake(6);
+    await ctx.wait(300);
+    if (p.x === KEY_SPOT[0] && p.y === KEY_SPOT[1]) {
+      await ctx.say('The skillet scoops sand like a champ. Clunk! It hits something metal...');
+      await ctx.give('key');
+    } else if (p.x === BOOT_SPOT[0] && p.y === BOOT_SPOT[1]) {
+      await ctx.say('You scoop and scoop... and find an old rubber boot. Not a key.', 'Are you sure you went the right way?');
+    } else await ctx.say(['Just wet sand.', 'Sand, and a very annoyed crab.', 'Only sand and a seashell.'][Object.keys(d).length % 3]);
+  }
+
+  const ADA_NOTE = ["A boat's in trouble,", "so I've rowed out.", 'Took the shovel to', 'bail water. Sorry!', '', "Key's buried: from", 'the ANCHOR, 4 paces', 'NORTH, 3 paces EAST.', '              -Ada'];
 
   // ---------------------------------------------------------------- stage
   ER.registerStage({
@@ -105,45 +155,45 @@
     short: 'Boathouse',
     blurb: 'Keeper Ada left you a note, and buried the lighthouse key.',
     music: 'room',
-    start: { room: 'boat', x: 7, y: 9, dir: 'up' },
+    start: { room: 'boat', x: 7, y: 6, dir: 'up' },
     intro: [
       'Gull Rock, at dusk. You hop off the supply boat with your bag, just as the first raindrops fall.',
       'This is your first night as apprentice to Keeper Ada... but the lighthouse is locked, and Ada is nowhere to be seen.',
-      'Her boathouse door is open. Maybe she left a note.',
+      'Her boathouse is open to the sea, and the tide is in. Maybe she left a note.',
     ],
     tiles: { s: { sprite: 'floor_sand' }, W: { sprite: 'wall_stone', solid: true } },
 
+    onFrame(ctx) {
+      const rows = tideRows(ctx.frame);
+      for (const y of [7, 8, 9]) ctx.obj('water' + y).solid = flooded(ctx, y);
+      // Washed-away footprints.
+      const pr = prints(ctx);
+      for (let i = pr.length - 1; i >= 0; i--) if (flooded(ctx, pr[i][1])) pr.splice(i, 1);
+      const p = ctx.player, last = ctx.flag('lastPos');
+      if (!last || last[0] !== p.x || last[1] !== p.y) {
+        ctx.set('lastPos', [p.x, p.y]);
+        if (last) { pr.push([p.x, p.y]); if (pr.length > 30) pr.shift(); }
+      }
+      if (!p.moving && flooded(ctx, p.y) && !ctx.game.busy) {
+        p.y = ROWS - rows - 1; p.path = null; ctx.game.path = null;
+        ctx.sfx('splash'); ctx.toast('The tide is coming in!');
+      }
+      if (rows === 1 && !ctx.flag('sawLowTide')) { ctx.set('sawLowTide'); ctx.toast('The tide is going out...'); }
+    },
     items: {
-      shovel: {
-        name: 'Shovel', desc: 'A short, sturdy shovel for digging in sand.', useOnGround: true,
-        icon: ['..........kk','.........kss','........kssk','.......kssk.','......kbbk..','.....kbbk...','..k.kbbk....','.kskbbk.....','ksssbk......','kssssk......','.kssk.......','..kk........'],
-        // Dig wherever you're standing.
-        onUse: async (ctx) => {
-          const p = ctx.player, d = dug(ctx), k = p.x + ',' + p.y;
-          if (ctx.room !== 'boat' || p.y < 1) return false;
-          if (d[k]) return ctx.say("You've already dug here.");
-          d[k] = true; ctx.sfx('push'); ctx.shake(6);
-          await ctx.wait(300);
-          if (p.x === KEY_SPOT[0] && p.y === KEY_SPOT[1]) {
-            await ctx.say('Clunk! The shovel hits something metal...');
-            await ctx.give('key');
-          } else if (p.x === BOOT_SPOT[0] && p.y === BOOT_SPOT[1]) {
-            await ctx.say('You dig and dig... and find an old rubber boot. Not a key.', 'Are you sure you went the right way?');
-          } else if (p.x === ANCHOR[0] && p.y === ANCHOR[1]) {
-            await ctx.say("You can't dig through an anchor.");
-            delete d[k];
-          } else await ctx.say(['Just wet sand.', 'Sand, and a very annoyed crab.', 'Only sand and a seashell.'][Object.keys(d).length % 3]);
-        },
-      },
       skillet: {
-        name: 'Iron skillet', desc: "Ada's cast-iron frying pan. Heavy, and very much made of iron.", useOnGround: true,
+        name: 'Iron skillet', desc: "Ada's cast-iron frying pan. Heavy, sturdy, and very much made of iron.", useOnGround: true,
         icon: ['............','...kkkk.....','..kSSSSk....','.kSsSSSSk...','.kSSSSSSkkkk','.kSSSSSSkSSk','.kSSSSSSkkkk','..kSSSSk....','...kkkk.....','............','............','............'],
-        // Set it down where you're standing.
+        // Used on the ground: dig with it, or set it down.
         onUse: async (ctx) => {
+          if (ctx.room !== 'boat') return false;
+          const i = await ctx.ask('The skillet...', ['DIG HERE', 'PUT IT DOWN', 'CANCEL']);
+          if (i === 0) return dig(ctx);
+          if (i !== 1) return;
           const p = ctx.player;
-          if (ctx.room !== 'boat' || ctx.objectsAt(p.x, p.y).some((o) => o.id !== 'holes' && o.id !== 'skillet')) return ctx.say("There's no room to put it down right here.");
+          if (ctx.objectsAt(p.x, p.y).some((o) => !['holes', 'prints', 'skillet'].includes(o.id) && !o.id.startsWith('water'))) return ctx.say("There's no room to put it down right here.");
           const sk = ctx.obj('skillet');
-          sk.x = p.x; sk.y = p.y; sk.hidden = false; sk.layer = 'floor'; sk.solid = false;
+          sk.x = p.x; sk.y = p.y; sk.hidden = false; sk.layer = 'floor'; sk.solid = true;
           ctx.take('skillet'); ctx.sfx('push');
           await ctx.say('You set the heavy skillet down on the sand.');
         },
@@ -170,38 +220,42 @@
         ],
         objects: [
           {
+            id: 'prints', x: 0, y: 0, layer: 'floor', solid: false,
+            draw: (g, sx, sy, ctx) => {
+              const P = gfx.painter(g);
+              prints(ctx).forEach(([x, y], i) => { const X = sx + x * 16, Y = sy + y * 16; P.rect(X + 5, Y + 6 + (i % 2) * 3, 2, 3, 2); P.rect(X + 9, Y + 8 - (i % 2) * 3, 2, 3, 2); });
+            },
+          },
+          {
             id: 'holes', x: 0, y: 0, layer: 'floor', solid: false,
             draw: (g, sx, sy, ctx) => { for (const k in dug(ctx)) { const [x, y] = k.split(',').map(Number); gfx.blit(g, 'hole', sx + x * 16, sy + y * 16); } },
           },
           {
             id: 'anchor', x: ANCHOR[0], y: ANCHOR[1], sprite: 'anchor', solid: false, layer: 'floor', blocksPush: true,
-            text: "A huge ship's anchor, half sunk in the sand. Ada's note mentions it.",
+            visible: (ctx) => tideRows(ctx.frame) < 2,
+            text: "A huge ship's anchor, half sunk in the sand. The tide hides it when it comes in.",
           },
+          ...[7, 8, 9].map((y) => ({ id: 'water' + y, x: 0, y, w: 14, layer: 'floor', solid: y === 9, draw: drawWater, text: 'Cold, grey seawater.' })),
           {
             id: 'shelf', x: 0, y: 0, h: 2, sprite: 'bookshelf',
             onInteract: async (ctx) => {
-              await ctx.say('Tide tables, knot guides, and "The Sailor\'s Almanac".');
+              await ctx.say('Knot guides, a fish cookbook, and "The Sailor\'s Almanac".');
               await ctx.paper({ draw: almanac }); ctx.set('readAlmanac');
             },
           },
-          {
-            id: 'rack', x: 2, y: 0, sprite: (ctx) => (ctx.flag('gotShovel') ? 'toolrack_empty' : 'toolrack'),
-            onInteract: async (ctx) => {
-              if (ctx.flag('gotShovel')) return ctx.say('An oar, a boathook, and an empty peg.');
-              ctx.set('gotShovel'); await ctx.say('A tool rack. There\'s a shovel on it.'); await ctx.give('shovel');
-            },
-          },
+          { id: 'rack', x: 2, y: 0, sprite: 'toolrack_empty', text: 'A tool rack: an oar, a boathook, and an empty peg labeled SHOVEL.' },
           {
             id: 'desk', x: 5, y: 0, w: 2, sprite: 'logdesk',
-            onInteract: async (ctx) => {
-              await ctx.paper({
-                title: 'KEEPER\'S LOG',
-                lines: ['Apprentice! Welcome.', 'A boat is in trouble,', 'so I\'ve rowed out.', 'The lighthouse key is', 'buried in the sand.', 'From the ANCHOR, walk', '4 paces NORTH, then', '3 paces EAST. Dig!', '              -Ada'],
-              });
-              ctx.set('readLog');
-            },
+            onInteract: async (ctx) => { await ctx.paper({ title: "KEEPER'S LOG", lines: ADA_NOTE }); ctx.set('readLog'); },
           },
           { id: 'window', x: 8, y: 0, w: 2, sprite: 'stormwin', text: 'Outside, the sea is getting rough. Lightning flickers on the horizon.' },
+          {
+            id: 'tides', x: 10, y: 0, sprite: 'tidechart',
+            onInteract: async (ctx) => {
+              await ctx.paper({ title: 'TIDES', lines: ['The sea creeps in and', 'out, over and over,', 'all day and night.', '', 'At LOW tide, things', 'hidden under water', 'come out to see you.', '', 'Be patient. Watch!'] });
+              ctx.set('readTides');
+            },
+          },
           {
             id: 'door', x: 12, y: 0, sprite: (ctx) => (ctx.flag('out') ? 'door_open' : 'lighthousedoor'),
             text: 'The door to the lighthouse stairs. Locked tight, with a big iron keyhole.',
@@ -226,33 +280,37 @@
             id: 'skillet', x: COMPASS[0], y: COMPASS[1] - 1, sprite: 'skillet', layer: 'top',
             onInteract: async (ctx, o) => {
               const first = !ctx.flag('movedSkillet');
-              await ctx.say(first ? "A cast-iron skillet, left on the stool. Ada's breakfast pan, by the smell of it." : 'The iron skillet, where you left it.');
+              await ctx.say(first ? "A cast-iron skillet on a stool. Ada's breakfast pan, by the smell of it." : 'The iron skillet, where you left it.');
               if (await ctx.yes('Pick it up?')) { o.hidden = true; ctx.set('movedSkillet'); await ctx.give('skillet', { silent: !first }); }
             },
           },
-          { id: 'boat', x: 1, y: 8, w: 3, sprite: 'rowboat', text: "A spare rowboat. Ada must have taken the other one." },
-          { id: 'buoy', x: 13, y: 8, sprite: 'plant', text: 'A potted sea-thrift plant. Even the plants here are salty.' },
+          { id: 'boat', x: 1, y: 8, w: 3, sprite: 'rowboat', text: 'A spare rowboat, bobbing at its rope. Ada took the other one.' },
+          { id: 'buoy', x: 13, y: 5, sprite: 'plant', text: 'A potted sea-thrift plant. Even the plants here are salty.' },
         ],
       },
     },
 
     hints: [
       { done: (ctx) => ctx.flag('readLog'), hints: ['Ada left a note. Try the desk.'] },
-      { done: (ctx) => ctx.flag('gotShovel'), hints: ["You'll need something to dig with. Check the tool rack."] },
+      {
+        done: (ctx) => ctx.flag('sawLowTide') || ctx.has('key'),
+        hints: ["There's no anchor in sight. Read the tide chart on the wall.", 'The anchor is under the water. Wait, and watch the water line.'],
+      },
       {
         done: (ctx) => ctx.flag('sawTrueNorth') || ctx.has('key'),
         hints: [
           'Which way is north? Check the compass, and read the almanac on the shelf.',
           'The almanac says iron tugs a compass needle. What is sitting right next to the compass?',
-          "Pick up the iron skillet. While you carry it, it still tugs the needle. Hold it, then tap a spot far from the compass to set it down.",
+          'Pick up the iron skillet. While you carry it, it still tugs the needle. Hold it, tap a spot far from the compass, and put it down.',
           'With the skillet put down well away, look at the compass again.',
         ],
       },
       {
         done: (ctx) => ctx.has('key') || ctx.flag('out'),
         hints: [
+          "Ada took the shovel. What else could scoop sand?",
           'True north is to the LEFT. Facing left, your right hand points UP, so east is up.',
-          'From the anchor: 4 steps left, then 3 steps up. Stand there and use the shovel.',
+          'From the anchor: 4 steps left, then 3 steps up. Stand there, hold the skillet and dig.',
         ],
       },
       { done: (ctx) => ctx.flag('out'), hints: ['Use the key on the lighthouse door.'] },
