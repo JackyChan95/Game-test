@@ -69,6 +69,15 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;
 .intro h2{font-size:clamp(30px,4vw,44px);margin:6px 0 12px}
 .intro p{max-width:58ch}
 .big-n{font-family:Marcellus,serif;font-size:clamp(48px,8vw,84px);line-height:1}
+#key{padding:0 max(4vw,16px) 28px;max-width:1340px;margin:0 auto}
+#key h2{font-size:clamp(28px,4vw,40px);margin:8px 0 6px}#key h3{font-size:22px;margin:26px 0 10px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.krow{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.krow .slab{--ts:34px;padding:6px;flex:none;gap:2px}
+.kpic{width:64px;height:64px;flex:none;background:#efe9dc;border-radius:8px}
+.krow b{display:block;font-weight:600}.krow small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.krow .mine{color:var(--lap)}.krow .mine.ok{color:#2f8a4a}
+.rules{margin:0;padding-left:1.2em;max-width:75ch}.rules li{margin:6px 0}
 #nb{padding:0 max(4vw,16px) 40px;max-width:1340px;margin:0 auto}
 .nbhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .nbhead h2{font-size:28px}
@@ -98,6 +107,7 @@ footer{padding:0 max(4vw,16px) 40px;color:var(--mute);font-size:14px;max-width:1
   <section class="panel" id="stage" aria-live="polite"></section>
   <aside class="panel" id="archive" aria-label="Unearthed tablets"></aside>
 </main>
+<section id="key" hidden></section>
 <section id="nb">
   <div class="nbhead">
     <h2>Field notebook</h2>
@@ -280,7 +290,7 @@ function renderStage(){
   const st=$("stage");
   if(S.done){
     const r=S.score>=2100?"Archaeologist of the exile":S.score>=1500?"Fluent wanderer":S.score>=900?"Survivor":"Barely returned";
-    st.innerHTML=`<div class="intro"><div class="meta">All four digs deciphered</div><div class="big-n">${S.score}</div><h2>${r}</h2><p>You read the tongue of the exiles from pictures alone. The best possible score is 2300, so there’s room to go back and beat it with fewer cracked seals and fewer lanterns.</p><button class="btn pri" data-a="restart">Play again</button></div>`;return;
+    st.innerHTML=`<div class="intro"><div class="meta">All four digs deciphered</div><div class="big-n">${S.score}</div><h2>${r}</h2><p>You read the tongue of the exiles from pictures alone. The best possible score is 2300, so there’s room to go back and beat it with fewer cracked seals and fewer lanterns.</p><p><a href="#key" style="color:var(--lap)">See the full key below</a> to check what every glyph and picture meant.</p><button class="btn pri" data-a="restart">Play again</button></div>`;return;
   }
   if(S.seals<=0){
     st.innerHTML=`<div class="intro"><div class="meta">Dig ${S.ch+1}</div><h2>You have been exiled</h2><p>Every seal is cracked. The tablets of this dig are buried again. Your notebook stays with you.</p><button class="btn pri" data-a="retry">Dig again with 3 seals</button></div>`;return;
@@ -306,7 +316,49 @@ function renderStage(){
   if(T.solved)h+=`<div class="actions"><button class="btn pri" data-a="next">${S.ci+1<n?"Next tablet":S.ch+1<CH.length?"Finish this dig":"Finish the expedition"}</button></div>`;
   st.innerHTML=h;
 }
-function renderAll(){renderStats();renderArchive();renderNotebook();renderStage()}
+function pic(inner,vb){return `<svg class="kpic" viewBox="${vb||"-34 -34 68 68"}" aria-hidden="true">${inner}</svg>`}
+const BADGE=v=>`<circle r="31" fill="#fff" stroke="#2b2f37" stroke-opacity=".15"/>${v}`;
+function sizeArrows(big){const p=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([dx,dy])=>{const c=[dx*18,dy*18],o=[dx*27,dy*27],tip=big?o:c,from=big?c:o,ux=big?dx:-dx,uy=big?dy:-dy;return `M${from[0]} ${from[1]}L${tip[0]} ${tip[1]}M${tip[0]-ux*6} ${tip[1]}L${tip[0]} ${tip[1]}L${tip[0]} ${tip[1]-uy*6}`}).join("");return `<path d="${p}" stroke="#8a4fe0" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}
+const KEYPIC={DAY:[`<rect x="-34" y="-34" width="68" height="68" fill="#cfe6f5"/><circle r="12" fill="#f5c518"/>`,`<rect x="-34" y="-34" width="68" height="68" fill="#1e2650"/><circle r="13" fill="#f3efe4"/><circle cx="7" cy="-5" r="12" fill="#1e2650"/>`],
+SEE:[BADGE(VICON.SEE)],EAT:[BADGE(VICON.EAT)],MAKE:[BADGE(VICON.MAKE)],GO:[BADGE(VICON.GO),BADGE(`<g transform="scale(-1 1)">${VICON.GO}</g>`)],
+GIVE:[BADGE(VICON.GIVE),BADGE(`<g transform="scale(-1 1)">${VICON.GIVE}</g>`)],LOVE:[BADGE(VICON.LOVE),BADGE(VICON["~LOVE"])],
+BIG:[`<g transform="scale(.6)">${ICON.HOUSE}</g>${sizeArrows(true)}`,`<g transform="scale(.4)">${ICON.HOUSE}</g>${sizeArrows(false)}`],
+HOT:[`<g transform="translate(0 8) scale(.8)">${ICON.WATER}</g><g transform="translate(0 -6)" stroke="#e0412a" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M-9 0q4-4 0-8t0-8M0-2q4-4 0-8t0-8M9 0q4-4 0-8t0-8"/></g>`,`<g transform="translate(0 8) scale(.8)">${ICON.WATER}</g><g transform="translate(14 -14)" stroke="#3d8fd6" stroke-width="2.5" stroke-linecap="round"><path d="M0-9v18M-8-5l16 10M-8 5l16-10"/></g>`],
+NEG:[`<g transform="scale(.8)">${BADGE(VICON.SEE)}<circle r="27" fill="none" stroke="#e0412a" stroke-width="5"/><path d="M-19-19l38 38" stroke="#e0412a" stroke-width="5"/></g>`],
+PL:[[[-14,6],[0,-6],[14,6]].map(([x,y])=>`<g transform="translate(${x} ${y}) scale(.5)">${ICON.FISH}</g>`).join("")],
+Q:[`<text x="-12" y="18" font-size="48" font-family="Marcellus,Georgia,serif" fill="#d6452b">?</text>`],
+PAST:[`<path d="M-26 0h52" stroke="#2b2f37" stroke-width="2"/><circle cx="-26" r="7" fill="#d6452b"/><circle r="3" fill="#2b2f37"/><circle cx="26" r="3" fill="#2b2f37"/>`,`<path d="M-26 0h52" stroke="#2b2f37" stroke-width="2"/><circle cx="-26" r="3" fill="#2b2f37"/><circle r="3" fill="#2b2f37"/><circle cx="26" r="7" fill="#d6452b"/>`],
+GEN:[`<g transform="translate(6 10) scale(.8)">${ICON.BIRD}</g><path d="M-14-14L0 0" stroke="#2b2f37" stroke-width="2" stroke-dasharray="3 3"/><g transform="translate(-18 -18)"><circle r="13" fill="#fff" stroke="#2b2f37" stroke-width="2"/><g transform="scale(.35)">${ICON.PERSON}</g></g>`],
+OBJ:[`<g transform="translate(-16 0) scale(.6)">${ICON.PERSON}</g><path d="M-4 0h10" stroke="#2b2f37" stroke-width="2"/><path d="M6-5l6 5-6 5z" fill="#2b2f37"/><g transform="translate(22 0) scale(.5)">${ICON.FISH}</g><circle cx="22" cy="0" r="14" fill="none" stroke="#d6452b" stroke-width="2.5"/>`],
+LINK:[`<g transform="translate(-14 -6) scale(.45)">${ICON.SKY}</g><text x="-3" y="4" font-size="16" fill="#2b2f37">+</text><g transform="translate(16 -4) scale(.4)">${ICON.FIRE}</g><g transform="translate(0 18) scale(.45)">${ICON["SKY-FIRE"]}</g>`]};
+function keyHTML(){
+  const all=Object.keys(G),turnName={DAY:"night",GO:"leave",GIVE:"take",LOVE:"fear",BIG:"small",HOT:"cold",PAST:"future (will…)"};
+  const name=k=>GLOSS[k].split(" · ")[0];
+  const mine=k=>{const n=S.labels[k];return n?`<small class="mine">Your note: ${esc(n)}</small>`:`<small class="mine">No note made</small>`};
+  const row1=(toks,p,b,sm,k)=>`<div class="krow"><div class="slab">${toks.split(" ").map(t=>`<span class="${cls(t)}">${gsvg(base(t),t[0]==="~")}</span>`).join("")}</div>${p}<div><b>${b}</b>${sm?`<small>${sm}</small>`:""}${k?mine(k):""}</div></div>`;
+  const nouns=["PERSON","BIRD","FISH","WATER","FIRE","STONE","TREE","SKY","HOUSE","BREAD"];
+  const mk={OBJ:"Marks the thing acted on, or where someone goes. Comes right after that noun phrase.",PL:"Many: the scene draws three. Ends the noun phrase, after any describing word.",NEG:"Not: a red slash over the action. Sits just before the verb.",
+    Q:"Question: the scene asks “is this so?” with a red question mark. Opens the sentence. It is a drawn symbol, not a letter from a real script.",GEN:"Belongs to: owner, then this mark, then the thing owned. The scene draws the owner in a dotted bubble tied to what they own.",
+    LINK:"Joins two words into a new one: sky+water is rain, sky+fire is lightning (falling fire).",PAST:"Sentence ends with it: already happened. The bottom line’s left dot lights up. Turned: will happen, right dot. No mark: happening now, middle dot."};
+  let h=`<h2>The key to the exile tongue</h2><p>Every glyph, the rules that bind them, and what each part of the scenes meant. Your notebook notes are shown under each glyph so you can check how much you worked out.</p>`;
+  h+=`<h3>How a sentence is built</h3><ol class="rules">
+  <li>Order: <b>[question] [time] who-does-it [what-or-where + object mark] [not] action [tense]</b>. Like “person fish ○ see”: the person sees the fish.</li>
+  <li>Describing words come after their noun; the many mark comes after those: “person big ‖” is the big people.</li>
+  <li>Belonging: owner, then the belonging mark, then the thing owned: “person ⌶ bird” is the person’s bird.</li>
+  <li>Turning a glyph upside down gives its opposite: big/small, hot/cold, day/night, go/leave, give/take, love/fear, past/future. Turning other glyphs means nothing.</li>
+  <li>Linked roots make a new word, named by what it is like: sky·water rain, sky·fire lightning, night·fire star, bird·house nest, stone·house fortress.</li></ol>`;
+  h+=`<h3>Things</h3><div class="kgrid">`+nouns.map(k=>row1(k,pic(ICON[k]),name(k),"",k)).join("")+`</div>`;
+  h+=`<h3>Words made of words</h3><div class="kgrid">`+[["SKY LINK WATER","rain","water from the sky"],["SKY LINK FIRE","lightning","fire from the sky (falling fire)"],["~DAY LINK FIRE","star","fire of the night"],["BIRD LINK HOUSE","nest","a bird’s house"],["STONE LINK HOUSE","fortress","a house of stone"]].map(([t,b,sm])=>row1(t,pic(ICON[t.replace(" LINK ","-")]),b,sm)).join("")+`</div>`;
+  h+=`<h3>Actions, time and description</h3><div class="kgrid">`+["SEE","EAT","MAKE","GO","GIVE","LOVE","BIG","HOT","DAY"].map(k=>{
+    const pics=KEYPIC[k]||[""];let out=row1(k,pic(pics[0]),name(k),k==="GO"?"Footprints toward the other thing.":k==="GIVE"?"A gold parcel moving away from the doer.":k==="BIG"?"Purple arrows pointing out.":k==="HOT"?"Red heat waves.":k==="DAY"?"Sunlit sky. Opens the sentence. With no time glyph, the scene has plain sand.":"",k);
+    if(turnName[k])out+=row1("~"+k,pic(pics[1]||""),turnName[k],k==="GO"?"Footprints away from the other thing.":k==="GIVE"?"The gold parcel moving toward the doer.":k==="BIG"?"Purple arrows pointing in.":k==="HOT"?"A blue snowflake.":k==="LOVE"?"A frightened face.":k==="DAY"?"Moon on a dark sky.":"");
+    return out}).join("")+`</div>`;
+  h+=`<h3>Marks</h3><div class="kgrid">`+["OBJ","PL","NEG","Q","GEN","LINK","PAST"].map(k=>{let o=row1(k,pic(KEYPIC[k][0]),{OBJ:"object or destination",PL:"many",NEG:"not",Q:"question",GEN:"belongs to",LINK:"link",PAST:"past"}[k],mk[k],k);if(k==="PAST")o+=row1("~PAST",pic(KEYPIC.PAST[1]),"future","The right dot on the bottom line.");return o}).join("")+`</div>`;
+  const got=Object.keys(GLOSS).filter(k=>S.labels[k]).length;
+  h+=`<p style="margin-top:20px">You wrote notes for ${got} of ${Object.keys(GLOSS).length} glyphs.</p>`;
+  return h;
+}
+function renderAll(){renderStats();renderArchive();renderNotebook();renderStage();const kk=$("key");if(S.done){kk.innerHTML=keyHTML();kk.hidden=false}else{kk.hidden=true;kk.innerHTML=""}}
 
 function crack(){
   S.seals--;S.score=Math.max(0,S.score-25);T.miss++;save();
