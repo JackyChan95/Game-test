@@ -471,6 +471,8 @@
     drawPlayer(g, x, y) {
       const p = this.player;
       if (p.hidden) return;
+      // A stage can draw the player its own way (a ghost, say).
+      if (this.stage.drawPlayer && this.stage.drawPlayer(g, x, y, this.ctx, p) !== false) return;
       const step = p.moving || p.wasMoving ? Math.floor(p.walkT / 16) % 4 : 0;
       const frame = step % 2;
       let dir = p.dir, flip = false;

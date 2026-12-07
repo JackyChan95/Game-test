@@ -126,6 +126,23 @@ on. Dot, a runaway full stop, keeps you company.
    and a never-ending last sentence that needs somewhere to stop before the
    book can finally END.
 
+**The Friendly Ghost.** You're a ghost. A hundred years ago you hid a
+birthday present for your little sister Rose, and never got to give it to
+her. Now her great-great-granddaughter Nell lives in the house, and it's her
+birthday. The puzzles use ghost rules: walls are no bother but floors are,
+salt and running water stop you, the living can't see or hear you (animals
+can), you're very cold, and you can climb inside anything hollow and work it
+like a puppet. Squeak, a ghost mouse, has advice.
+
+1. **The Attic.** Float out of a room with no door, climb into a suit of
+   armour, and get past the ring of salt round the loft hatch.
+2. **The Kitchen.** Give Dad a chill, get the cat to do what your hands
+   can't, and send a clockwork mouse where nobody else fits.
+3. **The Cellar.** Freeze a stream you can't cross, find a message you left
+   yourself a century ago, and open your old trunk with borrowed fingers.
+4. **Nell's Room.** Deliver a present that's a hundred years late, to a girl
+   who can't see or hear you.
+
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the
 in-game HINT menu gets more specific each time you ask.
@@ -254,8 +271,9 @@ Scripts are `async` functions. Await anything that shows UI.
 | `ctx.player`, `ctx.name`, `ctx.room`, `ctx.steps`, `ctx.frame` | State |
 
 Stage-level hooks: `onStart(ctx)`, `onStep(ctx, x, y)` after every step,
-`onPush(ctx, obj)` after any push, `onFrame(ctx)` every unpaused frame, and
-`drawOverlay(g, ctx, camX, camY)`. Rooms can have their own `onEnter(ctx)` and
+`onPush(ctx, obj)` after any push, `onFrame(ctx)` every unpaused frame,
+`drawOverlay(g, ctx, camX, camY)`, and `drawPlayer(g, x, y, ctx, player)` to
+draw the player your own way (return `false` to fall back to the usual one). Rooms can have their own `onEnter(ctx)` and
 `onStep(ctx, x, y)`, plus a `legend` to add tile characters
 (`{ G: { sprite: 'glass', solid: true, text: 'Glass.' } }`).
 
