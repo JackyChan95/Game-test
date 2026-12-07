@@ -194,29 +194,38 @@ LOVE:`<path d="M0 16C-24 0-18-20 0-9C18-20 24 0 0 16z" fill="#e0412a"/>`,
 "~LOVE":`<circle r="16" fill="#f1c9a5" stroke="#2b2f37" stroke-width="2.5"/><circle cx="-6" cy="-4" r="3.5" fill="#fff" stroke="#2b2f37" stroke-width="1.5"/><circle cx="6" cy="-4" r="3.5" fill="#fff" stroke="#2b2f37" stroke-width="1.5"/><ellipse cx="0" cy="8" rx="3.5" ry="4.5" fill="#2b2f37"/><path d="M-26-7l-4 5 4 5M26-7l4 5-4 5M-12-12l6 2M12-12l-6 2" stroke="#2b2f37" stroke-width="2" fill="none"/>`};
 const NAME_OK=k=>ICON[k]!==undefined;
 function ent(np,x,y){
-  const s=np.adj==="BIG"?1.45:np.adj==="~BIG"?0.6:1,ic=ICON[np.n]||"";
+  const s=np.adj==="BIG"?1.55:np.adj==="~BIG"?0.6:1,ic=ICON[np.n]||"";
   const one=(dx,dy,k)=>`<g transform="translate(${dx} ${dy}) scale(${k})">${ic}</g>`;
-  let g=np.pl?[[-22,8],[0,-7],[22,8]].map(([dx,dy])=>one(dx*s,dy*s,s*.7)).join(""):one(0,0,s);
+  const os=Math.min(s,1.05),half=np.pl?22*os+17*s:23*s;
+  let g=np.pl?[[-22,8],[0,-7],[22,8]].map(([dx,dy])=>one(dx*os,dy*os,s*.7)).join(""):one(0,0,s);
+  if(np.adj==="BIG"||np.adj==="~BIG"){
+    const big=np.adj==="BIG",hw=half+(big?4:9),hh=24*s+(big?4:9),L=big?16:12;let p="";
+    for(const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+      const c=[dx*hw,dy*hh],o=[c[0]+dx*L*.7,c[1]+dy*L*.7],tip=big?o:c,from=big?c:o,ux=big?dx:-dx,uy=big?dy:-dy;
+      p+=`M${from[0]} ${from[1]}L${tip[0]} ${tip[1]}M${tip[0]-ux*7} ${tip[1]}L${tip[0]} ${tip[1]}L${tip[0]} ${tip[1]-uy*7}`;
+    }
+    g+=`<path d="${p}" stroke="#8a4fe0" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
   if(np.adj==="HOT")g+=`<g transform="translate(0 ${-30*s-6})" stroke="#e0412a" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M-9 0q4-4 0-8t0-8M0-2q4-4 0-8t0-8M9 0q4-4 0-8t0-8"/></g>`;
   if(np.adj==="~HOT")g+=`<g transform="translate(${22*s+8} ${-24*s})" stroke="#3d8fd6" stroke-width="2.5" stroke-linecap="round"><path d="M0-9v18M-8-5l16 10M-8 5l16-10"/></g>`;
   if(np.own){const o=np.own,oi=ICON[o.n],bx=-26*s-12,by=-30*s-14;
     const inner=o.pl?[[-7,3],[0,-3],[7,3]].map(([a,b])=>`<g transform="translate(${a} ${b}) scale(.26)">${oi}</g>`).join(""):`<g transform="scale(.4)">${oi}</g>`;
     g+=`<path d="M${bx+10} ${by+10}L${-8*s} ${-12*s}" stroke="#2b2f37" stroke-width="2" stroke-dasharray="3 3"/><g transform="translate(${bx} ${by})"><circle r="15" fill="#fff" stroke="#2b2f37" stroke-width="2"/>${inner}</g>`}
-  return `<g transform="translate(${x} ${y}) scale(1.3)">${g}</g>`;
+  const ext=half+(np.adj==="BIG"?20:14),fit=Math.min(1.3,74/ext);
+  return `<g transform="translate(${x} ${y}) scale(${fit.toFixed(3)})">${g}</g>`;
 }
 function scene(str){
   const r=parse(str),night=r.time==="night",day=r.time==="day";
   const bg=night?"#1e2650":day?"#cfe6f5":"#efe9dc",gr=night?"#2d3667":day?"#b5d39a":"#ddd0b4",ink=night?"#e9e7e2":"#2b2f37";
-  let h=`<rect width="320" height="200" fill="${bg}"/><rect y="158" width="320" height="42" fill="${gr}"/>`;
+  let h=`<defs><filter id="halo" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="d"/><feFlood flood-color="#f3efe4"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="320" height="200" fill="${bg}"/><rect y="158" width="320" height="42" fill="${gr}"/>`;
   if(day)h+=`<g transform="translate(290 30)"><circle r="13" fill="#f5c518"/><path d="M0-22v5M0 17v5M-22 0h5M17 0h5M-15-15l4 4M11 11l4 4M15-15l-4 4M-11 11l-4 4" stroke="#f5c518" stroke-width="3" stroke-linecap="round"/></g>`;
   if(night)h+=`<circle cx="290" cy="30" r="13" fill="#f3efe4"/><circle cx="297" cy="25" r="12" fill="${bg}"/>`;
   if(r.q)h+=`<text x="14" y="52" font-size="46" font-family="Marcellus,Georgia,serif" fill="#d6452b">?</text>`;
   const vk=r.verb.replace("~",""),flip=r.verb==="~GO"||r.verb==="~GIVE";
   const vi=r.verb==="~LOVE"?VICON["~LOVE"]:VICON[vk]||"";
-  const vx=r.obj?160:205,sx=r.obj?78:112;
-  h+=ent(r.subj,sx,124);
-  if(r.obj)h+=ent(r.obj,246,124);
-  h+=`<g transform="translate(${vx} 98) scale(1.15)"><g transform="scale(${flip?-1:1} 1)">${vi}</g>${r.neg?'<circle r="27" fill="none" stroke="#e0412a" stroke-width="5"/><path d="M-19-19l38 38" stroke="#e0412a" stroke-width="5"/>':""}</g>`;
+  const vx=r.obj?170:210,sx=r.obj?74:112;
+  h+=`<g${night?' filter="url(#halo)"':""}>`+ent(r.subj,sx,124)+(r.obj?ent(r.obj,256,124):"")+`</g>`;
+  h+=`<g transform="translate(${vx} 98) scale(1.05)"><circle r="31" fill="#fff" fill-opacity=".92" stroke="#2b2f37" stroke-opacity=".15"/><g transform="scale(${flip?-1:1} 1)">${vi}</g>${r.neg?'<circle r="27" fill="none" stroke="#e0412a" stroke-width="5"/><path d="M-19-19l38 38" stroke="#e0412a" stroke-width="5"/>':""}</g>`;
   const ti={past:0,now:1,fut:2}[r.tense];
   h+=`<g transform="translate(244 184)"><path d="M0 0h56" stroke="${ink}" stroke-width="2"/>${[0,28,56].map((x,j)=>`<circle cx="${x}" r="${j===ti?6:3}" fill="${j===ti?"#d6452b":ink}"/>`).join("")}</g>`;
   return `<svg class="scene" viewBox="0 0 320 200" role="img" aria-label="Carved scene">${h}</svg>`;
