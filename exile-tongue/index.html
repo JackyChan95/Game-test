@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Exile Tongue</title>
-<meta name="claude:search" content="A linguistic decipherment puzzle game. Players study carved stone tablets written in an invented glyph language alongside English translations, deduce the vocabulary and hidden grammar, then read and write new tablets across four increasingly hard digs. Dark slate tablets with chalk glyphs, a field notebook for labelling symbols, seals as lives. Similar to conlang translation puzzles and linguistics olympiad problems.">
+<meta name="claude:search" content="A wordless linguistic decipherment puzzle game. Players study jumbled stone tablets in an invented glyph language, each paired only with an illustrated scene, deduce the vocabulary and hidden grammar from the pictures, then match tablets to scenes and carve tablets for new scenes across four increasingly hard digs. Slate tablets with chalk glyphs, a field notebook, seals as lives. Similar to hieroglyph decipherment and linguistics olympiad problems.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -32,9 +32,8 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
 #stage{min-height:460px}
 #archive{max-height:calc(100vh - 140px);overflow-y:auto;position:sticky;top:12px;align-self:start}
-#archive h3{font-size:20px;margin:18px 0 10px}#archive h3:first-child{margin-top:0}
-.tab{margin-bottom:12px}
-.tab p{margin:6px 2px 0;font-size:16px}
+#archive h3{font-size:22px;margin:0}
+.tab{margin:0}
 .tab.new .slab{box-shadow:inset 0 0 0 2px var(--lap)}
 .slab{--ts:34px;background:var(--slab);background-image:radial-gradient(circle at 20% 10%,#ffffff10,transparent 60%),radial-gradient(circle at 90% 100%,#00000040,transparent 60%);color:var(--chalk);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 4px;align-items:flex-start;box-shadow:inset 0 -3px 0 #00000055}
 .slab.big{--ts:clamp(42px,6vw,64px);padding:18px;gap:10px 8px;min-height:calc(var(--ts) + 40px)}
@@ -43,12 +42,16 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;
 .t.mk svg{stroke-width:1.25}
 .t i{font-style:normal;font-size:13px;color:var(--note);max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
 .meta{font-size:14px;color:var(--mute);margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.prompt{font-family:Marcellus,serif;font-size:clamp(22px,3vw,30px);line-height:1.2;margin:4px 0 16px}
-.opts{display:grid;gap:10px;margin-top:18px}
-.opt{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px}
+.prompt{max-width:520px;margin:0 auto 4px}
+.scene{display:block;width:100%;height:auto;border-radius:8px}
+.note{color:var(--mute);font-size:15px;margin:8px 0}
+.arch{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.tab .slab{border-radius:10px 10px 0 0}.tab .scene{border-radius:0 0 10px 10px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.opt{background:var(--bg);border:3px solid var(--line);border-radius:12px;padding:4px;min-height:48px}
 .opt:hover:not(:disabled){border-color:var(--ink)}
-.opt.bad{text-decoration:line-through;border-color:var(--acc);color:var(--acc);opacity:.75}
-.opt.good{border:2px solid var(--lap);color:var(--lap);font-weight:600}
+.opt.bad{border-color:var(--acc);opacity:.35}
+.opt.good{border-color:var(--lap);box-shadow:0 0 0 3px var(--lap)}
 .ct{border-radius:8px;padding:3px;outline:2px solid transparent}
 .ct.sel{outline-color:var(--acc)}
 .ph{color:#9aa0aa;font-size:15px;align-self:center;padding:8px}
@@ -87,7 +90,7 @@ footer{padding:0 max(4vw,16px) 40px;color:var(--mute);font-size:14px;max-width:1
 <header>
   <div>
     <h1>The Exile Tongue</h1>
-    <p>Tablets from the exile zone come with a few translations and no dictionary. Work out the words and the rules, then read and write new tablets. <em>The exiles say: what is turned, is turned.</em></p>
+    <p>The exile zone’s tablets lie jumbled in the dirt, each beside a carved scene. There are no translations and no dictionary. Read the pictures, work out the glyphs and the rules, then read and carve new tablets. <em>The exiles say: what is turned, is turned.</em></p>
   </div>
   <div class="stats" id="stats"></div>
 </header>
@@ -123,42 +126,102 @@ DAY:"day · turned: night",SEE:"see",EAT:"eat",GIVE:"give · turned: take",GO:"g
 BIG:"big · turned: small",HOT:"hot · turned: cold",OBJ:"marks the object or destination",PL:"plural, ends the noun phrase",NEG:"not, before the verb",
 PAST:"past · turned: future",Q:"question, opens the sentence",GEN:"owner ◇ owned (’s)",LINK:"joins two roots into a new word"};
 const CH=[
-{name:"The first tablets",flavor:"Seven tablets, each a short sentence. Find the nouns, the verbs, and the one small mark that keeps repeating.",
-arch:[["PERSON FISH OBJ SEE","The person sees the fish."],["BIRD FISH OBJ EAT","The bird eats the fish."],["FISH BREAD OBJ EAT","The fish eats the bread."],
-["PERSON HOUSE OBJ MAKE","The person makes the house."],["BIRD TREE OBJ SEE","The bird sees the tree."],["PERSON TREE OBJ GO","The person goes to the tree."],
-["FISH WATER OBJ LOVE","The fish loves the water."]],
-ch:[{t:"d",g:"BIRD PERSON OBJ SEE",o:["The bird sees the person.","The person sees the bird.","The bird eats the person.","The person goes to the bird."]},
-{t:"d",g:"FISH HOUSE OBJ GO",o:["The fish goes to the house.","The fish makes the house.","The house goes to the fish.","The fish sees the house."]},
-{t:"d",g:"BIRD WATER OBJ LOVE",o:["The bird loves the water.","The water loves the bird.","The bird goes to the water.","The bird eats the water."]},
-{t:"e",en:"The fish sees the bird.",a:"FISH BIRD OBJ SEE"},{t:"e",en:"The person loves the tree.",a:"PERSON TREE OBJ LOVE"}]},
-{name:"Many and none",flavor:"New marks appear: one for many, one for refusal, and two words that describe. Watch where each one sits.",
-arch:[["PERSON PL BREAD OBJ EAT","The people eat the bread."],["BIRD TREE PL OBJ SEE","The bird sees the trees."],["PERSON FISH OBJ NEG EAT","The person does not eat the fish."],
-["FISH BIG BIRD OBJ EAT","The big fish eats the bird."],["PERSON HOUSE BIG OBJ MAKE","The person makes the big house."],
-["BIRD PL WATER HOT OBJ NEG LOVE","The birds do not love the hot water."],["PERSON BIG PL TREE OBJ GO","The big people go to the tree."]],
-ch:[{t:"d",g:"BIRD PL HOUSE BIG OBJ NEG SEE",o:["The birds do not see the big house.","The bird does not see the big houses.","The birds see the big house.","The big birds do not see the house."]},
-{t:"d",g:"PERSON BIG FISH OBJ NEG LOVE",o:["The big person does not love the fish.","The person does not love the big fish.","The big person loves the fish.","The big fish does not love the person."]},
-{t:"e",en:"The birds eat the hot bread.",a:"BIRD PL BREAD HOT OBJ EAT"},{t:"e",en:"The big bird does not see the trees.",a:"BIRD BIG TREE PL OBJ NEG SEE"}]},
-{name:"Time and the mirror",flavor:"Some tablets were carved with glyphs set upside down. The scribes did not make mistakes.",
-arch:[["PERSON BREAD OBJ EAT PAST","The person ate the bread."],["BIRD PL TREE OBJ GO PAST","The birds went to the tree."],["PERSON HOUSE OBJ MAKE ~PAST","The person will make the house."],
-["FISH ~BIG WATER OBJ LOVE","The small fish loves the water."],["PERSON BREAD OBJ GIVE PAST","The person gave the bread."],["PERSON BREAD OBJ ~GIVE PAST","The person took the bread."],
-["BIRD WATER ~HOT OBJ NEG LOVE","The bird does not love the cold water."],["DAY PERSON PL HOUSE OBJ GO","By day, the people go to the house."],["~DAY BIRD PL NEG SEE","At night, the birds do not see."]],
-ch:[{t:"d",g:"~DAY PERSON TREE OBJ ~GO PAST",o:["At night, the person left the tree.","At night, the person went to the tree.","By day, the person left the tree.","At night, the person will leave the tree."]},
-{t:"d",g:"BIRD ~BIG PL BREAD OBJ ~GIVE ~PAST",o:["The small birds will take the bread.","The big birds will take the bread.","The small birds took the bread.","The small birds will give the bread."]},
-{t:"d",g:"PERSON FISH OBJ NEG ~LOVE PAST",o:["The person did not fear the fish.","The person did not love the fish.","The person feared the fish.","The fish did not fear the person."]},
-{t:"e",en:"At night, the small fish will leave the cold water.",a:"~DAY FISH ~BIG WATER ~HOT OBJ ~GO ~PAST"},
-{t:"e",en:"The people did not take the big houses.",a:"PERSON PL HOUSE BIG PL OBJ NEG ~GIVE PAST"}]},
-{name:"The exile tablet",flavor:"The last dig. Questions, belongings, and words made of other words. The final tablets use things no example shows directly.",
-arch:[["Q PERSON FISH OBJ SEE PAST","Did the person see the fish?"],["Q BIRD PL BREAD OBJ EAT ~PAST","Will the birds eat the bread?"],["Q ~DAY BIRD PL SEE","At night, do the birds see?"],
-["BIRD PERSON GEN BREAD OBJ EAT PAST","The bird ate the person’s bread."],["PERSON GEN BIRD STONE OBJ SEE","The person’s bird sees the stone."],
-["BIRD PL GEN TREE FIRE OBJ ~LOVE","The birds’ tree fears the fire."],["PERSON PL SKY LINK WATER OBJ LOVE","The people love the rain."],
-["PERSON BIRD LINK HOUSE OBJ SEE PAST","The person saw the nest."],["FIRE TREE OBJ EAT PAST","The fire ate the tree."],["PERSON PL STONE LINK HOUSE OBJ MAKE ~PAST","The people will make the fortress."]],
-ch:[{t:"d",g:"Q PERSON GEN BIRD SKY LINK FIRE OBJ ~LOVE PAST",o:["Did the person’s bird fear the lightning?","Did the person fear the bird’s lightning?","Will the person’s bird fear the lightning?","Did the person’s bird fear the rain?"]},
-{t:"d",g:"~DAY PERSON ~BIG PL ~DAY LINK FIRE PL OBJ SEE",o:["At night, the small people see the stars.","At night, the small people see the fires.","At night, the small person sees the stars.","By day, the small people see the lightning."]},
-{t:"d",g:"Q FIRE PERSON PL GEN BIRD LINK HOUSE OBJ NEG EAT ~PAST",o:["Will the fire not eat the people’s nest?","Will the people’s fire not eat the nest?","Will the fire eat the people’s nest?","Did the fire not eat the people’s nest?"]},
-{t:"e",en:"The people’s fortress will not fear the rain.",a:"PERSON PL GEN STONE LINK HOUSE SKY LINK WATER OBJ NEG ~LOVE ~PAST"},
-{t:"e",en:"At night, did the small bird leave the person’s nest?",a:"Q ~DAY BIRD ~BIG PERSON GEN BIRD LINK HOUSE OBJ ~GO PAST"}]}];
+{name:"The first tablets",flavor:"Seven tablets, each lying beside a carved scene. Find the creatures, the actions, and the one small mark that keeps repeating.",
+arch:["PERSON FISH OBJ SEE","BIRD FISH OBJ EAT","FISH BREAD OBJ EAT","PERSON HOUSE OBJ MAKE","BIRD TREE OBJ SEE","PERSON TREE OBJ GO","FISH WATER OBJ LOVE"],
+ch:[{t:"d",g:"BIRD PERSON OBJ SEE",o:["PERSON BIRD OBJ SEE","BIRD PERSON OBJ EAT","PERSON BIRD OBJ GO"]},
+{t:"d",g:"FISH HOUSE OBJ GO",o:["FISH HOUSE OBJ MAKE","HOUSE FISH OBJ GO","FISH HOUSE OBJ SEE"]},
+{t:"d",g:"BIRD WATER OBJ LOVE",o:["WATER BIRD OBJ LOVE","BIRD WATER OBJ GO","BIRD WATER OBJ EAT"]},
+{t:"e",a:"FISH BIRD OBJ SEE"},{t:"e",a:"PERSON TREE OBJ LOVE"}]},
+{name:"Many and none",flavor:"New marks appear: one for many, one for refusal, and two that describe. Watch where each one sits.",
+arch:["PERSON PL BREAD OBJ EAT","BIRD TREE PL OBJ SEE","PERSON FISH OBJ NEG EAT","FISH BIG BIRD OBJ EAT","PERSON HOUSE BIG OBJ MAKE","BIRD PL WATER HOT OBJ NEG LOVE","PERSON BIG PL TREE OBJ GO"],
+ch:[{t:"d",g:"BIRD PL HOUSE BIG OBJ NEG SEE",o:["BIRD HOUSE BIG PL OBJ NEG SEE","BIRD PL HOUSE BIG OBJ SEE","BIRD BIG PL HOUSE OBJ NEG SEE"]},
+{t:"d",g:"PERSON BIG FISH OBJ NEG LOVE",o:["PERSON FISH BIG OBJ NEG LOVE","PERSON BIG FISH OBJ LOVE","FISH BIG PERSON OBJ NEG LOVE"]},
+{t:"e",a:"BIRD PL BREAD HOT OBJ EAT"},{t:"e",a:"BIRD BIG TREE PL OBJ NEG SEE"}]},
+{name:"Time and the mirror",flavor:"Some glyphs were carved upside down. The scribes did not make mistakes. Watch the sky, and the line along the bottom of each scene.",
+arch:["PERSON BREAD OBJ EAT PAST","BIRD PL TREE OBJ GO PAST","PERSON HOUSE OBJ MAKE ~PAST","FISH ~BIG WATER OBJ LOVE","PERSON BREAD OBJ GIVE PAST","PERSON BREAD OBJ ~GIVE PAST","BIRD WATER ~HOT OBJ NEG LOVE","DAY PERSON PL HOUSE OBJ GO","~DAY BIRD PL NEG SEE"],
+ch:[{t:"d",g:"~DAY PERSON TREE OBJ ~GO PAST",o:["~DAY PERSON TREE OBJ GO PAST","DAY PERSON TREE OBJ ~GO PAST","~DAY PERSON TREE OBJ ~GO ~PAST"]},
+{t:"d",g:"BIRD ~BIG PL BREAD OBJ ~GIVE ~PAST",o:["BIRD BIG PL BREAD OBJ ~GIVE ~PAST","BIRD ~BIG PL BREAD OBJ ~GIVE PAST","BIRD ~BIG PL BREAD OBJ GIVE ~PAST"]},
+{t:"d",g:"PERSON FISH OBJ NEG ~LOVE PAST",o:["PERSON FISH OBJ NEG LOVE PAST","PERSON FISH OBJ ~LOVE PAST","FISH PERSON OBJ NEG ~LOVE PAST"]},
+{t:"e",a:"~DAY FISH ~BIG WATER ~HOT OBJ ~GO ~PAST"},{t:"e",a:"PERSON PL HOUSE BIG PL OBJ NEG ~GIVE PAST"}]},
+{name:"The exile tablet",flavor:"The last dig. Questions, belongings, and words built from other words. The final tablets use things no scene shows directly.",
+arch:["Q PERSON FISH OBJ SEE PAST","Q BIRD PL BREAD OBJ EAT ~PAST","Q ~DAY BIRD PL SEE","BIRD PERSON GEN BREAD OBJ EAT PAST","PERSON GEN BIRD STONE OBJ SEE","BIRD PL GEN TREE FIRE OBJ ~LOVE","PERSON PL SKY LINK WATER OBJ LOVE","PERSON BIRD LINK HOUSE OBJ SEE PAST","FIRE TREE OBJ EAT PAST","PERSON PL STONE LINK HOUSE OBJ MAKE ~PAST"],
+ch:[{t:"d",g:"Q PERSON GEN BIRD SKY LINK FIRE OBJ ~LOVE PAST",o:["Q PERSON BIRD GEN SKY LINK FIRE OBJ ~LOVE PAST","Q PERSON GEN BIRD SKY LINK FIRE OBJ ~LOVE ~PAST","Q PERSON GEN BIRD SKY LINK WATER OBJ ~LOVE PAST"]},
+{t:"d",g:"~DAY PERSON ~BIG PL ~DAY LINK FIRE PL OBJ SEE",o:["~DAY PERSON ~BIG PL FIRE PL OBJ SEE","~DAY PERSON ~BIG ~DAY LINK FIRE PL OBJ SEE","DAY PERSON ~BIG PL SKY LINK FIRE OBJ SEE"]},
+{t:"d",g:"Q FIRE PERSON PL GEN BIRD LINK HOUSE OBJ NEG EAT ~PAST",o:["Q PERSON PL GEN FIRE BIRD LINK HOUSE OBJ NEG EAT ~PAST","Q FIRE PERSON PL GEN BIRD LINK HOUSE OBJ EAT ~PAST","Q FIRE PERSON PL GEN BIRD LINK HOUSE OBJ NEG EAT PAST"]},
+{t:"e",a:"PERSON PL GEN STONE LINK HOUSE SKY LINK WATER OBJ NEG ~LOVE ~PAST"},{t:"e",a:"Q ~DAY BIRD ~BIG PERSON GEN BIRD LINK HOUSE OBJ ~GO PAST"}]}];
 
-const KEY="exile-tongue-v1";
+/* ---- scenes: parsed from the glyphs, so a picture always matches its tablet ---- */
+const ADJ=new Set(["BIG","~BIG","HOT","~HOT"]),VERB=new Set(["SEE","EAT","MAKE","GO","~GO","LOVE","~LOVE","GIVE","~GIVE"]);
+function parse(str){
+  const t=str.split(" ");let i=0;const r={q:false,time:null,tense:"now",neg:false,obj:null};
+  if(t[i]==="Q"){r.q=true;i++}
+  if((t[i]==="DAY"||t[i]==="~DAY")&&t[i+1]!=="LINK"){r.time=t[i]==="DAY"?"day":"night";i++}
+  const noun=()=>{let n=t[i++];if(t[i]==="LINK"){n+="-"+t[i+1];i+=2}return n};
+  const np=()=>{const n=noun();let adj=null,pl=false;if(ADJ.has(t[i]))adj=t[i++];if(t[i]==="PL"){pl=true;i++}
+    if(t[i]==="GEN"){i++;const o=np();o.own={n,pl};return o}return {n,adj,pl}};
+  r.subj=np();
+  if(t[i]!=="NEG"&&!VERB.has(t[i])){r.obj=np();if(t[i]==="OBJ")i++}
+  if(t[i]==="NEG"){r.neg=true;i++}
+  r.verb=t[i++];
+  if(t[i]==="PAST")r.tense="past";else if(t[i]==="~PAST")r.tense="fut";
+  return r;
+}
+const CLOUD=`<path d="M-20 6a9 9 0 0 1 4-16 12 12 0 0 1 22-3 9 9 0 0 1 14 9 7 7 0 0 1-2 10z" fill="#fff" stroke="#8fa2b8" stroke-width="2"/>`;
+const ICON={
+PERSON:`<g stroke="#2b2f37" stroke-width="3" fill="none" stroke-linecap="round"><path d="M0-11v16M-10-3h20M0 5l-8 14M0 5l8 14"/><circle cx="0" cy="-17" r="6" fill="#f1c9a5"/></g>`,
+BIRD:`<path d="M-12 0l-10-6v12z" fill="#b8402a"/><ellipse cx="0" cy="2" rx="14" ry="9" fill="#e0583a"/><path d="M4 0l-8-12-4 12z" fill="#b8402a"/><circle cx="13" cy="-6" r="6" fill="#e0583a"/><path d="M19-8l7 2-7 2z" fill="#f2b33d"/><circle cx="14" cy="-7" r="1.4" fill="#222"/><path d="M-3 11v7M3 11v7" stroke="#8a5a2b" stroke-width="2"/>`,
+FISH:`<path d="M-14 0l-10-9v18z" fill="#2f73b0"/><ellipse cx="2" cy="0" rx="17" ry="10" fill="#4aa3e0"/><circle cx="11" cy="-3" r="1.8" fill="#123"/>`,
+WATER:`<ellipse cx="0" cy="8" rx="25" ry="10" fill="#4aa3e0"/><path d="M-16 6q4-4 8 0t8 0 8 0 8 0" stroke="#d6efff" stroke-width="2" fill="none"/>`,
+FIRE:`<path d="M0-22c6 10 16 14 12 26a12 12 0 0 1-24 0c-2-9 6-12 4-20 4 3 6 6 8 8z" fill="#f08a24"/><path d="M0 0c3 5 7 7 5 12a5 5 0 0 1-10 0c0-5 3-6 5-12z" fill="#ffd34d"/>`,
+STONE:`<path d="M-20 16l-3-12 10-12h16l13 8 3 16z" fill="#8d8f96"/><path d="M-10-2l6 6" stroke="#6d6f76" stroke-width="2"/>`,
+TREE:`<rect x="-3" y="0" width="6" height="20" fill="#7a5233"/><circle cx="0" cy="-8" r="15" fill="#3f9b52"/>`,
+SKY:CLOUD,
+HOUSE:`<rect x="-16" y="-4" width="32" height="24" fill="#d9a066"/><path d="M-20-4l20-18 20 18z" fill="#a8452f"/><rect x="-4" y="8" width="8" height="12" fill="#5a3a22"/>`,
+BREAD:`<path d="M-20 12c0-14 8-18 20-18s20 4 20 18z" fill="#d79a4e"/><path d="M-8 0l4 6M2-2l4 6M12 2l3 5" stroke="#a86b2a" stroke-width="2.5" stroke-linecap="round"/>`,
+"SKY-WATER":`<g transform="translate(0 -8)">${CLOUD}</g><path d="M-10 8l-3 7M0 10l-3 7M10 8l-3 7" stroke="#2f73b0" stroke-width="3" stroke-linecap="round"/>`,
+"SKY-FIRE":`<g transform="translate(0 -10)">${CLOUD}</g><path d="M3 0l-9 12h7l-5 11 14-15h-7l5-8z" fill="#f5c518" stroke="#b8860b" stroke-width="1"/>`,
+"BIRD-HOUSE":`<path d="M-22 2q22 22 44 0z" fill="#8a5a2b"/><ellipse cx="-7" cy="-1" rx="5" ry="6" fill="#f3efe4"/><ellipse cx="5" cy="-2" rx="5" ry="6" fill="#e3dac4"/><path d="M-22 2q22 10 44 0" stroke="#5d3b1a" stroke-width="2" fill="none"/>`,
+"STONE-HOUSE":`<path d="M-24 20v-28h7v-7h6v7h7v-7h8v7h7v-7h6v7h7v28z" fill="#9a9ca3"/><path d="M-5 20v-10a5 5 0 0 1 10 0v10z" fill="#4a4c52"/>`,
+"~DAY-FIRE":`<polygon points="0,-20 5,-6 19,-6 8,3 12,17 0,8 -12,17 -8,3 -19,-6 -5,-6" fill="#f5c518" stroke="#b8860b" stroke-width="1.5"/>`};
+const ARROW=(c,extra)=>`<path d="M-24 0h36" stroke="${c}" stroke-width="4"/><path d="M10-9l14 9-14 9z" fill="${c}"/>${extra||""}`;
+const VICON={
+SEE:`<path d="M-20 0q20-17 40 0q-20 17-40 0z" fill="#fff" stroke="#2b2f37" stroke-width="3"/><circle r="6" fill="#2b2f37"/>`,
+EAT:`<path d="M0 0L16-11A19 19 0 1 0 16 11z" fill="#f2b33d" stroke="#2b2f37" stroke-width="2.5"/><circle cx="-4" cy="-8" r="2" fill="#2b2f37"/><circle cx="24" cy="-2" r="2" fill="#a86b2a"/><circle cx="29" cy="4" r="1.6" fill="#a86b2a"/>`,
+MAKE:`<g transform="rotate(-35)"><rect x="-3" y="-4" width="6" height="28" rx="2" fill="#7a5233"/><rect x="-14" y="-15" width="28" height="11" rx="2" fill="#6b6e75"/></g>`,
+GO:ARROW("#2b2f37",`<ellipse cx="-16" cy="-11" rx="3" ry="5" fill="#2b2f37"/><ellipse cx="-6" cy="-15" rx="3" ry="5" fill="#2b2f37"/><ellipse cx="4" cy="-11" rx="3" ry="5" fill="#2b2f37"/>`),
+GIVE:ARROW("#b8860b",`<rect x="-14" y="-24" width="12" height="12" transform="rotate(45 -8 -18)" fill="#f5c518" stroke="#b8860b" stroke-width="2"/>`),
+LOVE:`<path d="M0 16C-24 0-18-20 0-9C18-20 24 0 0 16z" fill="#e0412a"/>`,
+"~LOVE":`<circle r="16" fill="#f1c9a5" stroke="#2b2f37" stroke-width="2.5"/><circle cx="-6" cy="-4" r="3.5" fill="#fff" stroke="#2b2f37" stroke-width="1.5"/><circle cx="6" cy="-4" r="3.5" fill="#fff" stroke="#2b2f37" stroke-width="1.5"/><ellipse cx="0" cy="8" rx="3.5" ry="4.5" fill="#2b2f37"/><path d="M-26-7l-4 5 4 5M26-7l4 5-4 5M-12-12l6 2M12-12l-6 2" stroke="#2b2f37" stroke-width="2" fill="none"/>`};
+const NAME_OK=k=>ICON[k]!==undefined;
+function ent(np,x,y){
+  const s=np.adj==="BIG"?1.45:np.adj==="~BIG"?0.6:1,ic=ICON[np.n]||"";
+  const one=(dx,dy,k)=>`<g transform="translate(${dx} ${dy}) scale(${k})">${ic}</g>`;
+  let g=np.pl?[[-22,8],[0,-7],[22,8]].map(([dx,dy])=>one(dx*s,dy*s,s*.7)).join(""):one(0,0,s);
+  if(np.adj==="HOT")g+=`<g transform="translate(0 ${-30*s-6})" stroke="#e0412a" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M-9 0q4-4 0-8t0-8M0-2q4-4 0-8t0-8M9 0q4-4 0-8t0-8"/></g>`;
+  if(np.adj==="~HOT")g+=`<g transform="translate(${22*s+8} ${-24*s})" stroke="#3d8fd6" stroke-width="2.5" stroke-linecap="round"><path d="M0-9v18M-8-5l16 10M-8 5l16-10"/></g>`;
+  if(np.own){const o=np.own,oi=ICON[o.n],bx=-26*s-12,by=-30*s-14;
+    const inner=o.pl?[[-7,3],[0,-3],[7,3]].map(([a,b])=>`<g transform="translate(${a} ${b}) scale(.26)">${oi}</g>`).join(""):`<g transform="scale(.4)">${oi}</g>`;
+    g+=`<path d="M${bx+10} ${by+10}L${-8*s} ${-12*s}" stroke="#2b2f37" stroke-width="2" stroke-dasharray="3 3"/><g transform="translate(${bx} ${by})"><circle r="15" fill="#fff" stroke="#2b2f37" stroke-width="2"/>${inner}</g>`}
+  return `<g transform="translate(${x} ${y}) scale(1.3)">${g}</g>`;
+}
+function scene(str){
+  const r=parse(str),night=r.time==="night",day=r.time==="day";
+  const bg=night?"#1e2650":day?"#cfe6f5":"#efe9dc",gr=night?"#2d3667":day?"#b5d39a":"#ddd0b4",ink=night?"#e9e7e2":"#2b2f37";
+  let h=`<rect width="320" height="200" fill="${bg}"/><rect y="158" width="320" height="42" fill="${gr}"/>`;
+  if(day)h+=`<g transform="translate(290 30)"><circle r="13" fill="#f5c518"/><path d="M0-22v5M0 17v5M-22 0h5M17 0h5M-15-15l4 4M11 11l4 4M15-15l-4 4M-11 11l-4 4" stroke="#f5c518" stroke-width="3" stroke-linecap="round"/></g>`;
+  if(night)h+=`<circle cx="290" cy="30" r="13" fill="#f3efe4"/><circle cx="297" cy="25" r="12" fill="${bg}"/>`;
+  if(r.q)h+=`<text x="14" y="52" font-size="46" font-family="Marcellus,Georgia,serif" fill="#d6452b">?</text>`;
+  const vk=r.verb.replace("~",""),flip=r.verb==="~GO"||r.verb==="~GIVE";
+  const vi=r.verb==="~LOVE"?VICON["~LOVE"]:VICON[vk]||"";
+  const vx=r.obj?160:205,sx=r.obj?78:112;
+  h+=ent(r.subj,sx,124);
+  if(r.obj)h+=ent(r.obj,246,124);
+  h+=`<g transform="translate(${vx} 98) scale(1.15)"><g transform="scale(${flip?-1:1} 1)">${vi}</g>${r.neg?'<circle r="27" fill="none" stroke="#e0412a" stroke-width="5"/><path d="M-19-19l38 38" stroke="#e0412a" stroke-width="5"/>':""}</g>`;
+  const ti={past:0,now:1,fut:2}[r.tense];
+  h+=`<g transform="translate(244 184)"><path d="M0 0h56" stroke="${ink}" stroke-width="2"/>${[0,28,56].map((x,j)=>`<circle cx="${x}" r="${j===ti?6:3}" fill="${j===ti?"#d6452b":ink}"/>`).join("")}</g>`;
+  return `<svg class="scene" viewBox="0 0 320 200" role="img" aria-label="Carved scene">${h}</svg>`;
+}
+const KEY="exile-tongue-v2";
 const fresh=()=>({ch:0,ci:0,score:0,seals:5,labels:{},rev:{},chStart:0,intro:true,showNotes:true,done:false});
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||typeof S.ch!=="number")S=fresh();
@@ -183,7 +246,7 @@ const tile=t=>`<span class="${cls(t)}">${inner(t)}</span>`;
 const row=s=>s.split(" ").map(tile).join("");
 function known(){
   const last=S.done?CH.length-1:S.ch,set=new Set();
-  for(let c=0;c<=last;c++)for(const [g] of CH[c].arch)g.split(" ").forEach(t=>set.add(base(t)));
+  for(let c=0;c<=last;c++)for(const g of CH[c].arch)g.split(" ").forEach(t=>set.add(base(t)));
   return [...set].sort((a,b)=>hash(a+last)-hash(b+last));
 }
 const sealSvg=on=>`<svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="${on?"#d6452b":"none"}" stroke="#d6452b" stroke-width="1.5"/>${on?'<path d="M7 11h8M11 7v8" stroke="#fff3" stroke-width="1.5"/>':'<path d="M6 6l10 10" stroke="#d6452b" stroke-width="1.5"/>'}</svg>`;
@@ -194,11 +257,10 @@ function renderStats(){
   <div class="stat"><span>Seals left</span><div class="seals" aria-label="${S.seals} of 5 seals">${[0,1,2,3,4].map(i=>sealSvg(i<S.seals)).join("")}</div></div>`;
 }
 function renderArchive(){
-  const last=S.done?CH.length-1:S.ch;let h="";
-  for(let c=last;c>=0;c--){
-    h+=`<h3>Dig ${c+1}: ${CH[c].name}</h3>`+CH[c].arch.map(([g,en])=>`<div class="tab${c===last&&!S.done?" new":""}"><div class="slab">${row(g)}</div><p>${en}</p></div>`).join("");
-  }
-  $("archive").innerHTML=h;
+  const last=S.done?CH.length-1:S.ch,all=[];
+  for(let c=0;c<=last;c++)CH[c].arch.forEach(g=>all.push({g,isNew:c===last&&!S.done}));
+  all.sort((a,b)=>hash(a.g+"#"+last)-hash(b.g+"#"+last));
+  $("archive").innerHTML=`<h3>The dig site</h3><p class="note">${all.length} tablets, jumbled as found. Tablets from this dig have a blue rim.</p><div class="arch">`+all.map(e=>`<div class="tab${e.isNew?" new":""}"><div class="slab">${row(e.g)}</div>${scene(e.g)}</div>`).join("")+`</div>`;
 }
 function renderNotebook(){
   $("shownotes").checked=!!S.showNotes;
@@ -209,7 +271,7 @@ function renderStage(){
   const st=$("stage");
   if(S.done){
     const r=S.score>=2100?"Archaeologist of the exile":S.score>=1500?"Fluent wanderer":S.score>=900?"Survivor":"Barely returned";
-    st.innerHTML=`<div class="intro"><div class="meta">All four digs deciphered</div><div class="big-n">${S.score}</div><h2>${r}</h2><p>You read the tongue of the exiles. The best possible score is 2300, so there’s room to go back and beat it with fewer cracked seals and fewer lanterns.</p><button class="btn pri" data-a="restart">Play again</button></div>`;return;
+    st.innerHTML=`<div class="intro"><div class="meta">All four digs deciphered</div><div class="big-n">${S.score}</div><h2>${r}</h2><p>You read the tongue of the exiles from pictures alone. The best possible score is 2300, so there’s room to go back and beat it with fewer cracked seals and fewer lanterns.</p><button class="btn pri" data-a="restart">Play again</button></div>`;return;
   }
   if(S.seals<=0){
     st.innerHTML=`<div class="intro"><div class="meta">Dig ${S.ch+1}</div><h2>You have been exiled</h2><p>Every seal is cracked. The tablets of this dig are buried again. Your notebook stays with you.</p><button class="btn pri" data-a="retry">Dig again with 3 seals</button></div>`;return;
@@ -220,13 +282,13 @@ function renderStage(){
   }
   const c=cur(),n=C.ch.length;
   if(!T.order){T.order=[0,1,2,3].sort(()=>Math.random()-.5)}
-  let h=`<div class="meta"><span>Sealed tablet ${S.ci+1} of ${n}</span><span>${c.t==="d"?"Read it":"Carve it"}</span></div>`;
+  let h=`<div class="meta"><span>Sealed tablet ${S.ci+1} of ${n}</span><span>${c.t==="d"?"Read it: pick the scene":"Carve it: write the glyphs"}</span></div>`;
   if(c.t==="d"){
-    h+=`<div class="slab big">${row(c.g)}</div><div class="opts">${T.order.map(i=>{const bad=T.wrong.includes(i),good=T.solved&&i===0;return `<button class="opt${bad?" bad":""}${good?" good":""}" data-o="${i}"${T.solved||bad?" disabled":""}>${c.o[i]}</button>`}).join("")}</div>`;
+    h+=`<div class="slab big">${row(c.g)}</div><p class="note">Which scene does this tablet show?</p><div class="opts">${T.order.map(i=>{const bad=T.wrong.includes(i),good=T.solved&&i===0;return `<button class="opt${bad?" bad":""}${good?" good":""}" data-o="${i}" aria-label="Scene ${T.order.indexOf(i)+1}"${T.solved||bad?" disabled":""}>${scene(i===0?c.g:c.o[i-1])}</button>`}).join("")}</div>`;
   }else{
     const comp=T.comp.length?T.comp.map((t,j)=>`<button class="${cls(t)} ct${T.sel===j?" sel":""}" data-j="${j}" aria-label="Carved glyph ${j+1}, select">${inner(t)}</button>`).join(""):`<span class="ph">Tap glyphs below to carve them here</span>`;
     const dis=T.solved?" disabled":"";
-    h+=`<p class="prompt">“${c.en}”</p><div class="slab big" id="comp">${comp}</div>
+    h+=`<div class="prompt">${scene(c.a)}</div><p class="note">Carve the tablet that goes with this scene.</p><div class="slab big" id="comp">${comp}</div>
     <div class="tools"><button class="btn" data-a="turn"${dis||(T.comp.length?"":" disabled")}>Turn ↻</button><button class="btn" data-a="left"${dis}>◀</button><button class="btn" data-a="right"${dis}>▶</button><button class="btn" data-a="del"${dis}>Remove</button><button class="btn" data-a="clear"${dis}>Clear</button></div>
     <div class="pal">${known().map(k=>`<button class="${cls(k)} pt" data-k="${k}" aria-label="Add glyph"${dis}>${gsvg(k,false)}</button>`).join("")}</div>
     <div class="actions"><button class="btn pri" data-a="check"${dis}>Seal the tablet</button><button class="btn warn" data-a="reveal"${dis}>Reveal answer (costs a seal)</button></div>`;
