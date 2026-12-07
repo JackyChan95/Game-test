@@ -1,5 +1,7 @@
 # Bunker Lanes
 
+> This repo also holds **[Riposte](riposte/)**, a one-file mobile boss-duel game about parrying and dodging. See `riposte/README.md`.
+
 A short, turn-based lane strategy game for one player against a simple AI.
 Built with Expo (SDK 58), React Native and TypeScript.
 
