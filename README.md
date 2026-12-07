@@ -3,6 +3,9 @@
 A short, turn-based lane strategy game for one player against a simple AI.
 Built with Expo (SDK 58), React Native and TypeScript.
 
+> This repository also holds **Smaller on the Inside**, a browser escape room that needs no build:
+> open [`escape-room/index.html`](escape-room/index.html), or see [`escape-room/README.md`](escape-room/README.md).
+
 ## Run it
 
 ```bash

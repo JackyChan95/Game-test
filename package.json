@@ -27,6 +27,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
+    "test:escape": "node --test escape-room/test/*.test.js",
     "typecheck": "tsc --noEmit"
   },
   "private": true,
