@@ -22,7 +22,8 @@ when you are not.
 - **The model:** click it on the workbench to lift it. Turn it on its turntable with the arrow
   buttons, a swipe, or the ← → keys. Your room turns with it.
 - **Hints:** press the Hint button (or **H**). Each press gives a plainer hint for what to do next.
-- **Keys:** **Esc** closes things, **M** mutes.
+- **Keyboard:** **Tab** moves between the things you can click, **Enter** or **Space** uses one,
+  **Esc** closes things and **M** mutes.
 - Progress saves in your browser.
 
 On a phone held upright, the room is wider than the screen: swipe or use the side arrows to look around.

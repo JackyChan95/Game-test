@@ -647,9 +647,11 @@
   function glassFront(c) {
     const s = c.s;
     let o = poly([[180, 0], [420, 0], [130, 1000], [-110, 1000]], 'fill="url(#g-sheen)"') + poly([[560, 0], [640, 0], [350, 1000], [270, 1000]], 'fill="url(#g-sheen)"');
-    if (s.fireOut) {
+    // Steam fogs the glass when the fire is drowned; the night air through the open door clears it again.
+    if (s.fireOut && (!s.escaped || an(c, 'door', 1500) != null)) {
       const fog = R(0, 0, 1290, 1000, 'fill="#f1ede4" opacity=".1"') + El(560, 410, 380, 190, 'fill="url(#g-fog)"');
-      o += '<g' + aAttr(c, 'fog', 3500, 'a-fog') + '><g mask="url(#m-fog)">' + fog + '</g></g>';
+      const life = s.escaped ? aAttr(c, 'door', 1500, 'a-fadeout') : aAttr(c, 'fog', 3500, 'a-fog');
+      o += '<g' + life + '><g mask="url(#m-fog)">' + fog + '</g></g>';
     }
     if (c.lod) {
       o += '<text class="t-sign" font-size="92" fill="url(#g-gold)" stroke="#3a2a10" stroke-width="2.5" paint-order="stroke" letter-spacing="4"><textPath href="#arc-a" startOffset="50%" text-anchor="middle">H. THIMBLE</textPath></text>';

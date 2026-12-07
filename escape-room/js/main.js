@@ -45,6 +45,11 @@
   const svg = (w, h, inner, cls) => '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 ' + w + ' ' + h + '">' + inner + '</svg>';
   const itemName = (id) => (E.ITEMS[id] ? E.ITEMS[id].name : id);
 
+  // Move focus only right after a click or key press: a sandboxed frame refuses focus otherwise, and logs it.
+  function focusSoft(node) {
+    const ua = navigator.userActivation;
+    if (node && (!ua || ua.isActive)) node.focus({ preventScroll: true });
+  }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* fine without it */ }
   }
@@ -98,16 +103,52 @@
 
   // ------------------------------------------------------------- render
   function render() {
+    const key = focusKey();
     renderRoom();
     if (view === 'model') renderModel();
     else if (view) renderView();
     renderInv();
     S.setFire(mode === 'play' && !state.fireOut);
+    refocus(key);
+  }
+
+  // Hotspots are SVG shapes. Each gets a name and a place in the tab order, so the game can be
+  // played from the keyboard (Enter or Space uses one); only one shape per hotspot is a tab stop.
+  function arm(root, seen) {
+    seen = seen || new Set();
+    root.querySelectorAll('.hs[data-h],.hs[data-dial]').forEach((n) => {
+      const d = n.dataset;
+      const id = d.h || (n.tagName === 'circle' ? '' : 'dial' + d.dial + d.d);
+      if (!id || seen.has(id) || id === 'm.turntable') return;
+      seen.add(id);
+      n.setAttribute('tabindex', '0');
+      n.setAttribute('role', 'button');
+      n.setAttribute('aria-label', d.h ? E.NAMES[d.h] || d.h : 'Turn the ' + E.SYMBOLS[d.dial] + ' dial ' + (d.d > 0 ? 'up' : 'down'));
+    });
+  }
+  // A re-render replaces the shapes; the one with the same name gets the focus back.
+  function focusKey() {
+    const f = document.activeElement;
+    if (!f || !f.dataset || !el.viewport.contains(f)) return null;
+    if (f.dataset.h) return '[data-h="' + f.dataset.h + '"]';
+    if (f.dataset.dial != null) return '[data-dial="' + f.dataset.dial + '"][data-d="' + f.dataset.d + '"]';
+    return null;
+  }
+  // Only for someone playing from the keyboard: a mouse player gets no focus ring.
+  let keyboardNav = false;
+  document.addEventListener('keydown', (e) => { if (/^(Tab|Enter| |Escape|Arrow)/.test(e.key)) keyboardNav = true; }, true);
+  document.addEventListener('pointerdown', () => { keyboardNav = false; }, true);
+  function refocus(key) {
+    const a = document.activeElement;
+    if (!keyboardNav || !key || (a && a !== document.body)) return;
+    const n = el.viewport.querySelector(key + '[tabindex]');
+    if (n) focusSoft(n);
   }
 
   function renderRoom() {
     if (mode === 'ending') return;
     el.room.innerHTML = A.room({ s: state, px: pxRoom, interactive: mode === 'play', depth: 0, anim });
+    if (mode === 'play') arm(el.room);
   }
 
   function renderInv() {
@@ -177,13 +218,17 @@
     },
   };
 
+  let backTo = null;
   function openView(name) {
     hideTip();
+    if (!view) backTo = focusKey();
+    el.pan.inert = true;
     if (name === 'model') {
       el.ov.hidden = true;
       el.mv.hidden = false;
       view = 'model';
       renderModel();
+      focusSoft(el.mv);
     } else {
       if (!VIEWS[name]) return;
       el.mv.hidden = true;
@@ -192,7 +237,7 @@
       el.ov.hidden = false;
       el.ov.dataset.kind = VIEWS[name].svg ? 'pic' : 'paper';
       renderView();
-      el.ovBox.focus({ preventScroll: true });
+      focusSoft(el.ovBox);
     }
     S.play('open');
   }
@@ -202,13 +247,17 @@
     view = null;
     el.ov.hidden = true;
     el.mv.hidden = true;
+    el.pan.inert = false;
     hideTip();
+    const a = document.activeElement;
+    if (keyboardNav && (!a || a === document.body || el.viewport.contains(a))) { if (a && a !== document.body) a.blur(); refocus(backTo); }
   }
 
   function renderView() {
     const v = VIEWS[view];
     el.ovTitle.textContent = v.title;
     el.ovBody.innerHTML = v.svg ? svg(1000, 700, v.svg(), 'cu') : v.html();
+    arm(el.ovBody);
   }
 
   // ------------------------------------------------ the model, in 3D
@@ -270,6 +319,9 @@
       if (faceSvg[id] !== html) { faceSvg[id] = html; faceEls[id].innerHTML = html; }
     });
     el.house.style.transform = 'rotateX(-20deg) rotateY(' + angle + 'deg)';
+    const side = E.FACING[((state.orientation % 4) + 4) % 4], seen = new Set();
+    MF.forEach(([id]) => faceEls[id].querySelectorAll('[tabindex]').forEach((n) => n.removeAttribute('tabindex')));
+    [side, 'p' + side[0], 'top', 'ct'].forEach((id) => faceEls[id] && arm(faceEls[id], seen));
   }
 
   // ------------------------------------------------------------ actions
@@ -429,6 +481,11 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('input,textarea')) return;
+    if ((e.key === 'Enter' || e.key === ' ') && mode === 'play' && e.target instanceof SVGElement && e.target.matches('[data-h],[data-dial]')) {
+      e.preventDefault();
+      e.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      return;
+    }
     if (e.key === 'Escape') {
       if (!el.dlg.hidden) closeDialog();
       else if (!el.menu.hidden) toggleMenu(false);
@@ -504,10 +561,15 @@
     dlgActions = buttons.map((b) => b[1]);
     el.dlgBtns.innerHTML = buttons.map((b, i) => '<button class="btn' + (b[2] ? ' ' + b[2] : '') + '" data-b="' + i + '">' + b[0] + '</button>').join('');
     el.dlg.hidden = false;
+    el.app.inert = true;
     const first = el.dlgBtns.querySelector('button');
-    if (first) first.focus();
+    focusSoft(first);
   }
-  function closeDialog() { el.dlg.hidden = true; }
+  function closeDialog() {
+    el.dlg.hidden = true;
+    el.app.inert = mode !== 'play';
+    if (mode === 'play') focusSoft(el.menuBtn);
+  }
   el.dlgBtns.addEventListener('click', (e) => {
     const b = e.target.closest('[data-b]');
     if (b && dlgActions[+b.dataset.b]) dlgActions[+b.dataset.b]();
@@ -545,6 +607,7 @@
 
   function showTitle() {
     mode = 'title';
+    el.app.inert = true;
     const saved = loadSaved();
     el.title.hidden = false;
     el.title.classList.remove('gone');
@@ -558,7 +621,7 @@
       '<p class="lede">A puzzle box of a workshop, inside a model of itself, inside a model of that.</p>' +
       '<div class="row">' + (cont ? '<button class="btn primary" data-t="continue">Continue</button><button class="btn" data-t="new">Begin again</button>' : '<button class="btn primary" data-t="new">Begin</button>') + '</div>' +
       '<p class="small">Best with sound. Your progress is saved in this browser.</p>';
-    el.titleCard.querySelector('button').focus({ preventScroll: true });
+    focusSoft(el.titleCard.querySelector('button'));
     el.titleCard.onclick = (e) => {
       const b = e.target.closest('[data-t]');
       if (!b) return;
@@ -576,7 +639,7 @@
       '<p>Miss Thimble had a sharp nose, sharper eyes and a pot of tea that smelled of almonds. You remember the second cup. You remember the room getting rather large.</p>' +
       '<p>You wake on the rug of her workshop. The door is shut. The fire is lit. And on the workbench sits a perfect model of the very room you are standing in.</p>' +
       '</div><div class="row"><button class="btn primary" data-t="wake">Wake up</button></div>';
-    el.titleCard.querySelector('button').focus({ preventScroll: true });
+    focusSoft(el.titleCard.querySelector('button'));
   }
 
   function startGame(s, msg) {
@@ -584,6 +647,8 @@
     angle = -90 * state.orientation;
     held = null; view = null; anims = {};
     el.ov.hidden = true; el.mv.hidden = true; el.end.hidden = true;
+    el.app.inert = false;
+    el.pan.inert = false;
     mode = 'play';
     stopZoom();
     el.title.classList.add('gone');
@@ -634,7 +699,8 @@
     el.endStats.textContent = mins + (mins === 1 ? ' minute' : ' minutes') + ' · ' + state.moves + ' moves · ' +
       (state.hintsUsed ? state.hintsUsed + (state.hintsUsed === 1 ? ' hint' : ' hints') : 'no hints');
     el.end.hidden = false;
-    el.end.querySelector('button').focus({ preventScroll: true });
+    el.app.inert = true;
+    focusSoft(el.end.querySelector('button'));
   }
   el.end.addEventListener('click', (e) => { if (e.target.closest('[data-e="again"]')) restart(); });
 

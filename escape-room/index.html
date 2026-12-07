@@ -44,6 +44,8 @@ body.panning #pan::-webkit-scrollbar{display:none}
 .hs{fill:transparent;cursor:pointer}
 @media (hover:hover){.hs:hover{fill:rgba(255,236,190,.07)}}
 body.holding .hs{cursor:crosshair}
+#mv:focus-visible,#ov-box:focus-visible{outline:none}
+.hs:focus-visible{outline:none;fill:rgba(241,217,143,.2);stroke:#f1d98f;stroke-width:3px;vector-effect:non-scaling-stroke}
 .pan{position:absolute;top:50%;width:44px;height:64px;margin-top:-32px;border:0;border-radius:10px;background:rgba(12,18,15,.72);color:var(--gold2);font-size:30px;line-height:1;cursor:pointer;z-index:4}
 .pan-l{left:6px}.pan-r{right:6px}
 body:not(.panning) .pan{display:none}
@@ -183,7 +185,7 @@ body.side .slot{width:46px;height:46px}
 
   <main id="window" class="window">
     <div id="viewport">
-      <div id="pan"><div id="stage"><svg id="room" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Hester Thimble’s workshop"></svg></div></div>
+      <div id="pan"><div id="stage"><svg id="room" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Hester Thimble’s workshop"></svg></div></div>
       <button id="pan-l" class="pan pan-l" type="button" aria-label="Look left">‹</button>
       <button id="pan-r" class="pan pan-r" type="button" aria-label="Look right">›</button>
       <div id="ov" class="ov" hidden>
@@ -192,7 +194,7 @@ body.side .slot{width:46px;height:46px}
           <div id="ov-body"></div>
         </div>
       </div>
-      <div id="mv" class="mv" hidden>
+      <div id="mv" class="mv" tabindex="-1" hidden>
         <p class="mv-cap">The model</p>
         <div id="scene" class="scene"><div id="house" class="house"></div></div>
         <button class="rot rot-l" type="button" data-rot="1" aria-label="Turn the model left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M17 3v4.5h-4.5"/></svg></button>
