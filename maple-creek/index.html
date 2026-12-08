@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maple Creek Town Builder</title>
+<meta name="claude:search" content="A turn-based town-building game that teaches economics. You are the town government of a small settlement: zone homes, shops and factories, build power, water, sewage and garbage service, fund fire, police, ambulance, schools and parks, set tax rates and borrow money, then end each quarter to see growth, budgets, events and social stability. Illustrated tile map with a budget ledger, advisor tips and unlockable economics lessons, similar to a simple city builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* VOICE occasion: a friendly civics game, warm and lively but clear enough to learn from
+   IDEA a town planner's map pinned beside the town ledger
+   PICTURE the illustrated tile map of the town itself, growing quarter by quarter
+   COLOUR meadow green field, river blue, ledger white panels, brick red for trouble, gold for money
+   TYPE Fredoka for headings and figures, Nunito for text
+   LAYOUT stats strip on top; map left, ledger panel right on a laptop; map then panel on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#dfeccf,#0f1a14);--ink:light-dark(#14251b,#e5efe7);--mute:light-dark(#4f6656,#9fb5a6);--panel:light-dark(#ffffff,#16241c);--line:light-dark(#d5e1d0,#2a3b30);--grass:light-dark(#93c86f,#2f5737);--lawn:light-dark(#a9d585,#38663f);--pave:light-dark(#c9cdc4,#3f4a44);--water:light-dark(#4aa3df,#1f5683);--wave:light-dark(#8fd0f5,#3f86b8);--brick:#c8371e;--gold:#d99a14;--good:#2f8f46;--blue:#2f6fd0;--chip:light-dark(#eef5e9,#1d2e24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:Fredoka,Nunito,sans-serif;font-weight:600;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(16px,2vw);background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:44px;height:44px}
+.brand h1{font-size:26px;line-height:1.05}
+.brand span{color:var(--mute);font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.st{background:var(--chip);border-radius:12px;padding:5px 12px;min-width:96px}
+.st small{display:block;color:var(--mute);font-size:13px;line-height:1.2}
+.st b{font-family:Fredoka,sans-serif;font-weight:600;font-size:19px;white-space:nowrap}
+.st i{font-style:normal;font-size:13px;margin-left:4px;white-space:nowrap}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:3px}
+.meter>span{display:block;height:100%;border-radius:4px}
+.next{background:var(--good);color:#fff;border:0;border-radius:14px;padding:12px 22px;font-family:Fredoka,sans-serif;font-size:19px;min-height:48px;box-shadow:0 3px 0 #1e6a31}
+.next:active{transform:translateY(2px);box-shadow:0 1px 0 #1e6a31}
+.next:disabled{background:var(--mute);box-shadow:none;cursor:default}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px;padding:14px max(16px,2vw) 24px;max-width:1440px;margin:0 auto;align-items:start}
+.mapcard{background:var(--panel);border-radius:18px;padding:10px;border:1px solid var(--line)}
+#map{display:block;width:100%;aspect-ratio:14/10;border-radius:12px;touch-action:manipulation;user-select:none}
+.under{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.ov{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
+.ov.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.advisor{display:flex;gap:12px;align-items:flex-start;margin-top:10px;background:var(--chip);border-radius:14px;padding:10px 14px}
+.advisor svg{flex:none;width:40px;height:40px}
+.advisor p{margin:0}
+.advisor b{font-family:Fredoka,sans-serif;font-weight:600}
+.link{border:0;background:none;color:var(--blue);text-decoration:underline;padding:0;font-weight:700}
+.panel{background:var(--panel);border-radius:18px;border:1px solid var(--line);overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:12px 4px;font-weight:800;min-height:46px;border-bottom:3px solid transparent;font-size:15px}
+.tabs button.on{border-bottom-color:var(--good);color:var(--good)}
+.pbody{padding:14px 16px 18px}
+.pbody h3{font-size:17px;margin:14px 0 8px}
+.pbody h3:first-child{margin-top:0}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:6px 4px;min-height:44px;font-size:13px;line-height:1.2;text-align:center}
+.tool svg{width:38px;height:38px}
+.tool b{font-weight:800;color:var(--mute)}
+.tool.on{border:2px solid var(--good);background:light-dark(#e2f3dc,#1f3a27)}
+.tool.wide{flex-direction:row;justify-content:center;gap:8px;font-weight:800}
+.card{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.card h2{font-size:19px}
+.card p{margin:4px 0 0;font-size:15px}
+.kv{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 12px;font-size:14px;margin-top:6px}
+.kv span:nth-child(even){text-align:right;font-weight:700;white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.row .meter{height:10px;margin:0}
+.row b{text-align:right;white-space:nowrap}
+.ledger{width:100%;border-collapse:collapse;font-size:15px}
+.ledger td{padding:4px 0;border-bottom:1px solid var(--line)}
+.ledger td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ledger tr.tot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
+.sl{margin:10px 0}
+.sl label{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+.sl label span{white-space:nowrap}
+.sl small{color:var(--mute);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--good);height:28px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:9px 14px;min-height:44px;font-weight:800}
+.btn.pri{background:var(--good);color:#fff;border-color:var(--good)}
+.btn:disabled{opacity:.45;cursor:default}
+.chk{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;font-size:14px}
+.chk li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:var(--brick)}
+.chk li.ok::before{background:var(--good)}
+.lesson{border-left:4px solid var(--gold);padding:4px 0 4px 12px;margin:10px 0}
+.lesson h4{margin:0;font-family:Fredoka,sans-serif;font-weight:600;font-size:17px}
+.lesson p{margin:3px 0 0;font-size:15px}
+.lesson.lock{border-color:var(--line);color:var(--mute)}
+.fig{position:relative;height:120px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.note{color:var(--mute);font-size:13px;margin-top:10px}
+.modal{position:fixed;inset:0;background:rgba(10,20,14,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.show{display:flex}
+.mcard{background:var(--panel);border-radius:20px;max-width:580px;width:100%;max-height:min(90vh,820px);overflow:auto;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mcard h2{font-size:clamp(26px,5vw,34px);line-height:1.05;margin-bottom:8px;text-wrap:balance}
+.mcard p{margin:8px 0}
+.mcard ul{padding-left:20px;margin:8px 0}
+.ev{list-style:none;padding:0}
+.ev li{padding:6px 0 6px 14px;border-left:4px solid var(--line);margin:4px 0;font-size:15px}
+.ev li.bad{border-color:var(--brick)}
+.ev li.good{border-color:var(--good)}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--chip);border-radius:14px;padding:12px 14px;margin:8px 0;font-weight:800;min-height:48px}
+.opt:hover:not(:disabled){border-color:var(--good)}
+.opt:disabled{opacity:.45;cursor:default}
+.big{font-family:Fredoka,sans-serif;font-size:clamp(40px,8vw,60px);line-height:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.show{opacity:1}
+.puff{animation:puff 3s ease-out infinite}
+@keyframes puff{0%{transform:translateY(0);opacity:.85}100%{transform:translateY(-6px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.puff{animation:none}}
+.strip{display:none;gap:6px;overflow-x:auto;padding:8px 0 4px;scroll-snap-type:x proximity}
+.strip .tool{flex:none;width:76px;scroll-snap-align:start}
+.strip .tool svg{width:30px;height:30px}
+@media(min-width:981px){.mapcard{position:sticky;top:12px}}
+@media(max-width:980px){.game{grid-template-columns:minmax(0,1fr)}.strip{display:flex}}
+@media(max-width:600px){.brand h1{font-size:22px}.stats{flex-basis:100%}.st{min-width:0!important;flex:1 1 28%;padding:4px 8px}.st i{display:block;margin:0}.st b{font-size:16px}.next{width:100%}.tools{grid-template-columns:repeat(3,minmax(0,1fr))}.mcard{padding:18px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="s-res" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="15" ry="3" fill="#000" opacity=".18"/><rect x="9" y="19" width="22" height="16" fill="#f4e6c8"/><rect x="24" y="19" width="7" height="16" fill="#e0cca4"/><rect x="26" y="9" width="3" height="8" fill="#7b5a48"/><path d="M6 20 20 8 34 20Z" fill="#c8483a"/><path d="M20 8 34 20H27Z" fill="#a8362b"/><rect x="17.5" y="26" width="5" height="9" fill="#7a4b2a"/></symbol>
+<symbol id="s-com" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="16" ry="3" fill="#000" opacity=".18"/><rect x="6" y="13" width="28" height="22" fill="#eef1f4"/><rect x="27" y="13" width="7" height="22" fill="#d3d9df"/><rect x="6" y="9" width="28" height="5" rx="1" fill="#2f6fd0"/><path d="M5 17h30l-2 5H7z" fill="#e8574a"/><path d="M10 17h4l-.4 5h-3.4zM18 17h4v5h-4zM26 17h4l.4 5h-3.4z" fill="#fff"/><rect x="23" y="25" width="6" height="10" fill="#4a5560"/></symbol>
+<symbol id="s-ind" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="17" ry="3" fill="#000" opacity=".18"/><rect x="4" y="19" width="32" height="16" fill="#a3a8ad"/><path d="M4 19 11 12v7l7-7v7l7-7v7l7-7v7z" fill="#7d8389"/><rect x="29" y="5" width="5" height="14" fill="#5f656b"/><rect x="29" y="7" width="5" height="2" fill="#d9534f"/><circle class="puff" cx="31.5" cy="4" r="3" fill="#cfd3d6"/></symbol>
+<symbol id="s-coal" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="16" ry="3" fill="#000" opacity=".18"/><path d="M7 35C10 27 10 19 8 10h12c-2 9-2 17 1 25z" fill="#d6d1c8"/><path d="M14 10h6c-2 9-2 17 1 25h-6c-1-8-1-16-1-25z" fill="#bab3a6"/><rect x="22" y="20" width="13" height="15" fill="#8a6f5a"/><rect x="30" y="9" width="3.5" height="11" fill="#5b4a3d"/><circle class="puff" cx="14" cy="6" r="4" fill="#b9bdc0"/></symbol>
+<symbol id="s-solar" viewBox="0 0 40 40"><g fill="#244a86"><path d="M6 6h14l-2 7H4zM23 6h14l-2 7H21zM6 16h14l-2 7H4zM23 16h14l-2 7H21zM6 26h14l-2 7H4zM23 26h14l-2 7H21z"/></g><g stroke="#6fa3e6" stroke-width=".8"><path d="M5 9.5h14M22 9.5h14M5 19.5h14M22 19.5h14M5 29.5h14M22 29.5h14"/></g></symbol>
+<symbol id="s-pump" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="14" ry="3" fill="#000" opacity=".18"/><path d="M13 35 16 18M27 35 24 18M14.5 28h11" stroke="#6b7d8c" stroke-width="2" fill="none"/><rect x="10" y="9" width="20" height="11" rx="3" fill="#4f9fe0"/><rect x="22" y="9" width="8" height="11" rx="2" fill="#3c86c4"/><ellipse cx="20" cy="9" rx="10" ry="3" fill="#86c6f3"/></symbol>
+<symbol id="s-sewer" viewBox="0 0 40 40"><ellipse cx="14" cy="21" rx="11" ry="6.5" fill="#8d98a3"/><ellipse cx="14" cy="20" rx="8.5" ry="4.5" fill="#7d8f55"/><ellipse cx="27" cy="31" rx="11" ry="6.5" fill="#8d98a3"/><ellipse cx="27" cy="30" rx="8.5" ry="4.5" fill="#6e9eae"/><rect x="25" y="6" width="11" height="10" fill="#dde2e6"/><rect x="31" y="6" width="5" height="10" fill="#c3cad0"/></symbol>
+<symbol id="s-dump" viewBox="0 0 40 40"><path d="M3 36C7 23 14 15 21 15s13 8 16 21z" fill="#8b6b45"/><path d="M21 15c7 0 13 8 16 21H27c-1-9-3-16-6-21z" fill="#74583a"/><rect x="11" y="25" width="4" height="3" fill="#c9b18a"/><rect x="19" y="20" width="3" height="3" fill="#5a87b5"/><rect x="25" y="28" width="4" height="2" fill="#d0574a"/><rect x="15" y="31" width="3" height="2" fill="#e9e3d6"/></symbol>
+<symbol id="s-recyc" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="16" ry="3" fill="#000" opacity=".18"/><rect x="6" y="16" width="28" height="19" fill="#3f9a5a"/><rect x="26" y="16" width="8" height="19" fill="#2f7d47"/><path d="M4 17 20 9l16 8z" fill="#2a6b3d"/><path d="M14 31l6-10 6 10z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="s-fire" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="16" ry="3" fill="#000" opacity=".18"/><rect x="6" y="14" width="28" height="21" fill="#d23b2f"/><rect x="27" y="14" width="7" height="21" fill="#a92c23"/><rect x="5" y="11" width="30" height="4" fill="#8e241c"/><rect x="9" y="21" width="9" height="14" fill="#f3f3f3"/><rect x="21" y="21" width="9" height="14" fill="#f3f3f3"/><path d="M9 24.5h9M9 28h9M9 31.5h9M21 24.5h9M21 28h9M21 31.5h9" stroke="#bbb"/><circle cx="20" cy="17.6" r="1.8" fill="#ffd65a"/></symbol>
+<symbol id="s-police" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="16" ry="3" fill="#000" opacity=".18"/><rect x="6" y="15" width="28" height="20" fill="#2c4a7e"/><rect x="27" y="15" width="7" height="20" fill="#203a66"/><rect x="5" y="12" width="30" height="4" fill="#1a2f52"/><rect x="18" y="8.5" width="4" height="3.5" fill="#5fb0ff"/><path d="M20 17.5l1.8 3.6 4 .6-2.9 2.8.7 4L20 26.6 16.4 28.5l.7-4-2.9-2.8 4-.6z" fill="#f2c94c"/><rect x="17" y="30" width="6" height="5" fill="#9fb4d6"/></symbol>
+<symbol id="s-clinic" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="16" ry="3" fill="#000" opacity=".18"/><rect x="8" y="12" width="26" height="23" fill="#f6f7f9"/><rect x="28" y="12" width="6" height="23" fill="#dde2e8"/><path d="M18 15h5v5h5v5h-5v5h-5v-5h-5v-5h5z" fill="#e0453a"/><rect x="2" y="28" width="13" height="7" rx="1.5" fill="#fff" stroke="#e0453a" stroke-width="1.2"/><rect x="11" y="29.5" width="3" height="2.5" fill="#9fd0f5"/><circle cx="5" cy="35" r="1.6" fill="#333"/><circle cx="12" cy="35" r="1.6" fill="#333"/></symbol>
+<symbol id="s-school" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="16" ry="3" fill="#000" opacity=".18"/><rect x="5" y="18" width="30" height="17" fill="#f1b635"/><rect x="28" y="18" width="7" height="17" fill="#d39a21"/><path d="M3 19 20 9.5 37 19z" fill="#a8452d"/><circle cx="20" cy="15" r="2.6" fill="#fff"/><rect x="8" y="22" width="5" height="5" fill="#fff6d8"/><rect x="24" y="22" width="5" height="5" fill="#fff6d8"/><rect x="17.5" y="27" width="5" height="8" fill="#7a4b2a"/><path d="M34 3v14" stroke="#555"/><path d="M34 3h5l-1.4 2 1.4 2h-5z" fill="#2f6fd0"/></symbol>
+<symbol id="s-park" viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="6" fill="#6dbb5a"/><path d="M2 31C14 27 22 21 38 17" stroke="#ead9a6" stroke-width="4" fill="none"/><ellipse cx="13" cy="19" rx="6" ry="1.6" fill="#000" opacity=".15"/><circle cx="13" cy="13" r="6.5" fill="#2f8a43"/><circle cx="11" cy="11" r="2.6" fill="#55b364"/><ellipse cx="29" cy="33" rx="5" ry="1.4" fill="#000" opacity=".15"/><circle cx="29" cy="28" r="5.5" fill="#2f8a43"/><circle cx="27.5" cy="26.5" r="2.2" fill="#55b364"/><rect x="23" y="9" width="9" height="2.2" fill="#8a5a33"/><circle cx="8" cy="31" r="1.5" fill="#f2c94c"/><circle cx="18" cy="35" r="1.5" fill="#e8574a"/></symbol>
+<symbol id="s-hall" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="17" ry="3" fill="#000" opacity=".18"/><rect x="5" y="20" width="30" height="15" fill="#ece6d9"/><path d="M3 21 20 13 37 21z" fill="#b9b1a0"/><path d="M14 14a6 6 0 0 1 12 0z" fill="#6aa0a8"/><path d="M20 8V2" stroke="#555"/><path d="M20 2h5l-1 1.5 1 1.5h-5z" fill="#c8371e"/><path d="M9 23v12M14 23v12M26 23v12M31 23v12" stroke="#fff" stroke-width="2.4"/><rect x="17.5" y="27" width="5" height="8" fill="#6b4a2f"/></symbol>
+<symbol id="s-tree" viewBox="0 0 40 40"><ellipse cx="20" cy="35" rx="14" ry="2.5" fill="#000" opacity=".15"/><circle cx="11" cy="16" r="7" fill="#2e7a3e"/><circle cx="28" cy="13" r="8" fill="#276b36"/><circle cx="20" cy="27" r="8" fill="#2e7a3e"/><circle cx="9" cy="14" r="2.6" fill="#4b9a55"/><circle cx="25.5" cy="10.5" r="3" fill="#43904d"/><circle cx="17.5" cy="24.5" r="3" fill="#4b9a55"/></symbol>
+<symbol id="s-rubble" viewBox="0 0 40 40"><path d="M5 34l6-9 7 4 5-8 7 6 5 7z" fill="#8a8580"/><path d="M12 34l4-5 5 2 3-4 4 7z" fill="#5f5a55"/><rect x="25" y="13" width="2" height="8" fill="#3a3530" transform="rotate(20 26 17)"/></symbol>
+<symbol id="s-flame" viewBox="0 0 20 20"><path d="M10 1c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 1 1 2 2 2 4 1-3 2-5 2-8z" fill="#ff7a1a"/><path d="M10 9c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3 1 1 1 1 1 2 .5-1 1-2 1-4z" fill="#ffd34d"/></symbol>
+<symbol id="s-inspect" viewBox="0 0 40 40"><circle cx="17" cy="17" r="9" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 24l9 9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="s-doze" viewBox="0 0 40 40"><rect x="9" y="12" width="16" height="12" rx="2" fill="#f2b632"/><rect x="12" y="7" width="9" height="7" fill="#f2b632" stroke="#333" stroke-width="1.2"/><path d="M27 13l7 1v12l-7 1z" fill="#8a8f93"/><rect x="5" y="25" width="23" height="7" rx="3.5" fill="#333"/><circle cx="9" cy="28.5" r="2" fill="#888"/><circle cx="24" cy="28.5" r="2" fill="#888"/></symbol>
+<symbol id="s-mayor" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#f2c94c"/><circle cx="20" cy="17" r="7" fill="#f3d2b3"/><path d="M8 34c2-7 7-9 12-9s10 2 12 9a19 19 0 0 1-24 0z" fill="#2c4a7e"/><path d="M13 13c1-5 13-5 14 0z" fill="#5a3b26"/><path d="M18 26l2 4 2-4z" fill="#c8371e"/></symbol>
+</defs>
+</svg>
+
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#s-hall"/></svg><div><h1>Maple Creek</h1><span id="date">Spring, Year 1</span></div></div>
+  <div class="stats" id="stats"></div>
+  <button class="next" id="next">End quarter</button>
+</header>
+
+<main class="game">
+  <section class="mapcard">
+    <svg id="map" viewBox="0 0 560 400" role="img" aria-label="Town map"></svg>
+    <div class="strip" id="strip" aria-label="Quick build"></div>
+    <div class="under" id="overlays"></div>
+    <div class="advisor"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#s-mayor"/></svg><p id="tip"></p></div>
+  </section>
+  <aside class="panel">
+    <nav class="tabs" id="tabs"></nav>
+    <div class="pbody" id="pbody"></div>
+  </aside>
+</main>
+
+<div class="modal" id="modal"><div class="mcard" id="mcard" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/*ENGINE*/
+const W=14,H=10,N=W*H;
+const SEASONS=['Spring','Summer','Autumn','Winter'];
+const T={
+  res:{n:'Homes',c:500,u:0,d:'Housing for up to 100 residents. People move in when there are jobs, utilities and services, and move out when there aren\'t.'},
+  com:{n:'Shops',c:800,u:0,jobs:30,d:'30 jobs. Shops need customers (residents) and workers. Their profits pay business tax.'},
+  ind:{n:'Factory',c:1200,u:0,jobs:60,poll:3,d:'60 jobs and strong output, but factories pollute nearby tiles and catch fire more often. Educated workers make them more productive.'},
+  coal:{n:'Coal plant',c:6000,u:350,power:2500,poll:6,d:'2,500 MW of power. Cheap to build, but it is the worst polluter in town.'},
+  solar:{n:'Solar farm',c:10000,u:150,power:1200,d:'1,200 MW of clean power. Costs more upfront, less to run, no pollution.'},
+  pump:{n:'Water pump',c:3000,u:200,water:2500,river:1,d:'Clean water for 2,500 people. Must be built next to the river.'},
+  sewer:{n:'Sewage plant',c:5000,u:300,sew:2500,poll:1,d:'Treats sewage for 2,500 people. Without it, waste goes into the creek and people get sick.'},
+  dump:{n:'Landfill',c:2000,u:100,garb:1500,fillCap:12000,poll:4,d:'Takes 1,500 tons of garbage a quarter but only holds 12,000 tons in total. Smelly.'},
+  recyc:{n:'Recycling',c:6000,u:300,garb:1200,poll:1,d:'Handles 1,200 tons a quarter forever, and never fills up. Costs more to build and run.'},
+  fire:{n:'Fire station',c:4000,u:350,r:4,d:'Covers 4 tiles. Fires in covered areas are put out before buildings burn down.'},
+  police:{n:'Police',c:4000,u:350,r:4,d:'Covers 4 tiles. Lowers crime, which keeps residents and businesses around.'},
+  clinic:{n:'Clinic',c:5000,u:450,r:4,d:'Clinic with ambulance service, covers 4 tiles. Raises health and saves lives in emergencies.'},
+  school:{n:'School',c:5000,u:500,r:4,d:'Covers 4 tiles. Education rises slowly, raising wages and factory output and lowering crime.'},
+  park:{n:'Park',c:600,u:40,r:2,d:'Covers 2 tiles. Cleans the air nearby and makes neighbourhoods nicer to live in.'},
+  hall:{n:'Town hall',c:0,u:0,d:'The seat of government. Admin costs $300 a quarter.'}
+};
+const GROUPS=[['Zones',['res','com','ind']],['Utilities',['coal','solar','pump','sewer','dump','recyc']],['Services',['fire','police','clinic','school','park']]];
+const DEPTS={fire:'Fire',police:'Police',health:'Health & ambulance',edu:'Education',parks:'Parks',util:'Utilities upkeep'};
+const SERV={fire:'fire',police:'police',clinic:'health',school:'edu',park:'parks'};
+const UTIL=['coal','solar','pump','sewer','dump','recyc'];
+const deptOf=t=>SERV[t]||(UTIL.includes(t)?'util':null);
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const xy=i=>[i%W,(i/W)|0];
+const dist=(a,b)=>{const[ax,ay]=xy(a),[bx,by]=xy(b);return Math.abs(ax-bx)+Math.abs(ay-by)};
+const nbrs=i=>{const[x,y]=xy(i),o=[];if(x>0)o.push(i-1);if(x<W-1)o.push(i+1);if(y>0)o.push(i-W);if(y<H-1)o.push(i+W);return o};
+const count=(S,t)=>S.grid.filter(g=>g.t===t).length;
+const fm=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const dateOf=q=>`${SEASONS[q%4]}, Year ${Math.floor(q/4)+1}`;
+function rnd(S){S.seed=S.seed*16807%2147483647;return(S.seed-1)/2147483646}
+const modSum=(S,k)=>S.mods.filter(m=>m.k===k).reduce((a,m)=>a+m.v,0);
+
+const LESSONS={
+  opp:['Opportunity cost','Every dollar spent on one thing is a dollar not spent on something else. A $5,000 school means $5,000 less for police or a lower tax bill. The real cost of a choice is the best alternative you gave up.'],
+  public:['Public goods','Fire protection, safe streets and parks benefit everyone nearby, whether or not they pay. Businesses rarely provide them because they can\'t charge each user, so governments fund them with taxes.'],
+  supply:['Supply, demand and capacity','Power, water and sewage only work if supply keeps up with demand. When a growing town outruns its capacity, shortages hit everyone at once. Good planners build ahead of demand, which costs money before it pays off.'],
+  unemp:['The labour market','Homes supply workers; shops and factories supply jobs. Too few jobs means unemployment, less income tax and unhappy residents. Too few workers means businesses can\'t fill positions and output falls.'],
+  taxes:['Taxes and the Laffer curve','A higher tax rate brings in more money only up to a point. Past it, people and businesses leave or shrink, the tax base falls, and revenue can drop. A 0% rate and a 100% rate both raise nothing.'],
+  debt:['Debt and interest','Borrowing lets you build now and pay later, which makes sense for things that grow the tax base. But interest buys nothing new, and lenders stop lending when debt grows faster than your ability to repay.'],
+  extern:['Externalities','A factory\'s smoke harms neighbours who never agreed to it. That cost is an externality: it isn\'t in the factory\'s prices. Fines, pollution taxes, cleaner technology and distance between factories and homes make the polluter carry it.'],
+  human:['Human capital','Education makes workers more productive, which raises wages and attracts better employers. It is slow: school spending today shows up in the economy years later, which makes it easy to cut and costly to neglect.'],
+  maint:['Deferred maintenance','Cutting upkeep saves money this quarter, but equipment wears out and breaks down. Skipped maintenance becomes a bigger bill later, often at the worst moment.'],
+  commons:['Finite resources','A landfill only holds so much. Treating it as free fills it faster, and replacing it costs land and money. Recycling costs more upfront but stretches a scarce resource.'],
+  cycle:['The business cycle','Economies swing between booms and recessions. In a downturn, government spending can support demand (fiscal stimulus); in a boom, saving builds a cushion. Cutting spending in a recession saves money but deepens the pain.'],
+  inflation:['Inflation','When prices rise across the economy, each dollar buys less. Budgets that worked last year fall short. Revenue has to grow just to stand still.'],
+  incentive:['Incentives and subsidies','Paying a business to come here can create jobs, but the money could have funded something else. A good subsidy brings benefits bigger than its cost; a bad one pays for what would have happened anyway.'],
+  floor:['Price floors','A minimum wage is a price floor on labour. It raises pay for workers who keep their jobs, but set high, some employers hire fewer people. Economists argue about where that line is.'],
+  grants:['Matching grants','Higher levels of government often pay for part of a project if the town pays the rest. It stretches local money, but only if you have the matching funds on hand.'],
+  trust:['The social contract','People accept taxes and rules when government delivers safety, services and fairness. When services fail or burdens feel unfair, trust erodes and unrest follows: protests, then strikes, then riots.']
+};
+
+function newGame(seed){
+  const S={v:1,q:0,money:50000,debt:0,tax:{res:9,biz:9},fund:{fire:100,police:100,health:100,edu:100,parks:100,util:100},
+    grid:[],edu:20,stab:62,econ:1,mods:[],cm:1,seed:seed||((Date.now()%2147483646)+1),lowStab:0,
+    lessons:['opp','public'],hist:[],last:null,pending:null,over:null,seen:{}};
+  for(let i=0;i<N;i++)S.grid.push({t:'grass'});
+  const rc=[11,11,12,12,12,11,11,12,12,13];
+  rc.forEach((x,y)=>{S.grid[y*W+x].t='water';if(y>0&&rc[y-1]!==x)S.grid[y*W+rc[y-1]].t='water'});
+  for(let k=0;k<26;k++){const i=Math.floor(rnd(S)*N),[x,y]=xy(i);if(S.grid[i].t==='grass'&&!(x>=2&&x<=7&&y>=2&&y<=6))S.grid[i].t='tree'}
+  const put=(x,y,t,occ)=>{S.grid[y*W+x]={t,occ:occ||0}};
+  put(4,4,'hall');put(3,3,'res',.6);put(4,3,'res',.6);put(5,3,'res',.6);put(3,5,'res',.6);put(5,5,'com',.7);
+  S.hist.push(snap(S));
+  return S;
+}
+function snap(S){const M=calc(S);return{p:Math.round(M.pop),m:Math.round(S.money-S.debt),s:Math.round(S.stab)}}
+
+function calc(S){
+  const g=S.grid,f=k=>S.fund[k]/100,ue=Math.min(1,0.4+0.6*f('util'));
+  let pop=0,comCap=0,comJobs=0,indCap=0,indJobs=0;const resTiles=[];
+  const sup={power:0,water:0,sew:0,garb:0},pos={fire:[],police:[],clinic:[],school:[],park:[]},polluters=[];
+  g.forEach((t,i)=>{
+    const b=T[t.t];if(!b)return;
+    if(t.t==='res'){pop+=t.occ*100;resTiles.push(i)}
+    if(t.t==='com'){comCap+=30;comJobs+=t.occ*30}
+    if(t.t==='ind'){indCap+=60;indJobs+=t.occ*60}
+    if(pos[t.t])pos[t.t].push(i);
+    if(!t.off){
+      if(b.power)sup.power+=b.power*ue;
+      if(b.water)sup.water+=b.water*ue;
+      if(b.sew)sup.sew+=b.sew*ue;
+      if(b.garb&&!(t.t==='dump'&&(t.fill||0)>=b.fillCap))sup.garb+=b.garb*ue;
+    }
+    let p=b.poll||0;if(t.t==='ind')p*=0.3+0.7*t.occ;if(t.off)p*=0.3;
+    if(p)polluters.push([i,p]);
+  });
+  const jobs=comJobs+indJobs,work=pop*0.5,employed=Math.min(work,jobs);
+  const u=work>0?1-employed/work:0,fill=jobs>0?employed/jobs:0;
+  const dem={power:(pop+jobs*1.5)*(1+modSum(S,'heat')),water:pop+jobs*0.5,sew:pop+jobs*0.5,garb:pop*0.6+jobs*0.4};
+  sup.water*=clamp(1-modSum(S,'drought'));
+  const short={};for(const k in dem)short[k]=dem[k]>1?clamp(1-sup[k]/dem[k]):0;
+  const eff={fire:f('fire'),police:f('police'),clinic:f('health'),school:f('edu'),park:f('parks')};
+  const covAt=(i,k)=>{let best=0;const r=T[k].r;for(const j of pos[k]){if(g[j].off)continue;const d=dist(i,j);if(d<=r)best=Math.max(best,1-0.35*d/(r+1))}return best*Math.min(1.25,eff[k])};
+  const poll=new Array(N).fill(0);
+  for(let i=0;i<N;i++){let v=0;for(const[j,p]of polluters){const d=dist(i,j);if(d<4)v+=p*(1-d/4)}
+    for(const j of pos.park){const d=dist(i,j);if(d<3)v-=1.6*(1-d/3)*Math.min(1.2,eff.park)}
+    poll[i]=Math.max(0,v+short.garb*2)}
+  const cov={fire:0,police:0,clinic:0,school:0,park:0};let wsum=0,pAvg=0;
+  for(const i of resTiles){const w=g[i].occ+0.05;wsum+=w;for(const k in cov)cov[k]+=Math.min(1,covAt(i,k))*w;pAvg+=poll[i]*w}
+  if(wsum){for(const k in cov)cov[k]/=wsum;pAvg/=wsum}
+  const crime=clamp((10+Math.max(0,u-0.05)*60)*clamp(pop/800,0.3,1)+pop/150-cov.police*40*Math.min(1.2,eff.police)-S.edu*0.15+modSum(S,'crime'),0,100);
+  const health=clamp(48+cov.clinic*40-pAvg*5-short.sew*30-short.water*25-short.garb*15+cov.park*6+modSum(S,'health'),0,100);
+  const env=clamp(85-pAvg*14+cov.park*20-short.garb*30,0,100);
+  const taxAvg=(S.tax.res+S.tax.biz)/2;
+  const comp={
+    jobs:clamp(100-Math.max(0,u-0.04)*260,0,100),
+    taxes:clamp(100-Math.max(0,taxAvg-4)*7,0,100),
+    safety:100-crime,health,
+    utilities:clamp(100-(short.power*35+short.water*30+short.sew*20+short.garb*15),0,100),
+    environment:env,education:clamp(S.edu,0,100),fire:clamp(cov.fire*100,0,100)};
+  const WTS={jobs:.2,taxes:.1,safety:.13,health:.13,utilities:.17,environment:.09,education:.08,fire:.1};
+  let happy=0;for(const k in WTS)happy+=comp[k]*WTS[k];
+  happy=clamp(happy+modSum(S,'stab'),0,100);
+  const wage=(80+S.edu*0.8)*S.econ*(1+modSum(S,'wage'));
+  const custom=clamp(pop/Math.max(1,comCap*3),0.3,1.3);
+  const out=(comJobs*fill*100*custom+indJobs*fill*110*(0.7+S.edu/200))*S.econ*(1-short.power*0.6)*(1-crime/250)*(1-modSum(S,'strike'));
+  const rev={income:employed*wage*S.tax.res/100,business:out*S.tax.biz/100,aid:S.q<8?1500:500};
+  const exp={};for(const k in DEPTS)exp[k]=0;exp.admin=300*S.cm;
+  g.forEach(t=>{const d=deptOf(t.t);if(d)exp[d]+=T[t.t].u*S.cm*f(d)});
+  exp.interest=S.debt*0.02;
+  let revT=0,expT=0;for(const k in rev)revT+=rev[k];for(const k in exp)expT+=exp[k];
+  const climate=0.62+(S.econ-1)*1.5-(S.tax.biz-9)*0.035-crime/300-short.power*0.55-short.water*0.2+modSum(S,'biz')-(jobs>work&&work>0?Math.min(0.5,(jobs/work-1)*0.6):0);
+  const tCom=clamp(climate+(custom-1)*0.4),tInd=clamp(climate+(S.edu-30)/250);
+  const resBase=0.45-(S.tax.res-9)*0.03-Math.max(0,u-0.05)*0.5+(jobs>work?0.08:0)-short.power*0.35-short.water*0.4-short.sew*0.25-short.garb*0.2-crime/300+(S.stab-50)/250+modSum(S,'res');
+  const resT=new Array(N).fill(0);
+  for(const i of resTiles)resT[i]=clamp(resBase+0.07*(Math.min(1,covAt(i,'fire'))+Math.min(1,covAt(i,'police'))+Math.min(1,covAt(i,'clinic'))+Math.min(1,covAt(i,'school')))+0.08*Math.min(1,covAt(i,'park'))-0.035*poll[i]);
+  const debtLimit=25000+6*revT;
+  return{pop,work,jobs,employed,u,fill,dem,sup,short,poll,cov,covAt,pAvg,crime,health,env,comp,happy,wage,rev,exp,revT,expT,net:revT-expT,tCom,tInd,resT,debtLimit,comCap,indCap,ue};
+}
+
+const EVENTS=[
+  {id:'teach',when:S=>count(S,'school')>0,title:'Teachers ask for a raise',text:'The teachers say pay hasn\'t kept up and good teachers are leaving for the city.',lesson:'human',
+   opts:[{l:'Give a raise ($3,000 now)',cost:3000,f:S=>{S.money-=3000;S.edu+=6;S.stab+=3},r:'Morale is up and education improves faster.'},
+         {l:'Hold the line',f:S=>{S.edu-=4;S.stab-=5},r:'Some teachers quit. Education slips and parents are upset.'}]},
+  {id:'factory',when:(S,M)=>M.u>0.08&&S.q>=2,title:'A manufacturer wants a deal',text:'Northline Tools will expand here if the town pays a $6,000 relocation subsidy. They promise plenty of jobs.',lesson:'incentive',
+   opts:[{l:'Pay the subsidy ($6,000)',cost:6000,f:S=>{S.money-=6000;S.mods.push({k:'biz',v:.15,t:8})},r:'Business climate +15% for 2 years. Will the jobs be worth more than what else $6,000 could have bought?'},
+         {l:'Decline',f:()=>{},r:'You kept the money for other priorities.'}]},
+  {id:'grant',when:S=>S.q>=3,title:'State matching grant',text:'The state will give $15,000 for infrastructure if the town puts up $5,000 of its own.',lesson:'grants',
+   opts:[{l:'Match it (−$5,000, then +$15,000)',cost:5000,f:S=>{S.money+=10000},r:'Net gain of $10,000.'},{l:'Pass',f:()=>{},r:'The grant went to a neighbouring town.'}]},
+  {id:'recession',when:S=>S.q>=5&&S.econ<1.05,title:'Recession in the region',text:'A national slowdown hits and businesses are cutting back. Do you spend to support the local economy, or tighten the belt?',lesson:'cycle',pre:S=>{S.econ=Math.min(S.econ,0.82)},
+   opts:[{l:'Stimulus: public works ($8,000)',cost:8000,f:S=>{S.money-=8000;S.mods.push({k:'biz',v:.12,t:4},{k:'stab',v:4,t:4})},r:'Public spending props up demand while businesses recover.'},
+         {l:'Austerity: ride it out',f:S=>{S.mods.push({k:'stab',v:-5,t:4})},r:'You saved money, but residents feel the downturn.'}]},
+  {id:'boom',when:S=>S.q>=6&&S.econ<1.1,title:'Regional boom',text:'A new highway puts Maple Creek on the map. Visitors and investors are arriving. What do you do with the windfall?',lesson:'cycle',pre:S=>{S.econ=Math.max(S.econ,1.18)},
+   opts:[{l:'Bank it (+$4,000 now)',f:S=>{S.money+=4000},r:'Saving in good times builds a cushion for bad ones.'},
+         {l:'Cut both taxes 2 points',f:S=>{S.tax.res=Math.max(0,S.tax.res-2);S.tax.biz=Math.max(0,S.tax.biz-2);S.stab+=5},r:'Popular! But revenue drops, and booms don\'t last.'}]},
+  {id:'drought',when:S=>count(S,'pump')>0,title:'Drought',text:'A dry summer: pumps will deliver 35% less water for the next 3 quarters.',lesson:'supply',pre:S=>{S.mods.push({k:'drought',v:.35,t:3})},
+   opts:[{l:'Water restrictions',f:S=>{S.mods.push({k:'drought',v:-.2,t:3},{k:'stab',v:-3,t:3})},r:'Lawns turn brown and people grumble, but demand is cut.'},
+         {l:'Truck in water ($4,000)',cost:4000,f:S=>{S.money-=4000;S.mods.push({k:'drought',v:-.35,t:3})},r:'Expensive, but taps keep running.'},
+         {l:'Do nothing',f:()=>{},r:'Expect shortages unless you have spare pump capacity.'}]},
+  {id:'heat',when:S=>count(S,'coal')+count(S,'solar')>0,title:'Heat wave',text:'Air conditioners everywhere. Power demand will run 30% higher for 2 quarters.',lesson:'supply',pre:S=>{S.mods.push({k:'heat',v:.3,t:2})},
+   opts:[{l:'Buy power from the grid ($3,000)',cost:3000,f:S=>{S.money-=3000;S.mods.push({k:'heat',v:-.3,t:2})},r:'Imported power covers the peak.'},
+         {l:'Risk blackouts',f:()=>{},r:'If supply runs short, homes and businesses lose power.'}]},
+  {id:'condo',when:S=>count(S,'park')>0,title:'A developer eyes a park',text:'A developer offers $7,000 to build condos on one of your parks.',lesson:'public',
+   opts:[{l:'Sell the park (+$7,000)',f:S=>{const i=S.grid.findIndex(t=>t.t==='park');if(i>=0)S.grid[i]={t:'res',occ:.5};S.money+=7000;S.stab-=3},r:'Cash now, but the neighbourhood lost its green space.'},
+         {l:'Keep the park',f:()=>{},r:'You protected a public good.'}]},
+  {id:'spill',when:S=>count(S,'ind')>=2,title:'Chemical spill',text:'A factory leaked solvent into the creek. The owner says cleanup isn\'t their problem.',lesson:'extern',
+   opts:[{l:'Town pays the cleanup ($4,000)',cost:4000,f:S=>{S.money-=4000},r:'Creek cleaned. Taxpayers covered a cost the polluter created.'},
+         {l:'Fine the company (+$1,500)',f:S=>{S.money+=1500;S.mods.push({k:'biz',v:-.06,t:4})},r:'Making the polluter pay puts the cost where it belongs. Businesses grumble for a year.'},
+         {l:'Ignore it',f:S=>{S.mods.push({k:'health',v:-15,t:4},{k:'stab',v:-4,t:4})},r:'People downstream are getting sick.'}]},
+  {id:'minwage',when:(S,M)=>S.q>=4&&M.pop>600,title:'Minimum wage petition',text:'Workers want a local minimum wage 15% above current pay.',lesson:'floor',
+   opts:[{l:'Pass it',f:S=>{S.mods.push({k:'wage',v:.15,t:12},{k:'biz',v:-.1,t:12},{k:'stab',v:3,t:6})},r:'Workers earn more (and pay more income tax), but businesses hire less for 3 years.'},
+         {l:'Reject it',f:S=>{S.stab-=4},r:'Businesses are relieved; workers are not.'}]},
+  {id:'inflation',when:S=>S.q>=8&&S.cm<1.25,title:'Prices are rising',text:'Inflation has pushed up the price of steel, concrete and wages. Building and upkeep now cost 10% more.',lesson:'inflation',pre:S=>{S.cm=+(S.cm*1.1).toFixed(3)},
+   opts:[{l:'Understood',f:()=>{},r:'Each dollar buys less than before. Plan budgets with rising costs in mind.'}]},
+  {id:'tech',when:S=>S.edu>=55,title:'A tech firm is scouting',text:'A software company wants an educated workforce, and yours qualifies. They\'ll open an office here with no subsidy at all.',lesson:'human',
+   opts:[{l:'Welcome them',f:S=>{S.mods.push({k:'biz',v:.12,t:8});S.stab+=3},r:'Your investment in schools is paying off.'}]},
+  {id:'strike',when:S=>S.fund.util<90,title:'Utility workers strike',text:'Crews say budget cuts left them with broken equipment and endless overtime.',lesson:'maint',
+   opts:[{l:'Restore funding to 100%',f:S=>{S.fund.util=100},r:'Crews are back on the job.'},
+         {l:'Refuse',f:S=>{S.mods.push({k:'strike',v:.1,t:2},{k:'stab',v:-5,t:2})},r:'The strike drags business output down 10% for half a year.'}]},
+  {id:'revolt',when:S=>(S.tax.res+S.tax.biz)/2>=13,title:'Tax revolt',text:'Residents rally at town hall demanding lower taxes.',lesson:'taxes',
+   opts:[{l:'Cut both taxes 3 points',f:S=>{S.tax.res=Math.max(0,S.tax.res-3);S.tax.biz=Math.max(0,S.tax.biz-3);S.stab+=6},r:'The crowd cheers. Check your budget.'},
+         {l:'Explain the budget and hold',f:S=>{S.stab-=6},r:'Some residents start looking at houses in the next town.'}]},
+  {id:'donor',when:S=>S.stab>=60&&S.q>=3,title:'A generous donor',text:'A retiring shop owner wants to give back to the town. What should the gift fund?',lesson:'opp',
+   opts:[{l:'Scholarships (education +5)',f:S=>{S.edu+=5},r:'Education +5.'},{l:'Town treasury (+$5,000)',f:S=>{S.money+=5000},r:'+$5,000 in the bank.'}]}
+];
+
+function unlock(S,k,out){if(!S.lessons.includes(k)){S.lessons.push(k);if(out)out.push(k)}}
+
+function endQuarter(S){
+  const M=calc(S),ev=[],newL=[],pop0=M.pop;
+  S.money+=M.net;
+  if(S.money<0){const need=Math.ceil(-S.money/5000)*5000;S.debt+=need;S.money+=need;ev.push(['bad',`The treasury ran dry, so the town took an emergency loan of ${fm(need)}.`]);unlock(S,'debt',newL)}
+  S.grid.forEach((t,i)=>{
+    if(t.t==='res')t.occ=clamp(t.occ+(M.resT[i]-t.occ)*0.3);
+    if(t.t==='com')t.occ=clamp(t.occ+(M.tCom-t.occ)*0.3);
+    if(t.t==='ind')t.occ=clamp(t.occ+(M.tInd-t.occ)*0.3);
+    t.new=false;t.burn=0;
+  });
+  let gl=M.dem.garb;
+  S.grid.forEach(t=>{if(t.t==='recyc'&&!t.off)gl-=Math.min(gl,T.recyc.garb*M.ue)});
+  S.grid.forEach(t=>{if(t.t==='dump'&&!t.off){const room=T.dump.fillCap-(t.fill||0),take=Math.min(gl,T.dump.garb*M.ue,room);t.fill=(t.fill||0)+take;gl-=take;if(take>0&&t.fill>=T.dump.fillCap)ev.push(['bad','A landfill is full. It no longer accepts garbage.'])}});
+  S.grid.forEach(t=>{t.off=false});
+  S.edu=clamp(S.edu+((15+M.cov.school*85*Math.min(1.2,S.fund.edu/100))-S.edu)*0.12,0,100);
+  S.stab=clamp(S.stab+(M.happy-S.stab)*0.35,0,100);
+  // fires
+  S.grid.forEach((t,i)=>{
+    if(!T[t.t]||t.t==='park'||t.t==='hall')return;
+    const base={res:.012,com:.015,ind:.03,coal:.03}[t.t]||.008,fc=Math.min(1,M.covAt(i,'fire'));
+    if(rnd(S)<base*(1-fc*0.85)*(1+M.short.water*0.5)*(S.fund.fire<80?1.4:1)){
+      const name=T[t.t].n,[x,y]=xy(i);
+      if(fc>0.35){if(t.occ!==undefined)t.occ*=0.7;S.money-=400;ev.push(['',`Fire at the ${name.toLowerCase()} (${x+1},${y+1}). Firefighters put it out; repairs cost $400.`]);t.burn=1}
+      else{S.grid[i]={t:'rubble',burn:1};S.stab-=2;ev.push(['bad',`Fire destroyed the ${name.toLowerCase()} at (${x+1},${y+1}). No fire station was close enough.`]);unlock(S,'public',newL)}
+      if(M.covAt(i,'clinic')<0.3){S.stab-=2;ev.push(['bad','No ambulance could reach the fire in time. People were hurt.'])}
+    }
+  });
+  // breakdowns
+  const fu=S.fund.util/100;
+  if(fu<1)S.grid.forEach(t=>{if(UTIL.includes(t.t)&&rnd(S)<0.3*(1-fu)){t.off=true;ev.push(['bad',`The ${T[t.t].n.toLowerCase()} broke down from poor maintenance. It is offline this quarter.`]);unlock(S,'maint',newL)}});
+  // disease, crime, unrest
+  if((M.short.sew>0.3||M.short.water>0.3||M.health<35)&&M.pop>50&&rnd(S)<0.5){S.grid.forEach(t=>{if(t.t==='res')t.occ*=0.92});S.stab-=4;ev.push(['bad','Disease outbreak! Dirty water and untreated sewage made people sick. Some families left.'])}
+  if(M.crime>50&&rnd(S)<0.5){S.money-=1500;S.stab-=3;ev.push(['bad','A crime wave: break-ins and vandalism cost the town $1,500.'])}
+  if(S.stab<35&&S.stab>=25)ev.push(['bad','Protests outside town hall. Residents are losing faith in the government.']);
+  if(S.stab<25&&rnd(S)<0.65){const zs=S.grid.map((t,i)=>['res','com','ind'].includes(t.t)?i:-1).filter(i=>i>=0);if(zs.length){const i=zs[Math.floor(rnd(S)*zs.length)];S.grid[i]={t:'rubble',burn:1}}S.money-=2500;ev.push(['bad','Riots! A building was burned and damages cost $2,500.'])}
+  if(S.stab<45)unlock(S,'trust',newL);
+  S.mods.forEach(m=>m.t--);S.mods=S.mods.filter(m=>m.t>0);
+  S.econ=clamp(S.econ+(1-S.econ)*0.2+(rnd(S)-0.5)*0.06,0.7,1.3);
+  S.q++;
+  const M2=calc(S);
+  if(Object.values(M2.short).some(v=>v>0.05))unlock(S,'supply',newL);
+  if(M2.u>0.12||M2.jobs>M2.work*1.15)unlock(S,'unemp',newL);
+  if(M2.pAvg>1)unlock(S,'extern',newL);
+  if(S.tax.res>=12||S.tax.biz>=12)unlock(S,'taxes',newL);
+  if(count(S,'school'))unlock(S,'human',newL);
+  if(S.debt>0)unlock(S,'debt',newL);
+  if(S.grid.some(t=>t.t==='dump'&&(t.fill||0)>T.dump.fillCap*0.5))unlock(S,'commons',newL);
+  if(S.fund.util<90)unlock(S,'maint',newL);
+  S.lowStab=S.stab<12?S.lowStab+1:0;
+  if(S.debt>M2.debtLimit)S.over='bankrupt';
+  else if(S.lowStab>=2)S.over='recall';
+  else if(M2.pop<40&&S.q>4)S.over='ghost';
+  else if(S.q%16===0&&S.q<40){if(S.stab<40)S.over='voted';else ev.push(['good',`Election day: you were re-elected with ${Math.round(45+S.stab*0.4)}% of the vote.`])}
+  else if(S.q>=40)S.over=M2.pop>=2500&&S.stab>=60?'thrive':M2.pop>=1200&&S.stab>=45?'steady':'struggle';
+  S.pending=null;
+  if(!S.over&&S.q>=2&&rnd(S)<0.42){
+    const ok=EVENTS.filter(e=>e.when(S,M2)&&!(S.seen[e.id]>S.q-8));
+    if(ok.length){const e=ok[Math.floor(rnd(S)*ok.length)];S.seen[e.id]=S.q;if(e.pre)e.pre(S);S.pending=e.id;if(e.lesson)unlock(S,e.lesson,newL)}
+  }
+  S.hist.push(snap(S));
+  S.last={q:S.q,rev:M.rev,exp:M.exp,net:M.net,pop0,pop1:M2.pop,ev,newL};
+  return S;
+}
+
+function choose(S,oi){
+  const e=EVENTS.find(x=>x.id===S.pending);if(!e)return null;const o=e.opts[oi];
+  if(o.cost&&S.money<o.cost)return null;
+  o.f(S);S.stab=clamp(S.stab,0,100);S.edu=clamp(S.edu,0,100);S.pending=null;return o.r;
+}
+
+function advise(S,M){
+  const s=M.short,n=v=>Math.round(v).toLocaleString('en-US');
+  if(S.over)return['The term is over. Start a new game to try a different strategy.',null];
+  if(s.power>0.02)return[`Power shortage: ${n(M.dem.power-M.sup.power)} MW short. Blackouts hurt homes and shut down businesses. Build a coal plant (cheap, dirty) or a solar farm (clean, pricey).`,'supply'];
+  if(s.water>0.02)return[`Not enough clean water: ${n(M.dem.water-M.sup.water)} people short. Build a water pump next to the river.`,'supply'];
+  if(s.sew>0.02)return['Raw sewage is flowing into the creek. Build a sewage plant before disease breaks out.','supply'];
+  if(s.garb>0.02)return['Garbage is piling up in the streets. Build a landfill or a recycling center.','commons'];
+  if(M.net<0&&S.money+M.net*3<0)return[`You are losing ${fm(-M.net)} a quarter and will run out of money soon. Raise taxes, trim department funding, or grow the tax base with more jobs.`,'debt'];
+  if(M.u>0.12)return[`${Math.round(M.u*100)}% of workers have no job. Zone shops or factories so residents can earn (and pay taxes).`,'unemp'];
+  if(M.jobs>M.work*1.15)return['Businesses can\'t find enough workers. Zone more homes.','unemp'];
+  if(M.cov.fire<0.5)return['Most homes have no fire protection. One fire could wipe out a block. Build a fire station.','public'];
+  if(M.cov.police<0.5&&M.pop>400)return[`Crime is at ${Math.round(M.crime)}/100 and many homes have no police nearby. Build a police station.`,'public'];
+  if(M.cov.clinic<0.5&&M.pop>400)return['Many residents are far from a clinic, and ambulances can\'t reach them in emergencies.','public'];
+  if(M.cov.school<0.5&&M.pop>500)return['Kids need schools. Education takes years to build up, so start early.','human'];
+  if(M.pAvg>1.2)return['Pollution is making neighbourhoods unpleasant. Add parks, keep factories away from homes, or switch to solar.','extern'];
+  if(S.grid.some(t=>t.t==='dump'&&(t.fill||0)>T.dump.fillCap*0.7))return['A landfill is over 70% full. Plan a replacement or a recycling center.','commons'];
+  if((S.tax.res+S.tax.biz)/2>12)return['Taxes are high. Residents and businesses may leave, shrinking the tax base.','taxes'];
+  if(S.stab<45)return['Stability is low. Find out what residents are unhappy about in the Town tab.','trust'];
+  if(S.debt>0&&S.money>15000)return['You have cash on hand and outstanding debt. Repaying it saves 2% interest every quarter.','debt'];
+  return['Things are running smoothly. Keep growing, but every new home needs jobs, utilities and services.','opp'];
+}
+/*END ENGINE*/
+
+const KEY='maple-creek-v1';
+const ENDS={
+  bankrupt:['Bankrupt','Maple Creek borrowed more than lenders would allow. The state appointed a financial manager to run the town and removed you from office.',1],
+  recall:['Recalled','Months of unrest boiled over. Residents collected enough signatures for a recall vote and removed you from office.',1],
+  voted:['Voted out','At election time, residents decided someone else should run the town.',1],
+  ghost:['Ghost town','With no jobs, utilities or services, the last families packed up and left.',1],
+  thrive:['A thriving town','Ten years on, Maple Creek is a busy, safe and stable town with a healthy budget. Residents are naming a park after you.',0],
+  steady:['A steady town','Maple Creek made it through ten years in decent shape. It isn\'t a boomtown, but it works, and people trust their government.',0],
+  struggle:['Still struggling','You finished the term, but Maple Creek is small or restless. Your successor inherits real problems.',0]
+};
+let S,M,tab='build',tool='inspect',sel=-1,hover=-1,overlay='none',chartObs=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=v=>Math.round(v*100)+'%';
+const col=v=>v>=65?'var(--good)':v>=40?'var(--gold)':'var(--brick)';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)}
+
+const OVS=[['none','No overlay'],['fire','Fire'],['police','Police'],['clinic','Health'],['school','Schools'],['park','Parks'],['poll','Pollution']];
+const OVC={fire:'#e0453a',police:'#2f6fd0',clinic:'#e85a9a',school:'#e0a526',park:'#2f8f46'};
+
+function drawMap(){
+  const g=S.grid;let s='';
+  for(let i=0;i<N;i++){
+    const t=g[i],[x,y]=xy(i),X=x*40,Y=y*40;
+    const gc=t.t==='water'?'var(--water)':t.t==='res'?'var(--lawn)':['com','ind','coal','sewer','recyc','dump'].includes(t.t)?'var(--pave)':'var(--grass)';
+    s+=`<rect x="${X}" y="${Y}" width="40" height="40" fill="${gc}"/>`;
+    if(t.t==='water'){s+=`<path d="M${X+6} ${Y+14}q4-3 8 0t8 0M${X+16} ${Y+28}q4-3 8 0t8 0" stroke="var(--wave)" stroke-width="2" fill="none"/>`;continue}
+    if(t.t==='grass')continue;
+    const zone=['res','com','ind'].includes(t.t),aband=zone&&t.occ<0.12;
+    s+=`<use href="#s-${t.t}" x="${X}" y="${Y}" width="40" height="40"${aband?' opacity=".45"':''}/>`;
+    if(t.t==='res'){const a=t.occ>0.25?'#ffd65a':'#5b6b78',b=t.occ>0.6?'#ffd65a':'#5b6b78';s+=`<rect x="${X+11}" y="${Y+23}" width="4.5" height="4" fill="${a}"/><rect x="${X+24.5}" y="${Y+23}" width="4.5" height="4" fill="${b}"/>`}
+    if(t.t==='com')s+=`<rect x="${X+9}" y="${Y+24}" width="10" height="8" fill="${t.occ>0.3?'#ffe08a':'#7d8a96'}"/>`;
+    if(t.t==='ind')[8,16,24].forEach((w,k)=>{s+=`<rect x="${X+w}" y="${Y+25}" width="5" height="4" fill="${t.occ>0.2+k*0.25?'#ffd65a':'#4a5560'}"/>`});
+    if(aband)s+=`<path d="M${X+12} ${Y+16}l16 16M${X+28} ${Y+16}l-16 16" stroke="#7a2a1e" stroke-width="2.5"/>`;
+    if(t.t==='dump'){const f=(t.fill||0)/T.dump.fillCap;s+=`<rect x="${X+4}" y="${Y+3}" width="32" height="5" rx="2" fill="#0006"/><rect x="${X+4}" y="${Y+3}" width="${32*Math.min(1,f)}" height="5" rx="2" fill="${f>0.7?'#e0453a':'#f2c94c'}"/>`}
+    if(t.off)s+=`<circle cx="${X+32}" cy="${Y+8}" r="6.5" fill="#c8371e"/><text x="${X+32}" y="${Y+12}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">!</text>`;
+    if(t.burn)s+=`<use href="#s-flame" x="${X+20}" y="${Y+1}" width="18" height="18"/>`;
+  }
+  if(overlay!=='none'){
+    for(let i=0;i<N;i++){if(g[i].t==='water')continue;const[x,y]=xy(i);let a,c;
+      if(overlay==='poll'){a=Math.min(0.7,M.poll[i]*0.14);c='#6b3fa0'}else{a=Math.min(1,M.covAt(i,overlay))*0.5;c=OVC[overlay]}
+      if(a>0.02)s+=`<rect x="${x*40}" y="${y*40}" width="40" height="40" fill="${c}" opacity="${a.toFixed(2)}"/>`}
+  }
+  s+=`<path d="${Array.from({length:W-1},(_,k)=>`M${(k+1)*40} 0V400`).join('')}${Array.from({length:H-1},(_,k)=>`M0 ${(k+1)*40}H560`).join('')}" stroke="#0000001a"/>`;
+  if(sel>=0&&tool==='inspect'){const[x,y]=xy(sel);s+=`<rect x="${x*40+1.5}" y="${y*40+1.5}" width="37" height="37" fill="none" stroke="#fff" stroke-width="3" rx="4"/>`}
+  s+='<g id="hov"></g>';
+  $('map').innerHTML=s;drawHover();
+}
+function drawHover(){
+  const h=$('hov');if(!h)return;if(hover<0||tool==='inspect'){h.innerHTML='';return}
+  const[x,y]=xy(hover);let s='';
+  if(T[tool]){const r=T[tool].r;if(r)for(let i=0;i<N;i++)if(dist(i,hover)<=r){const[a,b]=xy(i);s+=`<rect x="${a*40}" y="${b*40}" width="40" height="40" fill="${OVC[tool]||'#fff'}" opacity=".18"/>`}
+    const ok=placeCheck(hover).ok;s+=`<use href="#s-${tool}" x="${x*40}" y="${y*40}" width="40" height="40" opacity=".7"/><rect x="${x*40+1.5}" y="${y*40+1.5}" width="37" height="37" rx="4" fill="none" stroke="${ok?'#fff':'#c8371e'}" stroke-width="3"/>`}
+  else s+=`<rect x="${x*40+1.5}" y="${y*40+1.5}" width="37" height="37" rx="4" fill="none" stroke="#f2b632" stroke-width="3"/>`;
+  h.innerHTML=s;
+}
+
+function placeCheck(i){
+  const t=S.grid[i],b=T[tool];
+  if(S.over)return{msg:'The game is over. Start a new game from the Budget tab.'};
+  if(t.t==='water')return{msg:'You can\'t build on the river.'};
+  if(t.t!=='grass'&&t.t!=='tree')return{msg:t.t==='rubble'?'Clear the rubble first with the bulldozer ($200).':'That tile is taken. Bulldoze it first.'};
+  if(b.river&&!nbrs(i).some(j=>S.grid[j].t==='water'))return{msg:'Water pumps must be next to the river.'};
+  const cost=Math.round(b.c*S.cm)+(t.t==='tree'?100:0);
+  if(S.money<cost)return{msg:`Not enough money: this costs ${fm(cost)}.`};
+  return{ok:1,cost};
+}
+function act(i){
+  if(i<0)return;const t=S.grid[i];
+  if(tool==='inspect'){sel=i;tab='build';renderPanel();drawMap();return}
+  if(S.over){toast('The game is over. Start a new game from the Budget tab.');return}
+  if(tool==='doze'){
+    if(t.t==='grass'||t.t==='water')return;
+    if(t.t==='hall'){toast('The town hall stays.');return}
+    let cost=t.t==='tree'?100:t.t==='rubble'?200:t.new?-t.paid:100;
+    if(cost>0&&S.money<cost){toast(`Not enough money: clearing costs ${fm(cost)}.`);return}
+    S.money-=cost;S.grid[i]={t:'grass'};toast(cost<0?`Removed and refunded ${fm(-cost)}.`:`Cleared for ${fm(cost)}.`);
+  }else{
+    const c=placeCheck(i);if(!c.ok){toast(c.msg);return}
+    S.money-=c.cost;S.grid[i]={t:tool,occ:['res','com','ind'].includes(tool)?0.08:undefined,new:true,paid:c.cost};
+  }
+  save();render();
+}
+
+function stat(l,v,extra){return`<div class="st"><small>${l}</small><b>${v}</b>${extra||''}</div>`}
+function renderTop(){
+  $('date').textContent=`${dateOf(Math.min(S.q,39))} · quarter ${Math.min(S.q+1,40)} of 40`;
+  const dp=S.hist.length>1?Math.round(M.pop)-S.hist[S.hist.length-2].p:0,ne=16-(S.q%16);
+  $('stats').innerHTML=
+    stat('Treasury',fm(S.money),`<i style="color:${M.net>=0?'var(--good)':'var(--brick)'}">${M.net>=0?'+':''}${fm(M.net)}/q</i>`)+
+    stat('Debt',fm(S.debt))+
+    stat('Population',Math.round(M.pop).toLocaleString('en-US'),dp?`<i style="color:${dp>0?'var(--good)':'var(--brick)'}">${dp>0?'+':''}${dp}</i>`:'')+
+    stat('Unemployed',pct(M.u))+
+    `<div class="st" style="min-width:130px"><small>Stability</small><b>${Math.round(S.stab)}</b><i>${S.over?'':S.q<40&&S.q+ne<40?`election in ${ne}q`:''}</i><div class="meter"><span style="width:${S.stab}%;background:${col(S.stab)}"></span></div></div>`;
+  const n=$('next');n.disabled=!!S.over;n.textContent=S.over?'Term over':S.pending?'Decision waiting':'End quarter';
+  const[tp,lk]=advise(S,M);$('tip').innerHTML=`<b>Advisor:</b> ${esc(tp)}${lk?` <button class="link" data-lesson="${lk}">Learn: ${esc(LESSONS[lk][0])}</button>`:''}`;
+}
+
+function renderPanel(){
+  $('tabs').innerHTML=[['build','Build'],['budget','Budget'],['town','Town'],['learn','Lessons']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+  if(chartObs){chartObs.disconnect();chartObs=null}
+  const p=$('pbody');
+  if(tab==='build')p.innerHTML=buildTab();
+  if(tab==='budget'){p.innerHTML=budgetTab();budgetFigures()}
+  if(tab==='town'){p.innerHTML=townTab();const c=$('chart');if(c){chartObs=new ResizeObserver(drawChart);chartObs.observe(c)}}
+  if(tab==='learn')p.innerHTML=learnTab();
+}
+function buildTab(){
+  let top='';
+  if(tool==='inspect'&&sel>=0)top=inspectCard(sel);
+  else if(T[tool]){const b=T[tool];top=`<div class="card"><h2>${b.n}</h2><p>${b.d}</p><div class="kv"><span>Cost</span><span>${fm(b.c*S.cm)}</span><span>Upkeep</span><span>${b.u?fm(b.u*S.cm)+' / quarter':'none'}</span></div></div>`}
+  else if(tool==='doze')top=`<div class="card"><h2>Bulldozer</h2><p>Clear trees ($100), rubble ($200) or buildings ($100). Anything built this quarter is removed for a full refund, so you can undo mistakes.</p></div>`;
+  else top=`<div class="card"><h2>Inspect</h2><p>Tap any tile to see how it's doing. Pick a building below, then tap the map to place it.</p></div>`;
+  const tb=k=>`<button class="tool ${tool===k?'on':''}" data-tool="${k}"><svg viewBox="0 0 40 40"><use href="#s-${k}"/></svg>${T[k].n}<b>${fm(T[k].c*S.cm)}</b></button>`;
+  return top+GROUPS.map(([g,ks])=>`<h3>${g}</h3><div class="tools">${ks.map(tb).join('')}</div>`).join('')+
+    `<h3>Tools</h3><div class="tools"><button class="tool wide ${tool==='inspect'?'on':''}" data-tool="inspect"><svg viewBox="0 0 40 40" style="width:26px;height:26px"><use href="#s-inspect"/></svg>Inspect</button><button class="tool wide ${tool==='doze'?'on':''}" data-tool="doze"><svg viewBox="0 0 40 40" style="width:30px;height:30px"><use href="#s-doze"/></svg>Bulldoze</button></div>`;
+}
+function inspectCard(i){
+  const t=S.grid[i],[x,y]=xy(i),b=T[t.t];
+  const name=b?b.n:{grass:'Open land',tree:'Woods',water:'Maple Creek (river)',rubble:'Rubble'}[t.t];
+  let kv='';
+  if(t.t==='res')kv+=`<span>Residents</span><span>${Math.round(t.occ*100)} / 100</span><span>Appeal</span><span>${pct(M.resT[i])}</span>`;
+  if(t.t==='com'||t.t==='ind')kv+=`<span>Jobs filled</span><span>${Math.round(t.occ*b.jobs)} / ${b.jobs}</span><span>Business climate</span><span>${pct(t.t==='com'?M.tCom:M.tInd)}</span>`;
+  if(t.t==='dump')kv+=`<span>Filled</span><span>${Math.round(t.fill||0).toLocaleString('en-US')} / 12,000 t</span>`;
+  if(b&&b.u)kv+=`<span>Upkeep</span><span>${fm(b.u*S.cm*(S.fund[deptOf(t.t)]||100)/100)}/q</span>`;
+  if(t.off)kv+=`<span>Status</span><span style="color:var(--brick)">Broken down</span>`;
+  if(t.t!=='water')kv+=['fire','police','clinic','school','park'].map(k=>`<span>${T[k].n} cover</span><span>${pct(Math.min(1,M.covAt(i,k)))}</span>`).join('')+`<span>Pollution</span><span>${M.poll[i].toFixed(1)}</span>`;
+  const why=t.t==='res'&&M.resT[i]<0.5?`<p>Appeal is low. Check jobs, utilities, services and pollution near this tile.</p>`:t.t==='grass'?'<p>Ready to build.</p>':t.t==='tree'?'<p>Building here costs $100 extra to clear the trees.</p>':t.t==='rubble'?'<p>Bulldoze it ($200) to build again.</p>':'';
+  return`<div class="card"><h2>${name} <small style="color:var(--mute);font-size:14px">(${x+1},${y+1})</small></h2>${why}<div class="kv">${kv}</div></div>`;
+}
+function budgetTab(){
+  const dl=Object.keys(DEPTS).map(k=>`<div class="sl"><label for="f-${k}">${DEPTS[k]} <span id="fv-${k}">${S.fund[k]}%</span></label><input type="range" id="f-${k}" data-fund="${k}" min="50" max="150" step="10" value="${S.fund[k]}"></div>`).join('');
+  const rate=M.debtLimit>0?S.debt/M.debtLimit:0,rating=S.debt===0?'AAA':rate<0.3?'AA':rate<0.55?'A':rate<0.8?'BB':'C (risky)';
+  return`<h3>Next quarter, projected</h3><div id="proj"></div>
+  <h3>Taxes</h3>
+  <div class="sl"><label for="t-res">Income tax on residents <span id="tv-res">${S.tax.res}%</span></label><input type="range" id="t-res" data-tax="res" min="0" max="20" value="${S.tax.res}"><small id="th-res"></small></div>
+  <div class="sl"><label for="t-biz">Tax on business profits <span id="tv-biz">${S.tax.biz}%</span></label><input type="range" id="t-biz" data-tax="biz" min="0" max="20" value="${S.tax.biz}"><small id="th-biz"></small></div>
+  <h3>Department funding</h3><p class="note" style="margin-top:0">Funding scales each department's upkeep and how well it works. Below 100% utilities start to break down.</p>${dl}
+  <h3>Borrowing</h3><div class="kv"><span>Debt</span><span>${fm(S.debt)}</span><span>Interest</span><span>2% a quarter (${fm(S.debt*0.02)})</span><span>Lenders' limit</span><span>${fm(M.debtLimit)}</span><span>Credit rating</span><span>${rating}</span></div>
+  <div class="btns" style="margin-top:10px"><button class="btn" data-loan="1" ${S.over||S.debt+10000>M.debtLimit?'disabled':''}>Borrow $10,000</button><button class="btn" data-loan="-1" ${S.over||S.debt<=0||S.money<Math.min(10000,S.debt)?'disabled':''}>Repay ${fm(Math.min(10000,S.debt))}</button></div>
+  <p class="note">If the treasury goes negative, the town is forced to borrow. Debt above the lenders' limit means bankruptcy.</p>
+  <div class="btns" style="margin-top:14px"><button class="btn" data-new="1">New game</button></div>`;
+}
+function budgetFigures(){
+  const r=M.rev,e=M.exp,row=(l,v)=>`<tr><td>${l}</td><td>${fm(v)}</td></tr>`;
+  $('proj').innerHTML=`<table class="ledger">${row('Income tax',r.income)}${row('Business tax',r.business)}${row('State aid',r.aid)}${Object.keys(DEPTS).map(k=>e[k]?row(DEPTS[k],-e[k]):'').join('')}${row('Town hall admin',-e.admin)}${e.interest?row('Interest on debt',-e.interest):''}<tr class="tot"><td>Net</td><td style="color:${M.net>=0?'var(--good)':'var(--brick)'}">${fm(M.net)}</td></tr></table>`;
+  const h=v=>v<=6?'Very low: popular, but is it enough to pay for services?':v<=10?'Normal.':v<=13?'High: some grumbling, slower growth.':'Very high: people and businesses start leaving.';
+  $('th-res').textContent=h(S.tax.res);$('th-biz').textContent=h(S.tax.biz);
+}
+function townTab(){
+  const C=M.comp,L={jobs:'Jobs',taxes:'Tax burden',safety:'Safety',health:'Health',utilities:'Utilities',environment:'Environment',education:'Education',fire:'Fire cover'};
+  const bars=Object.keys(L).map(k=>`<div class="row"><span>${L[k]}</span><div class="meter"><span style="width:${C[k]}%;background:${col(C[k])}"></span></div><b>${Math.round(C[k])}</b></div>`).join('');
+  const U={power:['Power','MW'],water:['Water','people'],sew:['Sewage','people'],garb:['Garbage','t']};
+  const ub=Object.keys(U).map(k=>{const d=M.dem[k],s=M.sup[k],r=d>0?Math.min(1.5,s/d):1.5;return`<div class="row"><span>${U[k][0]}</span><div class="meter"><span style="width:${Math.min(100,r/1.5*100)}%;background:${r>=1?'var(--good)':'var(--brick)'}"></span></div><b>${d>0?(s/d>2?'200%+':Math.round(s/d*100)+'%'):'—'}</b></div>`}).join('');
+  const has=t=>count(S,t)>0,ck=[['Power',has('coal')||has('solar')],['Clean water',has('pump')],['Sewage',has('sewer')],['Garbage',has('dump')||has('recyc')],['Fire',has('fire')],['Police',has('police')],['Ambulance',has('clinic')],['School',has('school')],['Park',has('park')],['Jobs for all',M.u<0.1&&M.pop>0]];
+  return`<h3>Founding checklist</h3><ul class="chk">${ck.map(([l,o])=>`<li class="${o?'ok':''}">${l}</li>`).join('')}</ul>
+  <h3>What residents think <small style="color:var(--mute);font-weight:400">(happiness ${Math.round(M.happy)})</small></h3>${bars}
+  <h3>Utilities: supply vs demand</h3>${ub}
+  <div class="kv"><span>Workers / jobs</span><span>${Math.round(M.work)} / ${Math.round(M.jobs)}</span><span>Average wage</span><span>${fm(M.wage)}/q</span><span>Crime</span><span>${Math.round(M.crime)}/100</span><span>Education level</span><span>${Math.round(S.edu)}/100</span><span>Regional economy</span><span>${M&&S.econ>=1.05?'Booming':S.econ<=0.9?'Recession':'Normal'} (${Math.round(S.econ*100)}%)</span></div>
+  <h3>Population and net worth over time</h3><div class="fig" id="chart"><svg id="chs"></svg></div><p class="note">Net worth is treasury minus debt. Figures are simplified for teaching.</p>`;
+}
+function drawChart(){
+  const s=$('chs');if(!s)return;const Wd=s.clientWidth,Hd=s.clientHeight,h=S.hist;if(!Wd)return;
+  const pad=6,lx=i=>pad+(Wd-2*pad-70)*(h.length>1?i/(h.length-1):0);
+  const line=(key,top,bot,c)=>{const vs=h.map(o=>o[key]),mn=Math.min(...vs,0),mx=Math.max(...vs,1),y=v=>top+(bot-top)*(1-(v-mn)/(mx-mn||1));
+    const d=vs.map((v,i)=>`${i?'L':'M'}${lx(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');const last=vs[vs.length-1];
+    return`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="${lx(vs.length-1)}" cy="${y(last)}" r="3.5" fill="${c}"/><text x="${Wd-62}" y="${y(last)+5}" font-size="13" font-weight="800" fill="${c}">${key==='p'?last.toLocaleString('en-US'):(last<0?'−$':'$')+Math.abs(Math.round(last/1000))+'k'}</text>`};
+  s.innerHTML=line('p',8,Hd/2-6,'var(--good)')+line('m',Hd/2+8,Hd-8,'var(--gold)');
+}
+function learnTab(){
+  const ks=Object.keys(LESSONS),got=ks.filter(k=>S.lessons.includes(k));
+  return`<p style="margin-top:0">You have unlocked <b>${got.length} of ${ks.length}</b> economics lessons. New ones appear as your town runs into them.</p>`+
+    got.map(k=>`<div class="lesson" id="l-${k}"><h4>${LESSONS[k][0]}</h4><p>${LESSONS[k][1]}</p></div>`).join('')+
+    ks.filter(k=>!got.includes(k)).map(k=>`<div class="lesson lock"><h4>Locked lesson</h4><p>Keep governing to discover it.</p></div>`).join('');
+}
+
+function modal(html){$('mcard').innerHTML=html;$('modal').classList.add('show');const b=$('mcard').querySelector('button');if(b)b.focus()}
+function closeModal(){$('modal').classList.remove('show')}
+function introModal(){modal(`<h2>Welcome, Mayor</h2><p>Maple Creek is a hamlet of about 240 settlers with a town hall, a few homes and a general store. It has <b>no power, water, sewage or garbage service</b> yet, and no fire, police, ambulance or school.</p><p>You have <b>10 years (40 quarters)</b> to build a town that grows without going broke or losing the public's trust. Reach <b>2,500 residents with stability 60+</b> for the best ending.</p><ul><li>Pick a building in the <b>Build</b> tab, then tap the map to place it.</li><li>Set taxes, department funding and loans in <b>Budget</b>.</li><li>Press <b>End quarter</b> to see what happens: people move in or out, money comes in and goes out, and events happen.</li><li>Keep <b>stability</b> up. Low stability brings protests, riots and a recall. Elections come every 4 years.</li></ul><p><b>First quarter tip:</b> power, water, sewage and a landfill, then some jobs.</p><button class="btn pri" data-close="1">Start governing</button>`)}
+function reportModal(){
+  const L=S.last,r=L.rev,e=L.exp,row=(l,v)=>`<tr><td>${l}</td><td>${fm(v)}</td></tr>`,dp=Math.round(L.pop1)-Math.round(L.pop0);
+  const spend=Object.keys(DEPTS).reduce((a,k)=>a+e[k],0);
+  modal(`<h2>${dateOf(L.q-1)} report</h2>
+  <p><span class="big" style="color:${dp>=0?'var(--good)':'var(--brick)'}">${dp>=0?'+':''}${dp}</span> residents, now ${Math.round(L.pop1).toLocaleString('en-US')}</p>
+  <table class="ledger">${row('Income tax',r.income)}${row('Business tax',r.business)}${row('State aid',r.aid)}${row('Departments & utilities',-spend)}${row('Town hall admin',-e.admin)}${e.interest?row('Interest on debt',-e.interest):''}<tr class="tot"><td>Net for the quarter</td><td style="color:${L.net>=0?'var(--good)':'var(--brick)'}">${fm(L.net)}</td></tr></table>
+  ${L.ev.length?`<h3 style="margin-top:14px">What happened</h3><ul class="ev">${L.ev.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul>`:'<p>A quiet quarter.</p>'}
+  ${L.newL.length?`<p><b>New lesson${L.newL.length>1?'s':''}:</b> ${L.newL.map(k=>`<button class="link" data-lesson="${k}">${LESSONS[k][0]}</button>`).join(', ')}</p>`:''}
+  <button class="btn pri" data-after="1">${S.over?'See the outcome':S.pending?'A decision awaits':'Continue'}</button>`);
+}
+function eventModal(){
+  const e=EVENTS.find(x=>x.id===S.pending);if(!e){closeModal();return}
+  modal(`<h2>${e.title}</h2><p>${e.text}</p>${e.opts.map((o,i)=>`<button class="opt" data-opt="${i}" ${o.cost&&S.money<o.cost?'disabled':''}>${o.l}${o.cost&&S.money<o.cost?' (can\'t afford)':''}</button>`).join('')}${e.lesson?`<p class="note">Related lesson: ${LESSONS[e.lesson][0]}</p>`:''}`);
+}
+function endModal(){
+  const[t,d,bad]=ENDS[S.over];
+  modal(`<h2 style="color:${bad?'var(--brick)':'var(--good)'}">${t}</h2><p>${d}</p><div class="kv" style="font-size:16px"><span>Quarters governed</span><span>${S.q}</span><span>Population</span><span>${Math.round(M.pop).toLocaleString('en-US')}</span><span>Stability</span><span>${Math.round(S.stab)}</span><span>Treasury / debt</span><span>${fm(S.money)} / ${fm(S.debt)}</span><span>Lessons learned</span><span>${S.lessons.length} of ${Object.keys(LESSONS).length}</span></div><p>Goals for a thriving town: 2,500+ residents and stability 60+ at the end of year 10.</p><div class="btns"><button class="btn pri" data-new="2">Play again</button><button class="btn" data-close="1">Look at the map</button></div>`);
+}
+function confirmNew(){modal(`<h2>Start over?</h2><p>This ends the current game. Your town will be lost.</p><div class="btns"><button class="btn pri" data-new="2">Yes, new game</button><button class="btn" data-close="1">Keep playing</button></div>`)}
+
+function renderStrip(){$('strip').innerHTML=['inspect','doze',...GROUPS.flatMap(g=>g[1])].map(k=>`<button class="tool ${tool===k?'on':''}" data-tool="${k}"><svg viewBox="0 0 40 40"><use href="#s-${k}"/></svg>${T[k]?T[k].n:k==='doze'?'Bulldoze':'Inspect'}${T[k]?`<b>${fm(T[k].c*S.cm)}</b>`:''}</button>`).join('')}
+function render(){M=calc(S);drawMap();renderTop();renderPanel();renderStrip();$('overlays').innerHTML=OVS.map(([k,l])=>`<button class="ov ${overlay===k?'on':''}" data-ov="${k}">${l}</button>`).join('')}
+function showLesson(k){closeModal();tab='learn';renderPanel();const el=$('l-'+k);if(el){el.scrollIntoView({block:'center'});el.style.background='var(--chip)'}}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tab){tab=d.tab;renderPanel()}
+  else if(d.tool){tool=d.tool;if(tool!=='inspect')sel=-1;if(OVC[tool])overlay=tool;render()}
+  else if(d.ov){overlay=d.ov;render()}
+  else if(d.lesson)showLesson(d.lesson);
+  else if(d.close)closeModal();
+  else if(d.loan){const k=+d.loan;if(k>0){S.debt+=10000;S.money+=10000}else{const a=Math.min(10000,S.debt);S.debt-=a;S.money-=a}save();render()}
+  else if(d.new==='1')confirmNew();
+  else if(d.new==='2'){S=newGame();sel=-1;tool='inspect';save();render();introModal()}
+  else if(d.after){if(S.over)endModal();else if(S.pending)eventModal();else closeModal()}
+  else if(d.opt!==undefined){const r=choose(S,+d.opt);if(r===null)return;save();render();modal(`<h2>Decision made</h2><p>${esc(r)}</p><button class="btn pri" data-close="1">Continue</button>`)}
+});
+$('next').addEventListener('click',()=>{if(S.over)return;if(S.pending){eventModal();return}endQuarter(S);save();render();reportModal()});
+document.addEventListener('input',e=>{
+  const el=e.target,d=el.dataset;
+  if(d.tax){S.tax[d.tax]=+el.value;$('tv-'+d.tax).textContent=el.value+'%'}
+  else if(d.fund){S.fund[d.fund]=+el.value;$('fv-'+d.fund).textContent=el.value+'%'}
+  else return;
+  M=calc(S);budgetFigures();renderTop();save();
+});
+document.addEventListener('change',e=>{if(e.target.dataset.tax||e.target.dataset.fund)drawMap()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('modal').classList.contains('show')&&!S.pending)closeModal();else{tool='inspect';render()}}});
+const map=$('map');
+const tileAt=e=>{const r=map.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H);return x>=0&&x<W&&y>=0&&y<H?y*W+x:-1};
+map.addEventListener('pointermove',e=>{const i=tileAt(e);if(i!==hover){hover=i;drawHover()}});
+map.addEventListener('pointerleave',()=>{hover=-1;drawHover()});
+map.addEventListener('click',e=>act(tileAt(e)));
+
+function start(data){
+  let s=data&&data.v===1&&data.grid?data:null,fresh=false;
+  if(!s){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1&&j.grid)s=j}catch(e){}}
+  if(!s){s=newGame();fresh=true}
+  S=s;render();
+  if(fresh)introModal();else if(S.over)endModal();else if(S.pending)eventModal();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
