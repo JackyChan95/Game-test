@@ -143,6 +143,27 @@ like a puppet. Squeak, a ghost mouse, has advice.
 4. **Nell's Room.** Deliver a present that's a hundred years late, to a girl
    who can't see or hear you.
 
+**Press Rewind.** Christmas Eve, at a ski lodge on top of a mountain, and
+you've missed the last cable car down. All you have is a 10p remote from a
+car-boot sale, and it works on REAL things. REWIND takes a thing back to how
+it was before. FAST-FORWARD takes it on to what happens to it next, if it's
+left alone. Every thing has its own tape, like a video, and moving or changing
+it records over the rest. The remote never works on people or animals, or on
+walls and floors.
+
+1. **The Lodge.** A door code that went up in smoke, a dog who won't move
+   until dinnertime, and a bucket that only fills if you leave it in the
+   right place.
+2. **The Courtyard.** An avalanche swept the footbridge away. Grow a new
+   one from a pine cone, work out what the kindling used to be, and get past
+   a row of icicles.
+3. **The Station.** Pitch dark and locked up for Christmas. Relight a candle
+   somebody blew out, un-punch a used ticket, and fish a key back up out of
+   a pit.
+4. **The Platform.** The cold kills the remote, the last cable car is
+   buried in snow, and nobody can run it until the morning. Where was the
+   car before it was brought back up?
+
 Each room hides a few tricks that aren't "find a code, type it in elsewhere".
 Spoilers are in each stage file's header comment if you're stuck, and the
 in-game HINT menu gets more specific each time you ask.
@@ -242,6 +263,8 @@ Every field is optional except `x` and `y`.
 | `glow: true` | Only drawn when the lights are off (`ctx.setDark(true)`). Paint with shade `'G'` |
 | `ink: true` | Only drawn in palettes with secret ink (VIOLET). Paint with shade `'I'` |
 | `hidden`, `visible(ctx, obj)` | Hide it outright or conditionally |
+| `z` | Nudges the draw order between things on the same row: `z: 1` for a cup sitting on a desk |
+| `ox`, `oy` | Draw offset in pixels: `oy: -16` for a sprite two tiles tall standing on its bottom tile |
 
 ### Script API (`ctx`)
 
@@ -276,6 +299,31 @@ Stage-level hooks: `onStart(ctx)`, `onStep(ctx, x, y)` after every step,
 draw the player your own way (return `false` to fall back to the usual one). Rooms can have their own `onEnter(ctx)` and
 `onStep(ctx, x, y)`, plus a `legend` to add tile characters
 (`{ G: { sprite: 'glass', solid: true, text: 'Glass.' } }`).
+
+### The rewind helpers
+
+`stages/rewind/story.js` gives the Press Rewind rooms `ER.rewind`:
+
+- `RW.thing({ id, x, y, name, tape, pos, states, ... })` makes an object
+  with a tape of states. Each state can set `sprite`, `text`, `solid`,
+  `walkable`, `hidden`, `layer`, `w`, `x`, `ox` and `oy`. REWIND steps back
+  along the tape. FAST-FORWARD replays it, and past the end asks
+  `future(ctx, obj, state)` what happens next (or shows `noFuture`).
+- `on: { 'from>to' | 'rew:to' | 'ff:to' | 'to': text or fn }` narrates a
+  change, and `after(ctx, obj, from, to, how)` runs once it's done.
+- `guard(ctx, obj, dir)` returns a reason not to press the button at all.
+  `hold(ctx, obj, dir)` returns what stops the change once it starts, like a
+  rope holding the cable car in its dock.
+- `RW.record(obj, state)` records a change made some other way (picking it
+  up, filling it), which records over the rest of its tape.
+- Items say what the remote does to them with `rew` and `ff` (text or a
+  function), and `RW.combos(items)` makes the `remote+item` combinations.
+- `person`, `animal` or `place` on an object makes the remote refuse it.
+- An `RW.thing` sets its own `hidden` from its state, so to keep one out of
+  sight until something happens, give it `visible: (ctx) => ...` instead.
+- `03-station.js` adds darkness: its `drawOverlay` cuts circles of light out
+  of a dark mask, and `dim(obj)` makes anything outside the light too dark to
+  look at or point the remote at.
 
 ### Files
 
