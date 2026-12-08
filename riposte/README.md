@@ -46,6 +46,32 @@ Esc or P pauses. From the pause menu you can flee back to the map.
 | The Ashen Court | Ashen Courtier, Court Shieldbearer (blocks a lot), Ember Acolyte (fire bolts) | Ysolde, the Ashen Duelist |
 | The Drowned Belfry | Belfry Hound, Belfry Brute, Toll Knight | The Bellwarden |
 
+## The ending and the Endless Descent
+
+Beating the Bellwarden for the first time ends the story with a short epilogue and your journey's
+totals (time in battle, foes felled, parries, ripostes, deaths). It also opens a fourth map
+region, **the Endless Descent**: procedurally built floors that never run out.
+
+- **Floor layout**: each floor (depth) has a shrine, five fights, a cache of embers, a second shrine and
+  a boss. Beat the boss to go one depth deeper. Your deepest cleared depth shows on the title
+  screen.
+- **Scaling**: per depth, foes have about 18% more health, 8% more damage and 5% more posture, and
+  their windups get about 2.5% shorter (down to 72% of normal). Ember rewards grow 20% per depth,
+  so the numbers keep climbing on both sides.
+- **Bosses** rotate: Rusted Sentinel, **Morrow the Lantern Hunter** (new: spear and lantern bolts),
+  Ysolde, **The Hollow King** (new: a giant with a maul), Bellwarden, **The Mirror Wanderer**
+  (new: fights like you). Every 5th depth is a Gauntlet: two bosses back to back.
+- **Same bosses, more movesets**:
+  - *Ascended*: the three story bosses return with new combos added to their movesets (for example
+    the Sentinel's Rusted Whirl and Gate Breaker, Ysolde's Ashen Waltz, the Bellwarden's Death Knell).
+  - From the second time through the rotation, every boss is Ascended and opens the fight with its
+    phase-two moves too.
+  - From the third time on they're *Eternal*.
+- **More flasks**: every 3rd depth adds a flask, up to 8.
+- **Reinforcing weapons**: at any shrine, spend embers to reinforce a weapon (+12% damage and +8%
+  posture damage per level, no cap). The cost grows 45% per level.
+- **Dying in the Descent** sends you back to that floor's shrine, as in the story.
+
 ## Weapons
 
 Light weapons are quick and cheap but barely dent posture. Heavy weapons wind up longer, so you're
