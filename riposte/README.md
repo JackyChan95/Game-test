@@ -1,7 +1,8 @@
 # Riposte
 
-A pocket boss-duel game about parrying and dodging, built for phones. The whole game is one HTML
-file (`index.html`): no build step, no dependencies, no assets.
+A pocket action RPG about parrying and dodging, built for phones. Fight your way through three
+regions of lesser foes, rest at shrines, level up, choose your weapon, and take on each region's
+boss. The whole game is one HTML file (`index.html`): no build step, no dependencies, no assets.
 
 ## Play
 
@@ -13,51 +14,77 @@ cd riposte
 python3 -m http.server 8000   # then open http://<your-computer-ip>:8000 on your phone
 ```
 
-On iOS, "Add to Home Screen" gives a full-screen version. It works in portrait and landscape.
+It works in portrait and landscape. Progress saves in the browser (localStorage, key `riposte.v2`).
 
 ## Controls
 
 | Button | Keyboard | What it does |
 |---|---|---|
-| Parry  | K / X | Tap as a strike lands. Works on strikes with a **white glint**. Fills the boss's posture bar. |
+| Parry  | K / X | Tap as a strike lands. Works on strikes with a **white glint**. Fills the foe's posture bar. |
 | Dodge  | Space / L / C | Backstep you can't be hit during. The only answer to strikes marked with a **red !**. |
-| Attack | J / Z | Up to a 3-hit combo. After a posture break, Attack does a riposte (18% of the boss's health). |
-| Heal   | H / V | 3 flasks per fight, +42 HP. Slow to drink, and a hit interrupts it. |
+| Attack | J / Z | Your weapon's combo. After a posture break, Attack does a riposte. |
+| Heal   | H / V | Drink a flask (+42% of max health). Slow, and a hit interrupts it. |
 
-Esc or P pauses.
+Esc or P pauses. From the pause menu you can flee back to the map.
 
-## How the fight works
+## The journey
 
-- **Stamina** (green bar): attacking and dodging cost stamina, and a parry costs a little. It refills
-  shortly after you stop.
-- **Telegraphs**: every boss strike shows a glint at the weapon tip 300 ms before it lands, even when
-  the boss holds its swing to throw off your timing. White means you can parry it. A red **!** at the
-  start of the windup means you can't, so dodge.
-- **Posture** (gold bar under the boss's health): parries fill it a lot, perfect parries (the first half
-  of the window) fill it more, and blocked or landed hits fill it a little. It drains when you let
-  up, and more slowly the more the boss is wounded. A full bar staggers the boss for 2.6 s.
-- **Openings**: hitting a boss while it recovers after a combo always lands. Swing at a boss that's on
-  guard and it may block, knock you back and counter-attack.
+- **Map**: each region is a path of nodes: fights (one foe, or several in a row), a chest, two
+  shrines and a boss at the end. Clear a node to unlock the next. You can replay cleared fights to
+  farm embers.
+- **Health carries over** between fights, and flasks only refill at a shrine.
+- **Shrines**: resting fully heals you, refills flasks and makes the shrine your respawn point.
+  At a shrine you can spend embers to level up (Vigor = health, Endurance = stamina, Strength =
+  damage and posture damage) and buy weapons from the merchant.
+- **Death**: you wake at your last shrine. Your embers stay where you fell. Win that fight to take
+  them back. Die again first and they're gone.
+- **Bosses** drop a unique weapon and an extra flask, and open the next region.
+
+| Region | Foes | Boss |
+|---|---|---|
+| The Sunken Gate | Drowned Thrall, Rust Hound, Gate Pikeman | The Rusted Sentinel |
+| The Ashen Court | Ashen Courtier, Court Shieldbearer (blocks a lot), Ember Acolyte (fire bolts) | Ysolde, the Ashen Duelist |
+| The Drowned Belfry | Belfry Hound, Belfry Brute, Toll Knight | The Bellwarden |
+
+## Weapons
+
+Light weapons are quick and cheap but barely dent posture. Heavy weapons wind up longer, so you're
+exposed while they land, and they cost more stamina both to swing and to dodge with. In return
+they deal big damage and posture damage:
+
+- **Crushing guards**: a heavy hit on a blocking foe still does its full posture damage.
+- **Staggering lesser foes**: a hit whose posture damage reaches a lesser foe's poise knocks it
+  out of its attack. Bosses can't be staggered this way.
+
+| Weapon | How to get it | Damage | Posture | Stamina / swing | Dodge cost | Lands after | Parry window |
+|---|---|---|---|---|---|---|---|
+| Short Dagger | Chest, Sunken Gate | 7 ×4 | 3 | 8 | 18 | 110 ms | +30 ms |
+| Ashen Rapier | Ysolde | 10 ×3 | 4 | 11 | 20 | 130 ms | +20 ms, parries do 45% more posture |
+| Wanderer's Longsword | Starting weapon | 12 ×3 | 6 | 14 | 22 | 165 ms | +0 |
+| Woodcutter's Axe | Merchant, 450 | 21 ×2 | 12 | 22 | 25 | 310 ms | −15 ms |
+| Sentinel Greatsword | Rusted Sentinel | 26 ×2 | 15 | 27 | 27 | 370 ms | −15 ms |
+| Warmaul | Merchant (Ashen Court on), 1100 | 35 ×1 | 24 | 33 | 30 | 460 ms | −25 ms |
+
+## How a fight works
+
+- **Telegraphs**: every enemy strike shows a glint at the weapon tip (or the hound's jaws) 300 ms
+  before it lands, even when the foe holds its swing. Acolytes' fire bolts arrive exactly as the
+  hit lands.
+- **Posture**: parries fill it a lot, perfect parries (the first half of the window) fill it more,
+  and landed or blocked hits fill it a little. It drains when you let up. A full bar staggers the
+  foe for 2.6 s.
+- **Openings**: hits during a foe's recovery always land. Swing at a foe that's on guard and it may
+  block, knock you back and counter-attack.
 - **Phase two**: at half health each boss gets faster and adds new attacks.
 
 ## Modes
 
 - **Guided**: 230 ms parry window, 380 ms of dodge invulnerability, 25% less damage taken, and a ring
-  around you that closes as each strike lands.
+  that closes as each strike lands.
 - **Classic**: 155 ms parry window, 300 ms of invulnerability, full damage, no ring.
-
-## Bosses
-
-1. **The Rusted Sentinel**: slow greatsword knight. A good place to learn parry timing.
-2. **Ysolde, the Ashen Duelist**: fast rapier strings, a delayed lunge and a low sweep.
-3. **The Bellwarden**: a giant with a bell hammer. Heavy hits and long, delayed combos.
-
-Beating a boss unlocks the next. Progress and best times are saved in the browser (localStorage).
 
 ## Tuning
 
-All the numbers are near the top of the script in `index.html`: `MODES` (timing windows), `PLAYER`
-(stamina, costs, attack timings) and `BOSSES` (health, posture, and each attack as a list of hits:
-`H(windup ms, 'n' | 'p', damage, animation)`).
-
-A debug handle, `window.__riposte`, exposes the game state for automated testing.
+All the numbers are near the top of the script: `MODES`, `PLAYER`, `WEAPONS`, `ENEMIES`
+(each attack is a list of hits: `H(windup ms, 'n' | 'p', damage, animation)`) and `REGIONS` (the
+map). A debug handle, `window.__riposte`, exposes game state for automated testing.
