@@ -1,0 +1,381 @@
+<title>World Macro Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: an analyst's instrument, calm and exact (Datum design system)
+   IDEA a control room schematic: the US and China wired to ten economies, shocks travel along the wires
+   PICTURE live spillover network; node fill and wire weight show the GDP effect at the chosen quarter
+   COLOUR Datum stone ground, slate primary, moss for higher, brass for lower
+   TYPE system sans throughout (Datum), weights for contrast
+   LAYOUT laptop: network left 60%, controls + ranking right; phone: title, network, controls, ranking */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#17191a);--panel:light-dark(#eeece6,#1f2224);--ink:light-dark(#1f2422,#eef1ee);--muted:light-dark(#5c6360,#a8b0ac);--line:light-dark(#dcd8cf,#2c3032);--pri:light-dark(#3c5a6b,#8ec2d9);--grow:light-dark(#4b6b4f,#9fc9a2);--acc:light-dark(#a98a55,#d9b877);--bad:light-dark(#a4472f,#e39a84)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:650}
+h2{font-size:24px;line-height:1.2;letter-spacing:-.01em;margin:0 0 6px;font-weight:620}
+h3{font-size:18px;margin:0 0 6px;font-weight:560}
+p{margin:0 0 10px;max-width:72ch}
+.lede{font-size:18px;color:var(--ink);max-width:62ch}
+.muted{color:var(--muted)}
+.small{font-size:13px;color:var(--muted)}
+nav.top{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px}
+nav.top a{color:var(--pri);text-decoration:none;font-weight:560}
+nav.top a:hover{text-decoration:underline}
+.grid{display:grid;gap:24px}
+@media(min-width:900px){.lab{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.econ{grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.fig{position:relative;height:480px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.chart{position:relative;height:190px}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+svg .ax{fill:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.seg button,.chips button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 12px;min-height:44px;cursor:pointer}
+.seg button:hover,.chips button:hover{border-color:var(--pri)}
+.seg button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--bg)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+label.ctl{display:block;font-size:15px;font-weight:560;margin-top:10px}
+.ctlrow{display:flex;align-items:center;gap:12px}
+.ctlrow output{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;min-width:6.5em;text-align:right}
+input[type=range]{flex:1;accent-color:var(--pri);height:44px}
+.play{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:44px;min-width:44px;cursor:pointer}
+.rank{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:4px 10px;align-items:center;font-size:14px;margin-top:12px}
+.rank .bar{position:relative;height:16px}
+.rank .bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.rank .bar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--muted)}
+.rank .v{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.rank button{font:inherit;font-size:14px;background:none;border:0;color:var(--ink);text-align:left;padding:2px 0;cursor:pointer}
+.rank button[aria-current=true]{font-weight:700;color:var(--pri)}
+.readout{margin-top:12px;padding:12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+.hp{height:18px;border-radius:4px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:6px 0 14px}
+.hp i{display:block;height:100%}
+.stat{display:grid;grid-template-columns:7em minmax(0,1fr) max-content;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.stat .track{height:12px;border-radius:3px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.stat .track i{display:block;height:100%}
+.stat .tag{white-space:nowrap;font-variant-numeric:tabular-nums}
+.multi{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+#leverCharts{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.acc .ticks{position:relative;height:18px;font-size:12px;color:var(--muted)}
+.acc .ticks span{position:absolute;transform:translateX(-50%)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;line-height:1.35;white-space:nowrap;z-index:2}
+.route{display:flex;gap:0;overflow-x:auto;padding:8px 2px 14px;scroll-snap-type:x mandatory}
+.station{flex:1 0 150px;scroll-snap-align:start;position:relative;text-align:left;font:inherit;background:none;border:0;color:var(--ink);padding:34px 10px 4px 0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
+.station::before{content:"";position:absolute;top:13px;left:0;right:0;height:6px;background:var(--line)}
+.station::after{content:"";position:absolute;top:6px;left:0;width:20px;height:20px;border-radius:50%;background:var(--bg);border:4px solid var(--pri)}
+.station[aria-pressed=true]::after{background:var(--pri)}
+.station[aria-pressed=true]::before{background:var(--pri)}
+.station b{display:block;font-size:15px}
+.station span{font-size:13px;color:var(--muted)}
+.detail{display:grid;gap:12px 24px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.detail div{min-width:0}
+.detail h4{margin:0 0 4px;font-size:14px;color:var(--muted);font-weight:600}
+.acc{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;align-items:center;font-size:14px}
+.acc .scale{position:relative;height:22px;border-bottom:1px solid var(--line)}
+.acc .scale .one{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--muted)}
+.acc .dot{position:absolute;top:4px;width:14px;height:14px;border-radius:50%;margin-left:-7px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:6px 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+ul.tight{margin:4px 0 10px;padding-left:20px}
+ul.tight li{margin:3px 0;max-width:72ch}
+.warn{border-left:4px solid var(--acc);padding:8px 14px;background:var(--panel);border-radius:0 8px 8px 0;margin:10px 0}
+#status{padding:40px 0}
+@media(max-width:600px){.fig{height:520px}.stat{grid-template-columns:6em minmax(0,1fr) max-content}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="band" style="padding-bottom:4px"><div class="wrap">
+<h1>World macro explorer</h1>
+<p class="lede" id="finding">Loading the model's results…</p>
+<nav class="top"><a href="#shocks">Shock lab</a><a href="#economy">Inside one economy</a><a href="#how">How the model works</a><a href="#accuracy">How accurate it is</a></nav>
+</div></div>
+
+<div id="status" class="band"><div class="wrap muted">Loading data.json…</div></div>
+
+<div id="app" hidden>
+<section class="band" id="shocks" style="padding-top:16px"><div class="wrap grid lab">
+ <div class="panel">
+  <h2>Shock lab: how a shock travels</h2>
+  <p class="muted" id="netcap">Effect on each economy's GDP growth. Wires get thicker where the effect is larger.</p>
+  <div class="fig" id="net"></div>
+  <div class="key"><span><i style="background:var(--grow)"></i>growth higher</span><span><i style="background:var(--acc)"></i>growth lower</span><span>◆ where the shock starts</span><span>Click an economy to follow it</span></div>
+  <h3 style="margin-top:14px">Ranking at this quarter</h3>
+  <div class="rank" id="rank"></div>
+ </div>
+ <div class="panel">
+  <h3>Choose a shock</h3>
+  <div class="seg" id="scen" role="group" aria-label="Scenario"></div>
+  <label class="ctl" for="size">Size of the shock</label>
+  <div class="ctlrow"><input type="range" id="size" min="-2" max="2" step="0.25" value="-1"><output id="sizeOut"></output></div>
+  <label class="ctl" for="qtr">Quarters after the shock</label>
+  <div class="ctlrow"><button class="play" id="play" aria-label="Play through time">▶</button><input type="range" id="qtr" min="0" max="12" step="1" value="4"><output id="qtrOut"></output></div>
+  <div class="readout" id="readout"></div>
+  <h3 style="margin-top:14px;font-size:15px" id="respTitle">GDP growth effect (pp)</h3>
+  <div class="chart" id="respChart"></div>
+  <h3 style="margin-top:14px;font-size:15px" id="respTitle2">Inflation effect (pp)</h3>
+  <div class="chart" id="respChart2"></div>
+  <p class="small" id="scenNote" style="margin-top:10px"></p>
+ </div>
+</div></section>
+
+<section class="band" id="economy" style="background:var(--panel)"><div class="wrap">
+ <h2>Inside one economy</h2>
+ <p class="muted">Each economy also has its own model (layer 1), which sees only its own data. Pick one.</p>
+ <div class="chips" id="chips" role="group" aria-label="Economy"></div>
+ <div class="grid econ">
+  <div class="panel" style="background:var(--bg)">
+   <h3 id="eName"></h3>
+   <div class="small" id="eHp"></div>
+   <div class="hp"><i id="eHpBar"></i></div>
+   <div id="eStats"></div>
+   <p class="small">Each score ranks the latest quarter against this economy's own history since 2000 (100 = its best quarter).</p>
+   <h3 style="margin-top:14px">Briefing</h3>
+   <div id="eBrief"></div>
+  </div>
+  <div>
+   <div class="multi" id="eFans"></div>
+   <p class="small" id="eFanNote"></p>
+   <div class="panel" style="background:var(--bg);margin-top:16px">
+    <h3>Pull the lever: change the policy rate</h3>
+    <div class="ctlrow"><input type="range" id="lever" min="-200" max="200" step="25" value="100" aria-label="Policy rate change in basis points"><output id="leverOut"></output></div>
+    <p id="leverText"></p>
+    <div class="multi" id="leverCharts"></div>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+ <h2>How the model works</h2>
+ <p class="muted">Follow the route from raw data to results. Click a station to see what it does, the choice made there and its trade-offs.</p>
+ <div class="route" id="route"></div>
+ <div class="panel" id="stationDetail"></div>
+</div></section>
+
+<section class="band" id="accuracy" style="background:var(--panel)"><div class="wrap">
+ <h2>How accurate it is</h2>
+ <p class="muted" id="accCap"></p>
+ <div class="seg" id="accVar" role="group" aria-label="Variable"></div>
+ <div class="seg" id="accH" role="group" aria-label="Horizon"></div>
+ <div class="key"><span><i style="background:var(--pri)"></i>Layer 1: country model</span><span><i style="background:var(--grow)"></i>Layer 2: with US/China drivers</span><span>Dashed line = a naive "no change" forecast</span></div>
+ <div class="acc" id="acc"></div>
+ <p class="small" style="margin-top:10px">Error relative to "no change" (left of the line is better). Re-estimated each quarter from 2010 using only data available up to that point, but on today's revised data.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>What to keep in mind</h2>
+ <ul class="tight">
+  <li>Scenario results are historical associations in the data, not causal estimates or advice.</li>
+  <li>The US rate scenario mixes cause and effect: the Fed has tended to raise rates when the world economy was strong, so GDP can come out higher after a "tightening".</li>
+  <li>Responses scale in a straight line with the shock size, a property of this kind of model; real economies can react more than proportionally to large shocks.</li>
+  <li>Policy rates are not China's main tool, and Japan spent long periods at zero, so their rate levers are unreliable.</li>
+  <li>Bands show model uncertainty only. Data revisions and structural breaks (2008, 2020, the 2022–23 hikes) add more.</li>
+ </ul>
+ <p class="small" id="foot"></p>
+</div></section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=2)=>v==null?'–':(v>0?'+':'')+v.toFixed(d);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let D,S={scen:null,size:-1,q:4,econ:'TW',lever:100,accVar:'gdp',accH:4,station:3};
+const ARC=['CA','MX','BR','UK','EA','IN','ID','JP','KR','TW'];   // grouped by region, top to bottom
+const SCEN_TXT={"US growth -1pp":["US slowdown","pp of US growth"],"China growth -1pp":["China slowdown","pp of China growth"],"US rate +100bp":["US rate rise","× 100bp peak US rate"]};
+
+fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{D=d;init()}).catch(e=>{$('#status .wrap').textContent='Could not load data.json ('+e.message+'). If you opened this file directly, serve the folder instead: python -m http.server';});
+
+function econ(c){return D.economies.find(e=>e.code===c)}
+function factor(){const sc=D.scenarios[S.scen];return S.size/sc.size}
+function scaled(b,f){const o={};const sw=f<0;o.p50=b.p50.map(v=>v*f);o.p5=(sw?b.p95:b.p5).map(v=>v*f);o.p95=(sw?b.p5:b.p95).map(v=>v*f);o.p16=(sw?b.p84:b.p16).map(v=>v*f);o.p84=(sw?b.p16:b.p84).map(v=>v*f);return o}
+function eff(c,key){const b=D.scenarios[S.scen].econ[c][key];return b?scaled(b,factor()):null}
+function shade(v,lim){const t=Math.min(1,Math.abs(v)/lim);const col=v>=0?'var(--grow)':'var(--acc)';return `color-mix(in srgb, ${col} ${Math.round(12+t*78)}%, var(--panel))`}
+
+function init(){
+ $('#status').hidden=true;$('#app').hidden=false;
+ S.scen=Object.keys(D.scenarios)[1];S.size=D.scenarios[S.scen].size;
+ $('#scen').innerHTML=Object.keys(D.scenarios).map(s=>`<button data-s="${esc(s)}">${esc(SCEN_TXT[s]?SCEN_TXT[s][0]:s)}</button>`).join('');
+ $('#scen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.scen=b.dataset.s;S.size=D.scenarios[S.scen].size;$('#size').value=S.size;drawLab()};
+ $('#size').oninput=e=>{S.size=+e.target.value;drawLab()};
+ $('#qtr').oninput=e=>{S.q=+e.target.value;drawLab()};
+ let timer=null;$('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='▶';return}$('#play').textContent='❚❚';S.q=0;timer=setInterval(()=>{$('#qtr').value=S.q;drawLab();S.q++;if(S.q>12){clearInterval(timer);timer=null;S.q=12;$('#play').textContent='▶'}},450)};
+ $('#chips').innerHTML=D.economies.map(e=>`<button data-c="${e.code}">${esc(e.name)}</button>`).join('');
+ $('#chips').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.c)};
+ $('#lever').oninput=e=>{S.lever=+e.target.value;drawLever()};
+ $('#accVar').innerHTML=[['gdp','GDP growth'],['infl','Inflation']].map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+ $('#accH').innerHTML=[[1,'Next quarter'],[4,'A year ahead']].map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+ $('#accVar').onclick=e=>{const b=e.target.closest('button');if(b){S.accVar=b.dataset.k;drawAcc()}};
+ $('#accH').onclick=e=>{const b=e.target.closest('button');if(b){S.accH=+b.dataset.k;drawAcc()}};
+ const h=(location.hash.match(/^#economy-([a-z]{2})$/i)||[])[1];if(h&&econ(h.toUpperCase()))S.econ=h.toUpperCase();
+ drawRoute();drawAcc();finding();
+ const ro1=new ResizeObserver(()=>drawLab());ro1.observe($('#net'));
+ pick(S.econ,false);
+ $('#foot').textContent=`Model run ${D.run_date}. Global block estimated on ${D.global_sample}. Data: FRED, BIS, OECD, Taiwan's DGBAS and central bank. `+D.notes.join(' ');
+}
+
+function finding(){
+ const t=D.scenarios["China growth -1pp"],u=D.scenarios["US growth -1pp"];
+ const worst=(sc)=>D.economies.filter(e=>e.code!=='US'&&e.code!=='CN').map(e=>[e.name,sc.econ[e.code].gdp.p50[8]]).sort((a,b)=>a[1]-b[1])[0];
+ const a=worst(t),b=worst(u);
+ $('#finding').textContent=`Twelve economies, one model. A 1-point China slowdown hits ${a[0]} hardest (GDP ${fmt(a[1])}% after two years); a 1-point US slowdown hits ${b[0]} hardest (${fmt(b[1])}%). Move the dials to see how shocks travel.`;
+}
+
+/* ---------------- shock lab ---------------- */
+function drawLab(){
+ const sc=D.scenarios[S.scen],q=S.q,f=factor();
+ document.querySelectorAll('#scen button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.scen));
+ const unit=SCEN_TXT[S.scen]?SCEN_TXT[S.scen][1]:'';
+ $('#sizeOut').textContent=(S.scen.startsWith('US rate')?(S.size>0?'+':'')+Math.round(S.size*100)+'bp':fmt(S.size,2)+' pp');
+ $('#qtrOut').textContent=q===0?'on impact':q+(q===1?' quarter':' quarters');
+ const vals={};D.economies.forEach(e=>{const b=eff(e.code,'gdpg');vals[e.code]=b?b.p50[q]:0});
+ const lim=Math.max(.15,...D.economies.map(e=>{const b=eff(e.code,'gdpg');return b?Math.max(...b.p50.map(Math.abs)):0}));
+ // network
+ const el=$('#net'),W=el.clientWidth,H=el.clientHeight,narrow=W<520;
+ const R=narrow?22:27,Rd=narrow?30:38,labW=narrow?30:118,cx=narrow?Rd+10:Rd+30;
+ const rx=W-cx-R-labW-8,ry=H/2-R-12,pos={US:[cx,H*0.3],CN:[cx,H*0.7]};
+ ARC.forEach((c,i)=>{const a=(-78+156*i/(ARC.length-1))*Math.PI/180;pos[c]=[cx+rx*Math.cos(a),H/2+ry*Math.sin(a)]});
+ const P=c=>pos[c];
+ const src=sc.driver.startsWith('CN')?'CN':'US';
+ let s='';
+ const wire=(a,b,v,primary)=>{const [x1,y1]=P(a),[x2,y2]=P(b);const mx=(x1+x2)/2,my=(y1+y2)/2-20;const w=1+7*Math.min(1,Math.abs(v)/lim);return `<path d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" fill="none" stroke="${v>=0?'var(--grow)':'var(--acc)'}" stroke-opacity="${primary?.85:.35}" stroke-width="${w.toFixed(1)}"/>`};
+ ARC.forEach(c=>{s+=wire(src,c,vals[c],true)});
+ if(src==='US')s+=wire('US','CN',vals.CN,true);
+ const node=(c,r)=>{const [x,y]=P(c);const e=econ(c);const sel=c===S.econ;
+  const drv=c==='US'||c==='CN';
+  const lab=drv?`<text x="${x}" y="${y+r+17}" text-anchor="middle" font-weight="600">${esc(narrow?c:e.name)}${c===src?' ◆':''}</text>`:`<text x="${x+r+7}" y="${y+5}">${esc(narrow?c:e.name)}</text>`;
+  return `<g data-c="${c}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${r}" fill="${shade(vals[c],lim)}" stroke="${sel?'var(--pri)':'var(--line)'}" stroke-width="${sel?4:1.5}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-weight="700" style="stroke:none;font-size:${narrow?11:13}px">${fmt(vals[c],2)}</text>${lab}</g>`};
+ ARC.forEach(c=>{s+=node(c,R)});
+ ['US','CN'].forEach(c=>{s+=node(c,Rd)});
+ el.innerHTML=`<svg role="img" aria-label="Spillover network">${s}</svg>`;
+ el.querySelectorAll('g[data-c]').forEach(g=>g.onclick=()=>pick(g.dataset.c));
+ $('#netcap').textContent=`Effect on GDP growth (percentage points, year on year) ${q===0?'on impact':q+' quarters after'} the shock. Wires get thicker where the effect is larger.`;
+ // ranking
+ const rows=D.economies.map(e=>[e,vals[e.code]]).sort((a,b)=>a[1]-b[1]);
+ $('#rank').innerHTML=rows.map(([e,v])=>{const w=Math.min(50,50*Math.abs(v)/lim);return `<button data-c="${e.code}" aria-current="${e.code===S.econ}">${esc(e.name)}</button><span class="bar"><i style="${v<0?`right:50%;width:${w}%`:`left:50%;width:${w}%`};background:${v<0?'var(--acc)':'var(--grow)'}"></i></span><span class="v">${fmt(v)}</span>`}).join('');
+ $('#rank').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.c)};
+ // readout + chart for selected economy
+ const e=econ(S.econ),g=eff(S.econ,'gdpg'),lv=eff(S.econ,'gdp'),inf=eff(S.econ,'infl');
+ const clear=g&&(g.p5[q]>0||g.p95[q]<0);
+ $('#readout').innerHTML=`<b>${esc(e.name)}</b>: GDP growth ${fmt(g.p50[q])} pp ${q===0?'on impact':'after '+q+' quarters'} (90% range ${fmt(g.p5[q])} to ${fmt(g.p95[q])}${clear?'':', not clearly different from zero'}). GDP level ${fmt(lv.p50[Math.max(q,0)])}% vs no shock.${inf?` Inflation ${fmt(inf.p50[q])} pp.`:''}`;
+ $('#respTitle').textContent=`${e.name}: GDP growth effect (pp)`;
+ lineChart($('#respChart'),{labels:g.p50.map((_,i)=>String(i)),bands:[g],lines:[{v:g.p50,color:'var(--pri)',name:'growth effect'}],zero:true,mark:q,unit:' pp',xlab:'quarters after shock'});
+ const second=inf||eff(S.econ,'rate');
+ $('#respTitle2').textContent=inf?`${e.name}: inflation effect (pp)`:second?`${e.name}: policy rate effect (pp)`:`${e.name}: no inflation or rate response in this layer`;
+ if(second)lineChart($('#respChart2'),{labels:second.p50.map((_,i)=>String(i)),bands:[second],lines:[{v:second.p50,color:'var(--pri)',name:inf?'inflation effect':'rate effect'}],zero:true,mark:q,unit:' pp',xlab:'quarters after shock'});else $('#respChart2').innerHTML='';
+ const notes={"US rate +100bp":"Scaled so the US policy rate peaks at the chosen size. Read with care: GDP often comes out higher, because the Fed tends to raise rates when the world economy is strong.","China growth -1pp":"A fall in China's year-on-year growth. China is modelled as reacting to the US, not the other way round, within a quarter.","US growth -1pp":"A fall in US year-on-year growth. The US moves first in the model; China and the ten other economies respond."};
+ $('#scenNote').textContent=(notes[S.scen]||'')+' Responses scale in a straight line with the size you choose.';
+}
+
+/* ---------------- one economy ---------------- */
+const TIER={STRONG:['var(--grow)','▲'],OK:['var(--pri)','●'],WEAK:['var(--acc)','▼'],CRITICAL:['var(--bad)','✖'],'N/A':['var(--line)','–']};
+const VL={gdp:'GDP growth, % y/y',infl:'Inflation, % y/y',rate:'Policy rate, %',fx:'Currency vs USD, % q/q'};
+function pick(c,hash=true){
+ S.econ=c;
+ document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));
+ if(hash){try{history.replaceState(null,'','#economy-'+c.toLowerCase())}catch(e){}}
+ const e=econ(c);
+ $('#eName').textContent=e.name+(e.group==='Added'?' (added)':'');
+ $('#eHp').textContent=`Overall health ${e.hp}/100 · ${e.tier}`;
+ $('#eHpBar').style.cssText=`width:${e.hp}%;background:${TIER[e.tier][0]}`;
+ $('#eStats').innerHTML=e.stats.map(s=>{const t=TIER[s.tier];return `<div class="stat" title="${esc(s.indicator)}"><b>${esc(s.stat)}</b><span class="track"><i style="width:${s.score??0}%;background:${t[0]}"></i></span><span class="tag">${s.score==null?'no data':s.score+' '+t[1]+' '+s.tier}</span></div><div class="small" style="margin:-6px 0 4px 0">${esc(s.indicator)}${s.latest!=null?': '+s.latest+' ('+esc(s.as_of)+')':''}</div>`}).join('');
+ const b=e.brief;
+ $('#eBrief').innerHTML=`<p><b>Strengths:</b> ${esc(b.strengths.join(', '))}<br><b>Weaknesses:</b> ${esc(b.weaknesses.join(', '))}</p><p><b>Outlook:</b> ${esc(b.outlook)}</p><p><b>Outside risks:</b> ${b.risks.length?esc(b.risks.join('; '))+(e.exposure!=null?`. About ${Math.round(Math.min(1,e.exposure)*100)}% of its GDP swings line up with the US/China block.`:''):'It is part of the global block itself (see the shock lab).'}</p><p class="small">Own model: ${esc(e.sample)}, ${e.lags} lag(s).</p>`;
+ // forecasts
+ $('#eFans').innerHTML=['gdp','infl','rate','fx'].map(v=>`<div><h3 style="font-size:15px">${VL[v]}</h3><div class="chart" data-v="${v}"></div></div>`).join('');
+ const lab=e.hist.dates.slice(-20).concat(e.fan.dates);
+ document.querySelectorAll('#eFans .chart').forEach(ch=>{const v=ch.dataset.v,h=e.hist[v].slice(-20),n=h.length,F=e.fan[v];
+  const pad=a=>Array(n).fill(null).concat(a);
+  const lines=[{v:h.concat(Array(F.p50.length).fill(null)),color:'var(--muted)',name:'history'},{v:pad(F.p50),color:'var(--pri)',name:'layer 1'}];
+  if(e.gfan)lines.push({v:pad(e.gfan[v]),color:'var(--grow)',dash:true,name:'layer 2'});
+  lineChart(ch,{labels:lab,bands:[{p5:pad(F.p5),p16:pad(F.p16),p84:pad(F.p84),p95:pad(F.p95)}],lines,zero:v==='gdp'||v==='fx',divider:n-0.5,unit:''})});
+ $('#eFanNote').textContent=`Grey: history. Slate: the country's own model, with 68% and 90% bands.${e.gfan?' Dashed green: the same economy in layer 2, driven by US/China forecasts.':' The US and China drive layer 2, so they have no layer-2 line.'}`;
+ drawLever();
+ if(D)drawLab();
+}
+function drawLever(){
+ const e=econ(S.econ),f=S.lever/100;
+ $('#leverOut').textContent=(S.lever>0?'+':'')+S.lever+'bp';
+ const I=e.irf,sc=k=>scaled(I[k],f);
+ const g=sc('gdpg'),inf=sc('infl'),fx=sc('fx'),lv=sc('gdp');
+ const clear=b=>b.p5[8]>0||b.p95[8]<0;
+ let t=`After two years: inflation ${fmt(inf.p50[8])} pp${clear(inf)?'':' (unclear)'}, GDP level ${fmt(lv.p50[8])}%${clear(lv)?'':' (unclear)'}, currency ${fmt(fx.p50[8],1)}%.`;
+ if(f>0&&inf.p50[8]>0)t+=' Inflation rising after a hike is the "price puzzle": hikes tend to come when inflation pressure is already building.';
+ else if(f>0&&lv.p50[8]>0)t+=' GDP rising after a hike usually means the model sees rate rises made in response to booms.';
+ if(S.econ==='CN'||S.econ==='JP')t+=' Treat with extra caution here: the policy rate is not the main tool (China) or sat at zero for years (Japan).';
+ $('#leverText').textContent=t;
+ const ch=[['gdpg','GDP growth (pp)',g],['infl','Inflation (pp)',inf],['fx','Currency (% q/q)',fx]];
+ $('#leverCharts').innerHTML=ch.map(([k,l])=>`<div><h3 style="font-size:15px">${l}</h3><div class="chart" data-k="${k}" style="height:160px"></div></div>`).join('');
+ document.querySelectorAll('#leverCharts .chart').forEach(c=>{const b=ch.find(x=>x[0]===c.dataset.k)[2];lineChart(c,{labels:b.p50.map((_,i)=>String(i)),bands:[b],lines:[{v:b.p50,color:'var(--pri)',name:'response'}],zero:true,unit:'',xlab:'quarters'})});
+}
+
+/* ---------------- generic chart ---------------- */
+function lineChart(el,c){
+ const draw=()=>{
+  const W=el.clientWidth,H=el.clientHeight,m={l:38,r:10,t:10,b:c.xlab?34:22};
+  const all=[];c.lines.forEach(l=>l.v.forEach(v=>v!=null&&all.push(v)));(c.bands||[]).forEach(b=>['p5','p95'].forEach(k=>b[k]&&b[k].forEach(v=>v!=null&&all.push(v))));
+  if(c.zero)all.push(0);
+  let lo=Math.min(...all),hi=Math.max(...all);if(hi-lo<1e-6){hi+=.5;lo-=.5}const pd=(hi-lo)*.08;lo-=pd;hi+=pd;
+  const n=c.labels.length,X=i=>m.l+(W-m.l-m.r)*(n===1?.5:i/(n-1)),Y=v=>m.t+(H-m.t-m.b)*(1-(v-lo)/(hi-lo));
+  const base=Math.pow(10,Math.floor(Math.log10(hi-lo))),tk=[];let st=base;for(const k of [.1,.2,.25,.5,1,2,5]){st=base*k;if((hi-lo)/st<=5)break}
+  for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)tk.push(+v.toFixed(6));
+  let s=tk.map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="ax" x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${+v.toFixed(2)}</text>`).join('');
+  if(c.zero)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)"/>`;
+  const area=(a,b)=>{const pts=[],bk=[];for(let i=0;i<n;i++)if(a[i]!=null&&b[i]!=null){pts.push(`${X(i)},${Y(a[i])}`);bk.unshift(`${X(i)},${Y(b[i])}`)}return pts.length?`M${pts.join('L')}L${bk.join('L')}Z`:''};
+  (c.bands||[]).forEach(b=>{s+=`<path d="${area(b.p5,b.p95)}" fill="var(--pri)" fill-opacity=".14"/><path d="${area(b.p16,b.p84)}" fill="var(--pri)" fill-opacity=".26"/>`});
+  if(c.divider!=null)s+=`<line x1="${X(c.divider)}" x2="${X(c.divider)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--muted)" stroke-dasharray="3 3"/>`;
+  c.lines.forEach(l=>{let d='',pen=false;l.v.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i)+','+Y(v);pen=true});s+=`<path d="${d}" fill="none" stroke="${l.color}" stroke-width="2" ${l.dash?'stroke-dasharray="5 4"':''}/>`});
+  if(c.mark!=null){const v=c.lines[0].v[c.mark];s+=`<circle cx="${X(c.mark)}" cy="${Y(v)}" r="5" fill="var(--pri)" stroke="var(--panel)" stroke-width="2"/>`}
+  const every=Math.ceil(n/Math.max(2,Math.floor((W-m.l)/70)));
+  c.labels.forEach((t,i)=>{if(i%every===0)s+=`<text class="ax" x="${X(i)}" y="${H-m.b+16}" text-anchor="middle">${esc(t)}</text>`});
+  if(c.xlab)s+=`<text class="ax" x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle">${esc(c.xlab)}</text>`;
+  s+=`<line class="cross" x1="0" x2="0" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-opacity=".4" visibility="hidden"/><rect x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}" fill="transparent"/>`;
+  el.innerHTML=`<svg>${s}</svg><div class="tip" hidden></div>`;
+  const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),cr=el.querySelector('.cross');
+  svg.onpointermove=ev=>{const r=svg.getBoundingClientRect(),x=ev.clientX-r.left;const i=Math.max(0,Math.min(n-1,Math.round((x-m.l)/(W-m.l-m.r)*(n-1))));
+   cr.setAttribute('x1',X(i));cr.setAttribute('x2',X(i));cr.setAttribute('visibility','visible');
+   const rows=c.lines.filter(l=>l.v[i]!=null).map(l=>`<span style="color:${l.color}">■</span> ${esc(l.name)}: ${l.v[i].toFixed(2)}${c.unit||''}`);
+   const b=(c.bands||[])[0];if(b&&b.p5&&b.p5[i]!=null)rows.push(`90% range ${b.p5[i].toFixed(2)} to ${b.p95[i].toFixed(2)}`);
+   if(!rows.length){tip.hidden=true;return}
+   tip.innerHTML=`<b>${esc(c.labels[i])}</b><br>${rows.join('<br>')}`;tip.hidden=false;
+   const tx=X(i)+12+tip.offsetWidth>W?X(i)-tip.offsetWidth-12:X(i)+12;tip.style.left=tx+'px';tip.style.top='4px'};
+  svg.onpointerleave=()=>{tip.hidden=true;cr.setAttribute('visibility','hidden')};
+ };
+ if(el._ro)el._ro.disconnect();el._ro=new ResizeObserver(draw);el._ro.observe(el);draw();
+}
+
+/* ---------------- how it works ---------------- */
+const STATIONS=[
+ {t:'Data',s:'5 public sources',what:'Quarterly real GDP, CPI inflation, policy rates, exchange rates and unemployment for 12 economies, from FRED, BIS, OECD, Taiwan\'s statistics office (DGBAS) and Taiwan\'s central bank.',choice:'Every series is checked against its source\'s own description on each run; the run stops if anything changed.',pro:'Live, official, no API keys; mismatches can\'t slip in silently.',con:'Five sources mean five ways to break; Taiwan needed its own official files.'},
+ {t:'Panel',s:'one quarterly table',what:'Everything converted to quarters: GDP growth and inflation as % change on a year earlier, policy rates and currencies as quarterly averages.',choice:'GDP growth is year-on-year because China only publishes that far back in that form (1993).',pro:'Lets the model use 1996–2026, which includes the 2008 crisis; spillovers are much better measured.',con:'Year-on-year growth is smooth, so turning points show up later.'},
+ {t:'Trend',s:'growth vs recent normal',what:'Each economy\'s GDP growth is measured against its own average of the previous five years.',choice:'Without this, forecasts drift back to 1990s averages (China back to ~8%).',pro:'Forecasts respect today\'s trend growth; uses only past data.',con:'Slow to accept a genuinely new normal; a boom lifts the trend for five years.'},
+ {t:'Layer 1',s:'12 country models',what:'One Bayesian VAR per economy linking GDP growth, inflation, the policy rate and the currency. It only sees its own data.',choice:'A Minnesota prior shrinks estimates toward simple persistence unless the data push back.',pro:'Transparent and comparable; shows what each central bank\'s lever is associated with.',con:'Blind to the outside world until a shock hits domestic data; rate effects show "puzzles".'},
+ {t:'Layer 2',s:'US and China drive the rest',what:'A global block (US growth, US inflation, US policy rate, China growth) feeds every other economy\'s model. Those economies respond but cannot push back.',choice:'The US moves first, then China, within a quarter (an ordering assumption).',pro:'Captures repercussions; measures how exposed each economy is.',con:'No feedback from Europe or Japan to the global economy; ordering affects impact effects.'},
+ {t:'Scenarios',s:'shocks pushed through',what:'A shock is applied in the global block and passed through each economy\'s model, with uncertainty from many simulated draws.',choice:'2020 is left out of estimation so pandemic swings don\'t dominate.',pro:'Shows where a shock lands and how long it lasts.',con:'Linear: double the shock, double the effect. Associations, not proof of cause.'},
+ {t:'Checks',s:'out-of-sample tests',what:'From 2010, both layers are re-estimated every quarter on data up to then and scored against what actually happened, alongside naive benchmarks.',choice:'Scored on today\'s revised data with lag choices fixed.',pro:'An honest view of where the model helps and where it doesn\'t.',con:'Real-time accuracy, with first-release data, would be somewhat worse.'},
+ {t:'Status',s:'health scores',what:'Growth, prices, jobs, currency stability and outlook, each ranked against the economy\'s own history since 2000.',choice:'Ranked within each economy, not across them.',pro:'Fair across very different economies.',con:'A "good" score means good by its own standards, not good in absolute terms.'}];
+function drawRoute(){
+ $('#route').innerHTML=STATIONS.map((x,i)=>`<button class="station" data-i="${i}" aria-pressed="${i===S.station}"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></button>`).join('');
+ $('#route').onclick=e=>{const b=e.target.closest('.station');if(!b)return;S.station=+b.dataset.i;drawRoute()};
+ const x=STATIONS[S.station];
+ $('#stationDetail').innerHTML=`<h3>${esc(x.t)}: ${esc(x.s)}</h3><div class="detail"><div><h4>What it does</h4><p>${esc(x.what)}</p></div><div><h4>Key decision</h4><p>${esc(x.choice)}</p></div><div><h4>Strength</h4><p>${esc(x.pro)}</p></div><div><h4>Weakness</h4><p>${esc(x.con)}</p></div></div>`;
+}
+
+/* ---------------- accuracy ---------------- */
+function drawAcc(){
+ document.querySelectorAll('#accVar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.accVar));
+ document.querySelectorAll('#accH button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===S.accH));
+ const rows=D.backtest.filter(r=>r.var===S.accVar&&r.h===S.accH);
+ const lo=.4,hi=Math.max(1.6,...rows.map(r=>Math.max(r.country||0,r.global||0)))+.05,X=v=>(v-lo)/(hi-lo)*100;
+ const ticks=[0.5,1,1.5,2,2.5].filter(v=>v>=lo&&v<=hi);
+ $('#acc').innerHTML=`<span></span><span class="ticks">${ticks.map(v=>`<span style="left:${X(v)}%">${v}×</span>`).join('')}</span>`+rows.map(r=>{const e=econ(r.economy);return `<span>${esc(e.name)}</span><span class="scale"><span class="one" style="left:${X(1)}%"></span><span class="dot" title="Layer 1: ${r.country}" style="left:${X(r.country)}%;background:var(--pri)"></span>${r.global!=null?`<span class="dot" title="Layer 2: ${r.global}" style="left:${X(r.global)}%;background:var(--grow);top:6px;width:12px;height:12px;margin-left:-6px"></span>`:''}</span>`}).join('');
+ const sat=rows.filter(r=>r.global!=null),better=sat.filter(r=>r.global<r.country).length,beat=rows.filter(r=>r.country<1).length;
+ $('#accCap').textContent=`${S.accVar==='gdp'?'GDP growth':'Inflation'}, ${S.accH===1?'next quarter':'a year ahead'}: the country model beats "no change" in ${beat} of ${rows.length} economies; adding US/China drivers improves it in ${better} of ${sat.length}.`;
+}
+}
+</script>

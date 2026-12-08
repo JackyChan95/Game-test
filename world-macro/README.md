@@ -10,7 +10,12 @@ python run.py --no-backtest              # faster
 python -m pytest -q                      # offline tests
 ```
 
-Outputs: `output/report.html` (self-contained) and `output/world_status.png` (game-style status board).
+Outputs:
+- `output/report.html`: the full static report (self-contained).
+- `output/world_status.png`: the game-style status board.
+- `output/explorer/`: an **interactive explorer** (shock lab, per-economy models with a rate dial,
+  a clickable map of the model's components, accuracy view). It reads `data.json`, so serve the folder:
+  `cd output/explorer && python -m http.server 8000`, then open http://localhost:8000.
 
 ## Two layers
 

@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 from wmacro import pipeline  # noqa: E402
 from wmacro.data.sources import VerificationError  # noqa: E402
 from wmacro.reports.html import render  # noqa: E402
+from wmacro.reports import explorer  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -34,7 +35,10 @@ def main(argv=None) -> int:
               "wmacro/data/registry.py before substituting anything.")
         return 2
     print("[5/5] Report")
-    print(f"  wrote {render(res, Path(a.out))}  ({time.time() - t0:.0f}s)")
+    print(f"  wrote {render(res, Path(a.out))}")
+    exp = explorer.export(res, Path(a.out).parent / "explorer")
+    print(f"  wrote {exp}/ (interactive explorer: serve with `python -m http.server` there)"
+          f"  ({time.time() - t0:.0f}s)")
     return 0
 
 
