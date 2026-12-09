@@ -171,3 +171,12 @@ close it, or tap the handle to toggle.
 
 `gameReducer(state, action)` is the only entry point the UI uses. It clones the state, applies the
 action and returns a new state, so the logic can be tested without any UI.
+
+---
+
+## Small Lights (`small-lights/`)
+
+A separate, short narrative game about getting through a week of depression and loneliness.
+It's a single self-contained page: open `small-lights/index.html` in a browser. Click things in
+the room, spend your limited daily energy, answer (or don't answer) your friend Sam, and collect
+small lights. You can't lose. It contains no depictions of self-harm.

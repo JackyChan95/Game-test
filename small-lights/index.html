@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Small Lights</title>
+<meta name="claude:search" content="Small Lights is a gentle narrative game set over one week in a small apartment. You click objects in an illustrated room, open curtains, water a plant, answer a friend's messages and spend a limited supply of daily energy. The room's colour returns as the fog lifts, and each small act adds a glowing light to a jar on the windowsill. A cozy, quiet life-sim and interactive story about depression, loneliness and reaching out.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed and tender: a game about heavy days that never scolds
+   IDEA a small lit apartment seen like a doll's-house cutaway; colour drains with the fog and comes back with small acts
+   PICTURE the room itself, every object clickable, a jar of collected lights on the sill, a drifting grey fog over it all
+   COLOUR plum night ground, dusty rose and peach in the room, warm pale light #fff1b8 as the one accent
+   TYPE Newsreader for the inner voice and title, Figtree for controls
+   LAYOUT laptop: room left (about 60%), voice and choices right; phone: title bar, room, then voice and choices */
+:root{color-scheme:light dark;--bg:light-dark(#f3ecef,#17141c);--ink:light-dark(#241d2a,#efe7ee);--soft:light-dark(#6c5f72,#b3a6b6);--panel:light-dark(#fffafc,#221d29);--line:light-dark(#dccfd8,#3a3242);--btn:light-dark(#efe4ec,#2e2736);--btnh:light-dark(#e5d5e1,#3a3144);--glow:#fff1b8;--rose:light-dark(#b0506e,#e79ab0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:14px max(3vw,16px)}
+h1{font:600 32px/1.05 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:0}
+.stat{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;color:var(--soft)}
+.stat b{color:var(--ink);font-weight:600}
+.pips{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
+.pip{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--rose)}
+.pip.on{background:var(--rose)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--glow);box-shadow:0 0 8px 2px #ffe58a;margin-right:6px}
+.stage{display:grid;gap:16px;padding:0 max(3vw,16px) 20px}
+@media(min-width:860px){.stage{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);align-items:start}}
+.scene{position:relative;aspect-ratio:8/5;border-radius:14px;overflow:hidden;background:#2a2433;box-shadow:0 0 0 1px var(--line)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fog{pointer-events:none;transition:opacity 1.2s}
+.cloud{animation:drift 26s ease-in-out infinite alternate}
+.cloud:nth-child(2n){animation-duration:34s;animation-direction:alternate-reverse}
+@keyframes drift{from{transform:translateX(-50px)}to{transform:translateX(60px)}}
+@media(prefers-reduced-motion:reduce){.cloud{animation:none}#fog{transition:none}}
+.obj{cursor:pointer;outline:none}
+.obj .hit{fill:transparent;stroke:transparent;stroke-width:3;stroke-dasharray:6 6;rx:10}
+.obj:hover .hit,.obj:focus-visible .hit,.obj.sel .hit{stroke:#fff1b8}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px}
+#say{font:400 19px/1.5 Newsreader,Georgia,serif;margin:0;min-height:3em}
+#say em{color:var(--rose)}
+.place{font:600 13px/1 Figtree,sans-serif;color:var(--soft);margin:0}
+#thread{display:grid;gap:6px}
+#thread:empty{display:none}
+.bub{max-width:85%;padding:8px 12px;border-radius:16px;font-size:15px;line-height:1.4}
+.bub.sam{background:var(--btn);justify-self:start;border-bottom-left-radius:4px}
+.bub.me{background:var(--rose);color:#fff;justify-self:end;border-bottom-right-radius:4px}
+:root[data-theme=dark] .bub.me{color:#2a1720}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bub.me{color:#2a1720}}
+.who{font-size:13px;color:var(--soft)}
+#acts{display:grid;gap:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+.act{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--btn);text-align:left}
+.act:hover:not(:disabled){background:var(--btnh)}
+.act:focus-visible,.chip:focus-visible,.big:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.act:disabled{opacity:.45;cursor:default}
+.act .cost{display:inline-flex;gap:3px;flex:none}
+.act .cost i{width:9px;height:9px;border-radius:50%;background:var(--rose)}
+.act.pass{background:transparent;border-style:dashed}
+.look h2{font:600 13px/1 Figtree,sans-serif;color:var(--soft);margin:0 0 8px}
+#objs{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:transparent}
+.chip.on{background:var(--btn);border-color:var(--rose)}
+.chip .n{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rose);margin-left:6px;vertical-align:middle}
+.card{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,#120f17 72%,transparent);z-index:5;overflow:auto}
+.card[hidden]{display:none}
+.sheet{max-width:560px;width:100%;background:var(--panel);border-radius:18px;padding:clamp(20px,4vw,36px);border:1px solid var(--line)}
+.sheet h2{font:600 clamp(30px,5vw,44px)/1.05 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+.sheet p{margin:0 0 12px;font-size:17px}
+.sheet .voice{font:italic 400 19px/1.5 Newsreader,Georgia,serif}
+.sheet ul{padding-left:20px;margin:0 0 14px}
+.note{font-size:14px;color:var(--soft)}
+.help{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0;font-size:15px}
+.help strong{display:block;margin-bottom:4px}
+.help a{color:var(--rose)}
+.big{min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:var(--rose);color:#fff;font-weight:600;font-size:17px;margin-top:6px}
+:root[data-theme=dark] .big{color:#2a1720}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .big{color:#2a1720}}
+.jar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.jar span{width:12px;height:12px;border-radius:50%;background:var(--glow);box-shadow:0 0 8px 2px #ffe58a}
+.lines{font:italic 17px/1.5 Newsreader,Georgia,serif;color:var(--soft)}
+@media(max-width:600px){h1{font-size:26px}#say{font-size:18px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Small Lights</h1>
+  <div class="stat">
+    <span id="when"></span>
+    <span>Energy<span class="pips" id="spoons"></span></span>
+    <span><span class="dot"></span><b id="lights">0</b> <span id="lw">lights</span></span>
+  </div>
+</header>
+<main class="stage">
+  <div class="scene">
+    <svg id="room" viewBox="0 0 800 500" role="group" aria-label="Your apartment"></svg>
+    <svg id="fog" viewBox="0 0 800 500" preserveAspectRatio="none" aria-hidden="true">
+      <defs><radialGradient id="fg"><stop offset="0" stop-color="#d9d6dd" stop-opacity=".95"/><stop offset="1" stop-color="#d9d6dd" stop-opacity="0"/></radialGradient></defs>
+      <g><ellipse class="cloud" cx="150" cy="200" rx="260" ry="150" fill="url(#fg)"/><ellipse class="cloud" cx="560" cy="140" rx="300" ry="140" fill="url(#fg)"/><ellipse class="cloud" cx="420" cy="400" rx="340" ry="130" fill="url(#fg)"/><ellipse class="cloud" cx="760" cy="330" rx="200" ry="160" fill="url(#fg)"/><ellipse class="cloud" cx="40" cy="430" rx="220" ry="120" fill="url(#fg)"/></g>
+    </svg>
+  </div>
+  <section class="panel" aria-live="polite">
+    <p class="place" id="place"></p>
+    <p id="say"></p>
+    <div id="thread"></div>
+    <div id="acts"></div>
+    <div class="look"><h2>Around the room</h2><div id="objs"></div></div>
+  </section>
+</main>
+<div class="card" id="card" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const PH=['morning','afternoon','evening'];
+const OBJS=[['bed','Bed'],['window','Window'],['phone','Phone'],['desk','Desk'],['plant','Plant'],['bath','Bathroom'],['door','Front door']];
+const SAMS={
+ 1:'hey stranger. haven’t heard from you in a while. you doing ok?',
+ 2:'saw a dog today that looked exactly like a loaf of bread. thought of you',
+ 3:s=>s.conn>=35?'really glad you told me stuff. how’s today feeling?':'no pressure to reply. just want you to know I’m around.',
+ 4:'I made an irresponsible amount of soup. want some? I can leave it at your door, no visiting required',
+ 5:'random q: what’s one small thing that made today slightly less bad?',
+ 6:'coffee on sunday? the place with the wobbly tables. totally fine if not',
+ 7:'thinking of you. that’s it, that’s the message'};
+const JOURNAL=['I got up today, even if it was late.','I don’t feel like myself, and that isn’t my fault.','The light on the wall at four o’clock was nice.','I miss people. That means I still want them.','Today was mostly grey. Mostly isn’t all.','I’d tell a friend in my place to go easy on themselves.','I drank a whole glass of water. Small, but mine.','Feeling nothing is still a feeling. It will move.','Someone asked how I was. I almost told them.','Tomorrow doesn’t have to be better. Just tomorrow.'];
+const SCROLL=['Engagements. Holidays. A promotion. You put the phone face down and feel worse than before.','Forty minutes vanish. You couldn’t say what you saw.','Someone you used to know has a new baby. You type “congrats” and delete it.','A video of a stranger’s perfect morning routine. You haven’t had a morning routine in months.'];
+const WALK=['A dog on the corner leans its whole weight against your shins. Its owner apologises. You don’t mind.','The air is colder than you expected. It feels like being woken up gently.','You pass the bakery. You don’t go in, but it smells like Saturdays used to.','A kid on a scooter waves at you for no reason. You wave back before you can think about it.','You walk to the end of the street and back. The street was longer than you remembered, and you did it anyway.'];
+const BED=['The ceiling has a crack shaped like a river. You follow it for an hour.','You pull the blanket over your head. It’s easier. It doesn’t feel better.','You don’t sleep. You just stop, for a while.','Time goes soft and slow. When you look up, the light has moved.'];
+const OBJECT={shower:'You’ll just get dirty again. What’s the point?',walk:'People will look at you. Everyone will be able to tell.',honest:'They’re busy. You’ll just be a burden.',help:'Other people have real problems. You’re just being dramatic.',call:'You’ll have nothing to say. It’ll be awkward.',coffee:'You could cancel. They’d understand. They’d probably be relieved.',appt:'You could just not go. Nobody would make you.'};
+
+let S;
+const fresh=()=>({day:1,phase:0,fog:68,conn:8,lights:0,today:0,energy:0,maxE:0,curtains:false,done:{},water:0,lastWater:0,thread:[],unread:null,pendingSam:null,appt:0,therapy:false,journal:[],soup:0,coffee:0,coffeeDone:false,where:'bed',sel:null,confirm:null,say:'',started:false,ended:false,mug:-1,missed:false});
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const maxEnergy=f=>f<30?6:f<50?5:f<70?4:3;
+const once=k=>S.done['d'+S.day+k];
+const mark=k=>S.done['d'+S.day+k]=1;
+const onceP=k=>S.done['p'+S.day+S.phase+k];
+const markP=k=>S.done['p'+S.day+S.phase+k]=1;
+const hard=()=>S.fog>=55;
+
+function newDay(){
+  S.maxE=maxEnergy(S.fog);S.energy=S.maxE;S.today=0;S.phase=0;S.curtains=false;S.where='bed';S.mug=-1;
+  const m=SAMS[S.day];if(m)samSays(typeof m==='function'?m(S):m,S.day);
+}
+function samSays(t,day){S.thread.push({f:'sam',t});S.unread={day:day||0};}
+function light(k){if(k&&once('L'+k))return;if(k)mark('L'+k);S.lights++;S.today++;}
+function act(fogD,connD){S.fog=cl(S.fog+(fogD||0),0,100);S.conn=cl(S.conn+(connD||0),0,100);}
+function spend(n){S.energy=Math.max(0,S.energy-n);}
+
+function repliesFor(day){
+  const R=[];
+  if(day===4){
+    R.push({l:'“yes please. thank you.”',c:1,k:'soup',me:'yes please. thank you.',sam:'on it. it’ll be outside your door tonight. no need to come out',fx:()=>{act(-2,10);S.soup=1;light('soup');}});
+  }else if(day===6){
+    R.push({l:'“yes. I’d like that.”',c:2,h:'coffee',me:'yes. I’d like that. I might be quiet',sam:'quiet is perfect. sunday afternoon, see you there',fx:()=>{act(-3,12);S.coffee=1;light('yes');}});
+    R.push({l:'“maybe another time?”',c:1,me:'maybe another time? not sure I’m up to it',sam:'anytime. the tables will still be wobbly',fx:()=>act(0,4)});
+  }
+  if(day!==6)R.push({l:'Tell the truth',c:2,h:'honest',me:pick(['honestly? not great. it’s been a heavy few weeks.','I’ve been struggling a bit, if I’m honest.','not really ok. I don’t totally know why.']),sam:S.conn<30?'thank you for telling me. that sounds really hard. I’m here, for real':'I’m really glad you keep telling me. no fixing, just listening',fx:()=>{act(-4,14);light('truth');}});
+  if(day!==6&&day!==4)R.push({l:'“all good! just busy”',c:1,me:'all good! just busy',sam:'ok! well I’m around if busy gets too busy',fx:()=>act(1,3)});
+  R.push({l:'Leave it for later',c:0,fx:()=>{act(2,-3);S.say='The little word “Read” sits under their message. You turn the screen away.';}});
+  return R;
+}
+
+function actions(o){
+  const A=[],ev=S.phase===2;
+  if(o==='bed'){
+    A.push({l:'Lie down for a while',c:0,run:()=>{act(3);S.where='bed';S.say=pick(BED);passTime(true);}});
+    if(!once('made'))A.push({l:'Make the bed',c:1,run:()=>{mark('made');act(-2);light('made');S.say='You pull the duvet straight. It takes two minutes and the room looks like someone lives here on purpose.';}});
+  }
+  if(o==='window'){
+    if(!S.curtains)A.push({l:'Open the curtains',c:1,run:()=>{S.curtains=true;act(-4);light('curt');S.say=ev?'Streetlights. A lit window across the road where someone is cooking. You are not the only one awake.':'Light falls across the floor in a long pale shape. You squint. It’s a lot. It’s also kind of nice.';}});
+    if(!onceP('look'))A.push({l:'Look outside',c:0,run:()=>{markP('look');act(S.curtains?-1:0);S.say=!S.curtains?'You look at the curtains instead. The outside is just a line of light at the edges.':[ 'Someone across the street is walking a dog in a raincoat. The dog, not the person.','Clouds, moving fast. Everything out there keeps going whether you join in or not, and today that’s almost a comfort.','The sky goes from pink to a deep, bruised blue. The streetlights flick on one by one.'][S.phase];}});
+  }
+  if(o==='phone'){
+    if(S.unread)return repliesFor(S.unread.day).map(r=>({...r,run:()=>{if(r.me){S.thread.push({f:'me',t:r.me});S.pendingSam=r.sam;S.say='You hit send before you can take it back. The little dots appear, then stop.';}r.fx();S.unread=null;}}));
+    A.push({l:'Scroll for a bit',c:0,run:()=>{act(3);S.say=pick(SCROLL);}});
+    if(!S.appt&&!S.therapy&&S.day>=2&&S.day<=6)A.push({l:'Look up a doctor or counsellor',c:2,h:'help',run:()=>{S.appt=Math.min(S.day+2,7);act(-5);light('help');S.say='You find a GP surgery with an online form. In the box marked “reason” you write: “I think I might be depressed.” Seeing it written down is strange, and a little bit of a relief. Appointment: '+DAYS[S.appt-1]+' morning.';}});
+    if(S.conn>=35&&!once('call'))A.push({l:'Call Sam',c:2,h:'call',run:()=>{mark('call');act(-6,10);light('call');S.say='It rings twice. “Hey! Oh, I’m so glad you called.” You talk about nothing for twenty minutes. Afterwards the quiet in the room feels less total.';}});
+  }
+  if(o==='desk'){
+    if(S.soup===2&&!once('ate'))A.push({l:'Heat up Sam’s soup',c:1,run:()=>{mark('ate');S.soup=3;act(-5,6);light('ate');S.mug=S.phase;S.say='Lentils, too much garlic, a sticky note on the lid: “you don’t have to reply. just eat.” You eat the whole bowl.';}});
+    if(!onceP('eat'))A.push({l:ev?'Make some toast':'Make a cup of tea',c:1,run:()=>{markP('eat');act(-2);light('eat');S.mug=S.phase;S.say=pick(['You stand by the kettle while it boils. Warm mug, both hands.','Toast, slightly burnt. You eat it standing up. It counts.','You forget the tea until it’s lukewarm. You drink it anyway.']);}});
+    if(!once('write'))A.push({l:'Write one line in the notebook',c:1,run:()=>{S.journalPick=true;}});
+  }
+  if(o==='plant'){
+    if(!once('water'))A.push({l:'Water the plant',c:1,run:()=>{mark('water');S.water++;S.lastWater=S.day;act(-2);light('water');S.say=S.water>=4?'There’s a bud. An actual bud. You didn’t think it had it in it.':S.day-S.lastWater>1?'The leaves were drooping. Within an hour they lift a little. It forgives quickly.':'The soil darkens. You both needed something today.';}});
+  }
+  if(o==='bath'){
+    if(!once('teeth'))A.push({l:'Brush your teeth',c:1,run:()=>{mark('teeth');act(-1);light('teeth');S.where='bath';S.say='Two minutes. Your face in the mirror looks tired, and like you.';}});
+    if(!once('shower'))A.push({l:'Have a shower',c:2,h:'shower',run:()=>{mark('shower');act(-6);light('shower');S.where='bath';S.say='Hot water on the back of your neck. You stand there long after you’re clean. You feel about ten percent more like a person.';}});
+  }
+  if(o==='door'){
+    if(S.appt===S.day&&S.phase<2&&!S.therapy)A.push({l:'Go to your appointment',c:2,h:'appt',run:()=>{S.therapy=true;act(-8,4);light('appt');S.where='door';S.say='The doctor listens. Really listens. You talk about the fog, the sleeping, the not-wanting. She says it sounds like depression, that it’s common, and treatable. You leave with a follow-up booked and a number for a counsellor. The walk home is the same walk, but lighter.';}});
+    if(S.coffee&&S.day===7&&S.phase<2&&!S.coffeeDone)A.push({l:'Meet Sam for coffee',c:3,h:'coffee',run:()=>{S.coffeeDone=true;act(-10,15);light('coffee');S.where='door';S.say='Sam waves from the corner table. It wobbles. You laugh, a proper one, the first in a while. You don’t explain everything. You don’t have to.';}});
+    if(S.soup===1&&ev)A.push({l:'Check outside the door',c:0,run:()=>{S.soup=2;S.say='A tub of soup, still warm, with a sticky note. You bring it in.';}});
+    if(!once('walk'))A.push({l:ev?'Walk round the block':'Go for a short walk',c:3,h:'walk',run:()=>{mark('walk');act(-8);light('walk');S.where='door';S.say=pick(WALK);}});
+  }
+  return A;
+}
+
+function doAction(a,forced){
+  const cost=a.c+(forced?1:0);
+  if(cost>S.energy)return;
+  if(a.h&&hard()&&!forced){S.confirm=a;S.say='<em>“'+OBJECT[a.h]+'”</em> The thought arrives fully formed, the way they do.';render();return;}
+  S.confirm=null;spend(cost);
+  if(S.sel&&S.sel!=='bed')S.where=S.sel;
+  if(S.sel==='bed')S.where='bedside';
+  a.run();
+  if(S.energy===0&&!S.journalPick&&S.phase<3&&!S.say.includes('out of energy'))S.say+=' <em>You’re out of energy for today.</em> Resting is allowed.';
+  render();
+}
+
+function passTime(fromBed){
+  S.confirm=null;S.journalPick=false;
+  if(S.pendingSam){samSays(S.pendingSam,0);S.unread=null;S.pendingSam=null;}
+  if(S.phase<2){S.phase++;if(!fromBed)S.say=pick(['The afternoon arrives the way weather does.','Time moves, with or without you.','The light shifts on the wall.']);if(S.phase===1&&S.day===S.appt&&!S.therapy)S.say+=' Your appointment is this afternoon, if you can make it.';
+    if(S.soup===1&&S.phase===2){S.thread.push({f:'sam',t:'left it outside your door. eat something warm'});}
+    render();return;}
+  endDay();
+}
+
+function endDay(){
+  const lit=S.today,d=S.day;
+  let f=5;if(S.conn>=50)f-=3;if(S.therapy)f-=5;if(lit>=3)f-=2;if(lit===0)f+=2;
+  if(S.appt&&S.appt===d&&!S.therapy){S.appt=0;S.missed=true;}
+  S.fog=cl(S.fog+f,5,100);
+  if(d===7){S.ended=true;render();return;}
+  const lines=lit===0?['Some days you just get through. That counts too. That counts a lot.']:lit<3?['Not much happened today, and not much was a lot.']:['You did more than you thought you could. Notice that.'];
+  card('<h2>'+DAYS[d-1]+' night</h2><p class="voice">'+lines[0]+'</p><p>Small lights today: <b>'+lit+'</b></p>'+(S.missed?'<p>You missed the appointment. The surgery leaves a kind voicemail: you can book again whenever you’re ready.</p>':'')+'<p class="note">'+(f<=0?'The fog feels a little thinner tonight.':'The fog settles back in overnight. It does that. It isn’t starting over.')+'</p><button class="big" id="next">Sleep</button>',()=>{S.missed=false;S.day++;newDay();S.say=morning();S.sel=null;render();});
+}
+
+function morning(){
+  if(S.fog>75)return'You wake before the alarm and lie very still, as if moving would make the day start. It starts anyway.';
+  if(S.fog>50)return'Morning. Your body feels like wet sand. There is a message on your phone.';
+  if(S.fog>30)return'You wake up and, for a second, before you remember to feel heavy, you just feel awake.';
+  return'Morning light at the curtain edges. Something in you wants to see it.';
+}
+
+function card(html,onNext){
+  const c=document.getElementById('card'),sh=document.getElementById('sheet');
+  sh.innerHTML=html;c.hidden=false;
+  const b=sh.querySelector('#next');if(b){b.focus();b.onclick=()=>{c.hidden=true;onNext();};}
+}
+
+function ending(){
+  const p=[];
+  p.push('The week didn’t fix anything. Weeks don’t, usually.');
+  if(S.coffeeDone)p.push('But you sat at a wobbly table with Sam and laughed once, properly.');
+  else if(S.conn>=50)p.push('But someone knows how you are really doing, and they stayed.');
+  else if(S.conn>=25)p.push('But you let someone in, a little. The door is open a crack.');
+  else p.push('Sam is still there, on the other end of the phone, whenever you’re ready. People usually are.');
+  if(S.therapy)p.push('You told a doctor the truth, and there is a next appointment on the calendar. Getting help isn’t a last resort. It’s a tool, like the kettle and the curtains.');
+  else if(S.appt)p.push('There is an appointment on the calendar. Future you will be glad present you booked it.');
+  else p.push('One thing worth trying next week: telling a doctor or counsellor what you told the notebook. You don’t have to have the words ready.');
+  if(S.water>=4)p.push('The plant on the sill is flowering.');
+  const jar='<div class="jar" aria-label="'+S.lights+' lights">'+Array.from({length:Math.min(S.lights,80)},()=>'<span></span>').join('')+'</div>';
+  const lines=S.journal.length?'<p class="lines">'+S.journal.map(j=>'“'+j+'”').join('<br>')+'</p>':'';
+  card('<h2>Sunday night</h2><p class="voice">'+p.join(' ')+'</p><p>You collected <b>'+S.lights+'</b> small lights. None of them were big. That was the point.</p>'+jar+lines+'<div class="help"><strong>If this week sounded familiar</strong>Depression is common and treatable, and you don’t have to wait until it’s unbearable to ask for help. Talk to someone you trust or a doctor. If you’re in crisis: in the US call or text 988; in the UK and Ireland call Samaritans on 116 123; elsewhere, <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a> lists free, confidential lines.</div><button class="big" id="next">Play again</button>',()=>{S=fresh();intro();});
+}
+
+function intro(){
+  card('<h2>Small Lights</h2><p class="voice">A week in a small apartment. Some days are heavy. Getting through them counts.</p><ul><li>Click things in the room, or pick them from the list.</li><li>Everything costs energy, and heavy days give you less of it.</li><li>When you’re out, let time pass. Resting is allowed.</li><li>Small acts add lights to the jar on the windowsill, and colour back to the room.</li></ul><p class="note">This game is about depression and loneliness. It contains no depictions of self-harm, and you can’t lose.</p><button class="big" id="next">Begin Monday</button>',()=>{S.started=true;newDay();S.say='Monday. The alarm went off an hour ago. Your phone buzzes on the nightstand.';render();});
+}
+
+/* ---------- drawing ---------- */
+let F=.7;
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function c(h,k){const [r,g,b]=hx(h),l=.3*r+.59*g+.11*b,t=F*.85*(k??1),d=1-F*.18;return'rgb('+[r,g,b].map(v=>Math.round((v+(l-v)*t)*d)).join(',')+')';}
+function rnd(i){let s=(i+1)*9301%233280;s=s*16807%2147483647;return(s%1000)/1000;}
+
+function person(x,lying){
+  const sw=c('#d77f9a'),sk=c('#e9b48f'),hr=c('#3b2a2f'),pt=c('#4a4c6e');
+  if(lying)return'<circle cx="104" cy="322" r="15" fill="'+sk+'"/><path d="M88 318a16 16 0 0 1 32-6l-4 4z" fill="'+hr+'"/>';
+  return'<g transform="translate('+x+' 0)"><ellipse cx="0" cy="447" rx="30" ry="6" fill="#000" opacity=".18"/><rect x="-14" y="385" width="11" height="60" rx="5" fill="'+pt+'"/><rect x="3" y="385" width="11" height="60" rx="5" fill="'+pt+'"/><rect x="-21" y="318" width="42" height="78" rx="16" fill="'+sw+'"/><rect x="-21" y="318" width="12" height="78" rx="6" fill="#fff" opacity=".12"/><circle cx="0" cy="298" r="17" fill="'+sk+'"/><path d="M-18 296a18 18 0 0 1 36 -2c-8-6-20-8-36 2z" fill="'+hr+'"/>'+(S.where==='phone'?'<rect x="10" y="340" width="9" height="15" rx="2" fill="#fff1b8"/>':'')+'</g>';
+}
+
+function drawRoom(){
+  F=S.fog/100;
+  const ev=S.phase===2,mo=S.phase===0;
+  const sky=[['#ffcfa8','#ffeedd'],['#7fc2ee','#d6efff'],['#232552','#7a4f7f']][S.phase];
+  const wall=c('#c58f9e'),wallD=c('#a87383'),floor=c('#8a5a48'),floorD=c('#734a3a');
+  let o='<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c(sky[0],.6)+'"/><stop offset="1" stop-color="'+c(sky[1],.6)+'"/></linearGradient>'+
+  '<pattern id="wp" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="'+wall+'"/><path d="M20 0v40" stroke="'+wallD+'" stroke-width="10" opacity=".35"/></pattern>'+
+  '<radialGradient id="lamp"><stop offset="0" stop-color="#fff1b8" stop-opacity=".55"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></radialGradient>'+
+  '<radialGradient id="gl"><stop offset="0" stop-color="#fff6cf"/><stop offset=".4" stop-color="#ffe58a" stop-opacity=".8"/><stop offset="1" stop-color="#ffe58a" stop-opacity="0"/></radialGradient></defs>';
+  o+='<rect width="800" height="372" fill="url(#wp)"/><rect y="372" width="800" height="128" fill="'+floor+'"/>';
+  for(let i=0;i<6;i++)o+='<path d="M0 '+(390+i*22)+'H800" stroke="'+floorD+'" stroke-width="2"/>';
+  o+='<rect y="360" width="800" height="14" fill="'+c('#efe1d6')+'"/>';
+  if(ev)o+='<rect width="800" height="500" fill="#1a1530" opacity="'+(.35-F*.1)+'"/>';
+  o+='<ellipse cx="430" cy="455" rx="190" ry="34" fill="'+c('#5f7c8c')+'"/><ellipse cx="430" cy="452" rx="160" ry="24" fill="none" stroke="'+c('#e8c97a')+'" stroke-width="3" opacity=".6"/>';
+  // window
+  o+='<g class="obj" data-o="window" tabindex="0" role="button" aria-label="Window"><title>Window</title><rect x="290" y="50" width="220" height="222" fill="'+c('#f4e6da')+'"/><rect x="302" y="62" width="196" height="200" fill="url(#sky)"/>';
+  if(ev)o+='<circle cx="460" cy="100" r="16" fill="'+c('#fff6d8',.4)+'"/><circle cx="452" cy="95" r="14" fill="'+c(sky[0],.6)+'"/>';
+  else o+='<circle cx="'+(mo?350:440)+'" cy="'+(mo?190:110)+'" r="22" fill="'+c('#fff3c4',.6)+'"/>';
+  const bx=[[302,170,40],[344,140,36],[382,190,30],[414,120,44],[460,165,38]];
+  bx.forEach(([x,y,w],i)=>{o+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(262-y)+'" fill="'+c(ev?'#3a3360':'#9aa4bc',.7)+'"/>';for(let j=0;j<4;j++){const on=ev&&rnd(i*7+j)>.35;o+='<rect x="'+(x+6+(j%2)*16)+'" y="'+(y+10+Math.floor(j/2)*22)+'" width="8" height="10" fill="'+(on?'#ffe58a':c('#c9d2e4',.7))+'" opacity="'+(on?.9:.5)+'"/>';}});
+  o+='<path d="M400 62V262M302 162H498" stroke="'+c('#f4e6da')+'" stroke-width="8"/><rect x="278" y="268" width="244" height="16" rx="3" fill="'+c('#efe1d6')+'"/><rect x="278" y="282" width="244" height="5" fill="#000" opacity=".15"/>';
+  const cu=c('#6f8f7d'),cuD=c('#587565');
+  if(S.curtains)o+='<path d="M268 40h36c-6 80 6 160-4 236h-34c8-80-4-160 2-236z" fill="'+cu+'"/><path d="M496 40h36c4 76-8 156 2 236h-36c-6-80 4-160-2-236z" fill="'+cu+'"/><path d="M284 44v228M512 44v228" stroke="'+cuD+'" stroke-width="5"/>';
+  else o+='<rect x="272" y="40" width="130" height="236" fill="'+cu+'"/><rect x="398" y="40" width="130" height="236" fill="'+cu+'"/>'+[292,322,352,382,418,448,478,508].map(x=>'<path d="M'+x+' 44v228" stroke="'+cuD+'" stroke-width="5"/>').join('')+'<path d="M400 40v236" stroke="#000" stroke-width="2" opacity=".25"/>';
+  o+='<rect x="260" y="34" width="280" height="8" rx="4" fill="'+c('#4b3a33')+'"/><rect class="hit" x="262" y="32" width="276" height="250"/></g>';
+  if(S.curtains&&!ev)o+='<polygon points="302,268 498,268 620,470 250,470" fill="#fff6dc" opacity="'+(.22-F*.1)+'"/>';
+  // jar
+  o+='<g aria-hidden="true"><rect x="312" y="226" width="40" height="44" rx="10" fill="#e8f2f4" opacity=".28" stroke="#fff" stroke-opacity=".6"/><rect x="316" y="220" width="32" height="8" rx="3" fill="'+c('#a7795c')+'"/>';
+  for(let i=0;i<Math.min(S.lights,40);i++){const x=318+rnd(i)*28,y=234+rnd(i+50)*30;o+='<circle cx="'+x+'" cy="'+y+'" r="7" fill="url(#gl)"/><circle cx="'+x+'" cy="'+y+'" r="1.8" fill="#fffbe6"/>';}
+  o+='</g>';
+  // plant
+  const dry=S.day-S.lastWater>=2&&S.day>1,lv=2+S.water,pc=c('#4f9a63'),pd=c('#3b7a4c');
+  o+='<g class="obj" data-o="plant" tabindex="0" role="button" aria-label="Plant"><title>Plant</title><path d="M452 242h40l-5 28h-30z" fill="'+c('#c86f4e')+'"/><rect x="449" y="238" width="46" height="8" rx="2" fill="'+c('#d98a68')+'"/>';
+  for(let i=0;i<lv;i++){const a=(i%2?1:-1)*(18+i*9)+(dry?(i%2?40:-40):0),len=24+i*4;o+='<g transform="translate(472 240) rotate('+a+')"><path d="M0 0C-8 -'+len*.5+' -6 -'+len+' 0 -'+len+'C6 -'+len+' 8 -'+len*.5+' 0 0z" fill="'+(i%2?pc:pd)+'"/></g>';}
+  if(S.water>=4)o+='<circle cx="472" cy="'+(206-lv*2)+'" r="7" fill="'+c('#f2a3c0',.5)+'"/><circle cx="472" cy="'+(206-lv*2)+'" r="3" fill="#ffe58a"/>';
+  o+='<rect class="hit" x="436" y="176" width="72" height="98"/></g>';
+  // bathroom door
+  o+='<g class="obj" data-o="bath" tabindex="0" role="button" aria-label="Bathroom"><title>Bathroom</title><rect x="28" y="104" width="112" height="258" fill="'+c('#efe1d6')+'"/><rect x="36" y="112" width="96" height="250" fill="'+c('#d9b8a6')+'"/><rect x="48" y="126" width="72" height="90" rx="4" fill="none" stroke="'+c('#c09f8c')+'" stroke-width="4"/><circle cx="120" cy="250" r="5" fill="'+c('#e8c97a')+'"/><rect class="hit" x="24" y="100" width="120" height="266"/></g>';
+  // front door
+  o+='<g class="obj" data-o="door" tabindex="0" role="button" aria-label="Front door"><title>Front door</title><rect x="704" y="104" width="96" height="258" fill="'+c('#efe1d6')+'"/><rect x="712" y="112" width="88" height="250" fill="'+c('#5b6f9a')+'"/><rect x="724" y="128" width="64" height="96" rx="4" fill="none" stroke="'+c('#4a5c84')+'" stroke-width="4"/><circle cx="724" cy="250" r="5" fill="'+c('#e8c97a')+'"/><rect x="740" y="330" width="56" height="30" fill="'+c('#c9a873')+'"/>'+(S.soup===1&&ev?'<rect x="752" y="404" width="28" height="22" rx="4" fill="'+c('#f1e3c4')+'"/>':'')+'<rect class="hit" x="700" y="100" width="100" height="330"/></g>';
+  // bed
+  const bl=c('#e7a96b'),blD=c('#cf8f53');
+  o+='<g class="obj" data-o="bed" tabindex="0" role="button" aria-label="Bed"><title>Bed</title><rect x="56" y="268" width="20" height="176" rx="6" fill="'+c('#6b4a3c')+'"/><rect x="76" y="352" width="252" height="52" rx="6" fill="'+c('#f1e7e0')+'"/><rect x="76" y="398" width="252" height="26" fill="'+c('#6b4a3c')+'"/><rect x="84" y="330" width="62" height="28" rx="12" fill="'+c('#fbf4ee')+'"/>';
+  const lie=S.where==='bed';
+  if(lie)o+=person(0,true)+'<path d="M112 344c30-18 90-22 150-12 40 6 66 14 66 24v40H112z" fill="'+bl+'"/><path d="M150 360c40-8 100-6 170 6" stroke="'+blD+'" stroke-width="4" fill="none"/>';
+  else o+=once('made')?'<rect x="150" y="342" width="178" height="56" rx="8" fill="'+bl+'"/><path d="M150 356h178" stroke="'+blD+'" stroke-width="5"/>':'<path d="M140 350c20-14 60-4 90-10s70 8 98 4v54H130z" fill="'+bl+'"/><path d="M170 362c30 6 80-8 130 4" stroke="'+blD+'" stroke-width="4" fill="none"/>';
+  o+='<rect x="322" y="432" width="8" height="14" fill="'+c('#6b4a3c')+'"/><rect class="hit" x="52" y="264" width="282" height="186"/></g>';
+  // nightstand + phone
+  o+='<g class="obj" data-o="phone" tabindex="0" role="button" aria-label="Phone"><title>Phone</title><rect x="340" y="364" width="62" height="70" rx="4" fill="'+c('#8c6450')+'"/><path d="M346 390h50" stroke="'+c('#6f4c3c')+'" stroke-width="3"/><rect x="358" y="332" width="22" height="34" rx="4" fill="#1d1a22" transform="rotate(-8 369 349)"/>';
+  if(S.unread)o+='<rect x="361" y="336" width="16" height="26" rx="2" fill="#fff1b8" transform="rotate(-8 369 349)"/><circle cx="381" cy="332" r="12" fill="url(#gl)"/><circle cx="381" cy="332" r="5" fill="#e45a7d"/>';
+  o+='<rect class="hit" x="334" y="318" width="76" height="122"/></g>';
+  // desk
+  const dk=c('#9b6b4f');
+  o+='<g class="obj" data-o="desk" tabindex="0" role="button" aria-label="Desk"><title>Desk</title><rect x="540" y="300" width="152" height="12" rx="3" fill="'+dk+'"/><rect x="548" y="312" width="10" height="126" fill="'+c('#7d5640')+'"/><rect x="674" y="312" width="10" height="126" fill="'+c('#7d5640')+'"/><rect x="560" y="312" width="70" height="40" fill="'+c('#86593f')+'"/>';
+  o+='<rect x="568" y="290" width="44" height="10" rx="2" fill="'+c('#e8d9c4')+'" transform="rotate(-4 590 295)"/><rect x="568" y="290" width="44" height="10" rx="2" fill="none" stroke="'+c('#b04d63')+'" stroke-width="2" transform="rotate(-4 590 295)"/>';
+  o+='<path d="M632 300h20l-2-20h-16z" fill="'+c('#f1e7e0')+'"/><path d="M652 286a6 6 0 0 1 0 10" stroke="'+c('#f1e7e0')+'" stroke-width="3" fill="none"/>';
+  if(S.mug===S.phase)o+='<path d="M640 274c-4-8 4-10 0-18M646 274c-4-8 4-10 0-18" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/>';
+  o+='<path d="M678 300v-50l-18-22" stroke="'+c('#3a3440')+'" stroke-width="4" fill="none"/><path d="M646 232l26-18 10 14-26 16z" fill="'+c('#e1b84d')+'"/>';
+  if(ev)o+='<ellipse cx="640" cy="280" rx="110" ry="90" fill="url(#lamp)"/>';
+  o+='<rect class="hit" x="536" y="206" width="160" height="236"/></g>';
+  if(S.where!=='bed'){const px={window:420,plant:430,desk:610,door:740,bath:150,phone:430,bedside:250}[S.where]||430;o+='<g aria-hidden="true" pointer-events="none">'+person(px)+'</g>';}
+  document.getElementById('room').innerHTML=o;
+  document.getElementById('fog').style.opacity=Math.max(0,(S.fog-15)/85*.8).toFixed(2);
+}
+
+/* ---------- panel ---------- */
+const costPips=n=>'<span class="cost" aria-label="'+n+' energy">'+'<i></i>'.repeat(n)+'</span>';
+function render(){
+  if(!S.started){drawRoom();return;}
+  drawRoom();
+  document.getElementById('when').innerHTML='<b>'+DAYS[S.day-1]+'</b> '+PH[S.phase];
+  document.getElementById('spoons').innerHTML=Array.from({length:S.maxE},(_,i)=>'<span class="pip'+(i<S.energy?' on':'')+'"></span>').join('');
+  document.getElementById('spoons').setAttribute('aria-label',S.energy+' of '+S.maxE+' energy');
+  document.getElementById('lights').textContent=S.lights;document.getElementById('lw').textContent=S.lights===1?'light':'lights';
+  const name=(OBJS.find(x=>x[0]===S.sel)||[,''])[1];
+  document.getElementById('place').textContent=name||'Your apartment';
+  document.getElementById('say').innerHTML=S.say;
+  document.getElementById('thread').innerHTML=S.sel==='phone'?S.thread.slice(-4).map(m=>'<div class="bub '+m.f+'">'+(m.f==='sam'?'<div class="who">Sam</div>':'')+m.t+'</div>').join(''):'';
+  let h='';const acts=document.getElementById('acts');
+  if(S.confirm){
+    const a=S.confirm;
+    h+='<button class="act" data-a="force" '+(a.c+1>S.energy?'disabled':'')+'><span>Try anyway</span>'+costPips(a.c+1)+'</button><button class="act" data-a="nope"><span>Not right now</span></button>';
+  }else if(S.journalPick){
+    const k=(S.day*3)%JOURNAL.length;[0,1,2].forEach(i=>{h+='<button class="act" data-j="'+((k+i)%JOURNAL.length)+'"><span>“'+JOURNAL[(k+i)%JOURNAL.length]+'”</span></button>';});
+  }else if(S.sel){
+    const A=actions(S.sel);S.cur=A;
+    if(!A.length)h+='<p class="note">Nothing more to do here today.</p>';
+    A.forEach((a,i)=>{h+='<button class="act" data-i="'+i+'" '+(a.c>S.energy?'disabled title="Not enough energy"':'')+'><span>'+a.l+'</span>'+costPips(a.c)+'</button>';});
+  }else h+='<p class="note">Pick something in the room.</p>';
+  if(!S.confirm&&!S.journalPick)h+='<button class="act pass" data-a="pass"><span>'+(S.phase===2?'Go to sleep':'Let time pass')+'</span></button>';
+  acts.innerHTML=h;
+  document.getElementById('objs').innerHTML=OBJS.map(([k,n])=>'<button class="chip'+(S.sel===k?' on':'')+'" data-o="'+k+'">'+n+(k==='phone'&&S.unread?'<span class="n" aria-label="new message"></span>':'')+'</button>').join('');
+  document.querySelectorAll('#room .obj').forEach(g=>g.classList.toggle('sel',g.dataset.o===S.sel));
+  if(S.ended)ending();
+}
+
+function select(o){if(!S.started||S.ended)return;S.sel=o;S.confirm=null;S.journalPick=false;
+  const looks={bed:'The bed is right there. It always is.',window:S.curtains?'The window, curtains open.':'The curtains are still closed. A thin line of light at the edges.',phone:S.unread?'A message from Sam.':'Your phone. No new messages.',desk:'The desk, the kettle, a notebook you keep meaning to use.',plant:S.day-S.lastWater>=2&&S.day>1?'The plant is drooping. It’s been a while.':'A small plant you bought on a better day.',bath:'The bathroom. The mirror. The shower you’ve been putting off.',door:'The front door. The world is on the other side of it.'};
+  S.say=looks[o];render();}
+
+document.getElementById('room').addEventListener('click',e=>{const g=e.target.closest('.obj');if(g)select(g.dataset.o);});
+document.getElementById('room').addEventListener('keydown',e=>{const g=e.target.closest('.obj');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(g.dataset.o);}});
+document.getElementById('objs').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)select(b.dataset.o);});
+document.getElementById('acts').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.a==='pass'){S.sel=null;passTime(false);return;}
+  if(b.dataset.a==='nope'){S.confirm=null;S.say='That’s all right. Not today isn’t never.';render();return;}
+  if(b.dataset.a==='force'){doAction(S.confirm,true);return;}
+  if(b.dataset.j!==undefined){const t=JOURNAL[+b.dataset.j];S.journal.push(t);mark('write');S.journalPick=false;spend(1);act(-3);light('write');S.say='You write it down. “'+t+'” It looks truer on paper.';render();return;}
+  if(b.dataset.i!==undefined)doAction(S.cur[+b.dataset.i],false);
+});
+
+window.claude?.hot?.snapshot?.(()=>{const {cur,...rest}=S;return rest;});
+function start(d){S=d&&d.day?Object.assign(fresh(),d,{confirm:null}):fresh();if(S.started&&!S.ended)render();else{S=fresh();render();intro();}}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
