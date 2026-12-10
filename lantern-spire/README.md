@@ -16,22 +16,17 @@ Pure parkour: you can run, jump and dash. There is no combat.
 
 | Action | Keyboard | Gamepad | Touch |
 |---|---|---|---|
-| Move | Arrows / WASD | Stick / D-pad | Left thumb, anywhere on the left |
-| Jump (hold to go higher) | Space / Z | A / Y | Touch the right side |
-| Dash (aim in 8 directions; you can't be hurt mid-dash) | X / C / K / Shift | X / B / RB / RT | Flick the right side |
+| Move | Arrows / WASD | Stick / D-pad | Floating stick (left side) |
+| Jump (hold to go higher) | Space / Z | A / Y | JUMP |
+| Dash (aim in 8 directions; you can't be hurt mid-dash) | X / C / K / Shift | X / B / RB / RT | DASH |
 | Pause / Sound | Esc, P / M | Start | II |
 
-**Touch controls.** There are no buttons to find. The left ~45% of the screen is a floating stick:
-put your thumb down anywhere there and it appears under it, following your thumb if you drift too
-far. The rest of the screen is one surface for your right thumb:
-
-- **Touch anywhere** to jump. It fires the instant your thumb lands; keep holding to jump higher.
-- **Flick** in any direction to dash that way (8 directions; straight flicks get extra leeway, so a
-  slightly crooked one still goes straight). Touch-and-flick in one motion is a jump into a dash,
-  and one touch can chain flicks. A slow drag is ignored, so resting your thumb never dashes.
-
-A faint ring shows where each touch or flick registered. A short guide sits at the bottom of the
-screen for the first 25 seconds.
+**Touch controls.** The screen is the controller. Put a thumb anywhere on the left side and the stick
+appears under it. It follows your thumb if you drift too far, so it never runs out of travel. On the
+right, a thumb always presses whichever button is closer, and you can slide from JUMP onto DASH
+without lifting. The precision goes into the game, not into hitting buttons.
+The controls are drawn small and faint, and the stick only shows while your thumb is on it; the
+touch areas behind them stay large.
 
 **Full screen.** The game fills the window. Its view widens to match the screen's shape, so a wide
 phone held sideways shows more of the level instead of black bars. The first touch, or the `[ ]`

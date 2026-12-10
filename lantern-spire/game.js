@@ -79,17 +79,16 @@
   function readInput() {
     pollPad();
     for (const a of ACTIONS) {
-      held[a] = !!(keyHeld[a] || touchHeld[a] || padHeld[a] || (a === 'dash' && dashPulse));
+      held[a] = !!(keyHeld[a] || touchHeld[a] || padHeld[a]);
       pressed[a] = held[a] && !prevHeld[a];
     }
     prevHeld = Object.assign({}, held);
-    dashPulse = false; // a flick is a single press
   }
 
   const LABEL = {
     keyboard: { move: 'Arrow keys', left: 'Left', right: 'Right', jump: 'Space', dash: 'X', down: 'Down' },
     gamepad: { move: 'Stick', left: 'Left', right: 'Right', jump: 'A', dash: 'X', down: 'Down' },
-    touch: { move: 'Your left thumb', left: 'Left', right: 'Right', jump: 'Tap', dash: 'Flick', down: 'Down' },
+    touch: { move: 'the left stick', left: 'Left', right: 'Right', jump: 'JUMP', dash: 'DASH', down: 'Down' },
   };
   function fmtHint(s) {
     const L = LABEL[device];
@@ -97,28 +96,36 @@
   }
 
   const touchRoot = document.getElementById('touch');
-  // Touch: no buttons to find.
-  //   Left side: a floating stick that appears under your thumb.
-  //   Right side: one surface. Touch anywhere to jump (hold for higher), flick in a direction to dash that way.
+  // Touch: a floating stick on the left half of the screen, two big buttons on the right.
+  // A thumb on the right half always presses whichever button is nearer, and sliding the
+  // thumb from one to the other switches between them, so you never have to look down.
   const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0, active: false };
   const STICK_R = 44;
-  const FLICK_PX = 22, FLICK_MS = 240; // how far and how fast a thumb must move to count as a flick
-  let swipe = null; // { x, y, t } a flick waiting to become a dash
-  let dashPulse = false;
   function setupTouch() {
     if (!touchRoot) return;
     const base = document.getElementById('stick-base'), knob = document.getElementById('stick-knob');
-    const ring = document.getElementById('tap-ring');
-    const owners = {}; // pointerId -> 'stick' | { sx, sy, st } for the action side
+    const btns = { jump: document.getElementById('btn-jump'), dash: document.getElementById('btn-dash') };
+    const owners = {}; // pointerId -> 'stick' | 'jump' | 'dash'
+    const centre = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    const nearest = (x, y) => {
+      const j = centre(btns.jump), d = centre(btns.dash);
+      return Math.hypot(x - j.x, y - j.y) <= Math.hypot(x - d.x, y - d.y) ? 'jump' : 'dash';
+    };
+    const setBtn = (name, on) => { touchHeld[name] = on; btns[name].classList.toggle('on', on); };
     const placeStick = () => {
       base.style.transform = `translate(${stick.ox - STICK_R}px, ${stick.oy - STICK_R}px)`;
       knob.style.transform = `translate(${stick.ox + stick.x * STICK_R - 17}px, ${stick.oy + stick.y * STICK_R - 17}px)`;
+    };
+    const restStick = () => {
+      const r = touchRoot.getBoundingClientRect();
+      stick.ox = r.left + 110; stick.oy = r.bottom - 120; stick.x = stick.y = 0;
+      placeStick();
     };
     const updStick = (cx, cy) => {
       let dx = (cx - stick.ox) / STICK_R, dy = (cy - stick.oy) / STICK_R;
       const m = Math.hypot(dx, dy);
       if (m > 1) {
-        // the stick follows a thumb that drifts too far, so it never runs out of travel
+        // let the stick follow a thumb that drifts too far, so it never runs out of travel
         stick.ox += (dx / m) * (m - 1) * STICK_R; stick.oy += (dy / m) * (m - 1) * STICK_R;
         dx /= m; dy /= m;
       }
@@ -128,44 +135,29 @@
       touchHeld.up = dy < -0.55 && mag > 0.4; touchHeld.down = dy > 0.55 && mag > 0.4;
       placeStick();
     };
-    const showRing = (x, y, cls) => {
-      if (!ring) return;
-      ring.className = 'ctl ' + cls;
-      ring.style.transform = `translate(${x - 20}px, ${y - 20}px)`;
-      void ring.offsetWidth; ring.classList.add('go');
-    };
-    const actionTouches = () => Object.values(owners).filter((o) => o !== 'stick').length;
+    // the stick owns everything left of the buttons (with a margin), up to 45% of the width
+    const split = () => Math.min(innerWidth * 0.45, btns.dash.getBoundingClientRect().left - 16, btns.jump.getBoundingClientRect().left - 16);
     touchRoot.addEventListener('pointerdown', (e) => {
+      if (e.target.id === 'btn-pause') return;
       e.preventDefault(); audioUnlock(); device = 'touch';
       try { touchRoot.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-      if (e.clientX < innerWidth * 0.45 && stick.id === null) {
+      const sx = split();
+      if (e.clientX < sx && stick.id === null) {
         stick.id = e.pointerId; stick.active = true; stick.ox = e.clientX; stick.oy = e.clientY;
         owners[e.pointerId] = 'stick'; base.classList.add('on'); updStick(e.clientX, e.clientY);
-      } else {
-        // jump fires on touch-down, so there's no delay
-        owners[e.pointerId] = { sx: e.clientX, sy: e.clientY, st: performance.now() };
-        touchHeld.jump = true;
-        showRing(e.clientX, e.clientY, 'tap');
+      } else if (e.clientX >= sx) {
+        const b = nearest(e.clientX, e.clientY);
+        owners[e.pointerId] = b; setBtn(b, true);
       }
     });
     touchRoot.addEventListener('pointermove', (e) => {
       const o = owners[e.pointerId];
       if (!o) return;
       e.preventDefault();
-      if (o === 'stick') { updStick(e.clientX, e.clientY); return; }
-      const dx = e.clientX - o.sx, dy = e.clientY - o.sy, d = Math.hypot(dx, dy);
-      const now = performance.now();
-      if (d >= FLICK_PX) {
-        if (now - o.st <= FLICK_MS) {
-          swipe = { ...snap8(dx, dy), t: now };
-          dashPulse = true;
-          showRing(e.clientX, e.clientY, 'dash');
-        }
-        // start measuring again from here, so one touch can chain flicks (jump, flick, flick...)
-        o.sx = e.clientX; o.sy = e.clientY; o.st = now;
-      } else if (now - o.st > FLICK_MS) {
-        // a slow drift isn't a flick: keep the origin close to the thumb
-        o.sx += dx * 0.5; o.sy += dy * 0.5; o.st = now - FLICK_MS / 2;
+      if (o === 'stick') updStick(e.clientX, e.clientY);
+      else {
+        const b = nearest(e.clientX, e.clientY);
+        if (b !== o) { setBtn(o, false); setBtn(b, true); owners[e.pointerId] = b; }
       }
     });
     const end = (e) => {
@@ -175,8 +167,8 @@
       if (o === 'stick') {
         stick.id = null; stick.active = false;
         touchHeld.left = touchHeld.right = touchHeld.up = touchHeld.down = false;
-        base.classList.remove('on');
-      } else if (!actionTouches()) touchHeld.jump = false;
+        base.classList.remove('on'); restStick();
+      } else if (!Object.values(owners).includes(o)) setBtn(o, false);
     };
     touchRoot.addEventListener('pointerup', end);
     touchRoot.addEventListener('pointercancel', end);
@@ -186,26 +178,17 @@
     pause.addEventListener('pointercancel', () => { touchHeld.pause = false; });
     // the first touch also asks for real full screen where the browser allows it
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') goFull(); }, { once: true });
-    const show = () => { document.body.classList.add('touching'); device = 'touch'; };
+    const show = () => { document.body.classList.add('touching'); device = 'touch'; requestAnimationFrame(restStick); };
     if (matchMedia('(pointer: coarse)').matches) show();
     addEventListener('touchstart', () => { if (!document.body.classList.contains('touching')) show(); }, { passive: true });
+    addEventListener('resize', () => { if (stick.id === null) restStick(); });
   }
-  // Snap a vector to 8 directions. Straight directions get wider slices (±27°) than diagonals,
-  // so a slightly crooked flick still goes where you meant.
-  function snap8(dx, dy) {
-    const a = Math.atan2(dy, dx) * 180 / Math.PI; // -180..180, y down
-    const near = (c) => Math.abs(((a - c + 540) % 360) - 180);
-    if (near(0) <= 27) return { x: 1, y: 0 };
-    if (near(180) <= 27) return { x: -1, y: 0 };
-    if (near(-90) <= 27) return { x: 0, y: -1 };
-    if (near(90) <= 27) return { x: 0, y: 1 };
-    return { x: Math.sign(dx), y: Math.sign(dy) };
-  }
-  // Dash direction: a fresh flick wins, then the stick, then the keys / d-pad
+  // Dash direction: the stick's angle snapped to 8 directions, or the keys/d-pad
   function dashDir(inX, inY) {
-    if (swipe && performance.now() - swipe.t < 250) { const s = swipe; swipe = null; return { x: s.x, y: s.y }; }
-    swipe = null;
-    if (stick.active && Math.hypot(stick.x, stick.y) > 0.35) return snap8(stick.x, stick.y);
+    if (stick.active && Math.hypot(stick.x, stick.y) > 0.35) {
+      const a = Math.round(Math.atan2(stick.y, stick.x) / (Math.PI / 4)) * (Math.PI / 4);
+      return { x: Math.round(Math.cos(a)), y: Math.round(Math.sin(a)) };
+    }
     return { x: inX, y: inY };
   }
   setupTouch();
@@ -308,7 +291,7 @@
   let toast = { text: '', t: 0 };
   let run = { deaths: 0, time: 0 };
   let titleSel = 0, pauseSel = 0;
-  let time = 0, winT = 0, lastMode = '', lastGuide = null;
+  let time = 0, winT = 0, lastMode = '';
 
   const isSolidCh = (c) => c === '#' ;
   function cell(tx, ty) {
@@ -343,7 +326,7 @@
       if (c === 'P') startPos = { x: x * T + 4, y: (y + 1) * T - 13 };
       else if (c === 'S') shrines.push({ x: x * T, y: y * T, tx: x, ty: y });
       else if (c === 'E') exitPos = { x: x * T, y: y * T - T, w: T, h: 2 * T };
-      else if (c >= '1' && c <= '9') hints.push({ x: x * T, y: y * T, text: L.hints[c] || '', touch: (L.touchHints || {})[c] });
+      else if (c >= '1' && c <= '9') hints.push({ x: x * T, y: y * T, text: L.hints[c] || '' });
       else spawns.push({ c, x, y });
     }
     buildTiles();
@@ -1543,7 +1526,7 @@
     // hint
     for (const h of hints) {
       if (Math.abs(p.x - h.x) < 48 && Math.abs(p.y - h.y) < 40 && h.text) {
-        const lines = wrap(fmtHint((device === 'touch' && h.touch) || h.text), 300);
+        const lines = wrap(fmtHint(h.text), 300);
         const bh = lines.length * 11 + 10;
         const by = 34;
         ctx.fillStyle = 'rgba(10,9,18,0.86)'; ctx.fillRect(VW / 2 - 160, by, 320, bh);
@@ -1610,7 +1593,7 @@
     drawMenu(titleItems(), titleSel, 112);
     const L0 = LABEL[device];
     const lines = device === 'touch'
-      ? ['Tap a choice to begin.', 'In play: left thumb moves. Right side: tap to jump, flick to dash.']
+      ? ['Tap a choice to begin.']
       : [`Move ${L0.move}   Jump ${L0.jump}   Dash ${L0.dash} (aim with ${L0.move})`,
          `Pause ${device === 'gamepad' ? 'Start' : 'Esc'}   Sound M`];
     lines.forEach((l, i) => text(l, VW / 2, 206 + i * 12, { align: 'center', color: COL.dim }));
@@ -1642,8 +1625,6 @@
 
   function render() {
     if (lastMode !== mode) { lastMode = mode; document.body.classList.toggle('in-play', mode === 'play'); }
-    const guide = mode === 'play' && level === 0 && run.time < 25;
-    if (guide !== lastGuide) { lastGuide = guide; document.body.classList.toggle('guide', guide); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (mode === 'title') { drawTitle(); }
     else if (mode === 'victory') { drawVictory(); }

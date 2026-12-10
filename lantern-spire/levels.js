@@ -15,8 +15,8 @@ const LEVELS = [
    "#                                                                         #    ######################                           #########################       ",
    "#                                                                         #    ######################                           #########################       ",
    "#                                                                         #    ######################                           #########################       ",
+   "#                                                                         #    ######################                           #########################       ",
    "#                                                                         #    ######################                                   vvvvvvvvvvvvvv          ",
-   "#                                                                         #    ######################                                                           ",
    "#                                                                         #    ######################                                                           ",
    "#                                                                         #    ######################                      S  6                             E   ",
    "#                                                                         #    ######################  CC   CC   CC   CC ####################    ###############",
@@ -37,12 +37,6 @@ const LEVELS = [
    "4": "Hold toward a wall to slide down it. {jump} off it to climb.",
    "5": "Cracked stone gives way. Keep moving.",
    "6": "Low ceiling ahead. Tap {jump} for a short hop, then dash."
-  },
-  "touchHints": {
-   "1": "Left thumb moves. Touch the right side to jump - hold it to jump higher.",
-   "2": "Flick the right side to dash that way. You can't be hurt mid-dash. Landing restores it.",
-   "4": "Hold toward a wall to slide down it. Tap to jump off and climb.",
-   "6": "Low ceiling ahead. A quick tap for a short hop, then flick right to dash."
   }
  },
  {
