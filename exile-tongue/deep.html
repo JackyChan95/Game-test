@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exile Tongue: Deep Archive</title>
+<meta name="claude:search" content="A hard wordless decipherment puzzle. Each of four chambers shows only two detailed illustrated plates, each captioned by two lines of an invented glyph language whose character words carry small attached marks for mood, age, rank, wounds and number. Players decode the glyphs and their modifiers, then rebuild the scene described by unseen glyph lines with a picture builder. Slate tablets, chalk glyphs, seals as lives, and a full key at the end.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sparse, severe; the second, deeper chamber of the exile archive.
+   IDEA: museum plates: illustrated scenes with carved captions, then blank tablets to restore.
+   PICTURE: wide plates full of characters whose faces, age, crowns, wounds and numbers all matter.
+   COLOUR and TYPE: limestone ground, slate tablets, chalk glyphs, cinnabar seals, lapis accents; Marcellus + Instrument Sans.
+   LAYOUT: plates on top, then the sealed line with a sticky preview beside the scene builder; one column on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e5df,#101215);--ink:light-dark(#1b1d21,#e9e7e2);--mute:light-dark(#5d6068,#9a9ea6);--card:light-dark(#f6f5f1,#191c21);--line:light-dark(#cdcac2,#2a2f37);--slab:#2a2f37;--chalk:#efe9dc;--acc:#d6452b;--lap:light-dark(#2449c4,#86a2ff);--note:#a9bcff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--lap);outline-offset:2px}
+.wrap{max-width:1340px;margin:0 auto;padding:0 max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between;padding-top:24px;padding-bottom:6px}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.stats{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.stat b{display:block;font-size:24px;font-family:Marcellus,serif;font-weight:400;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.seals{display:flex;gap:5px}.seals svg{width:22px;height:22px}
+.how{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin:12px 0}
+.how ol{margin:4px 0 12px;padding-left:1.3em;max-width:80ch}.how li{margin:4px 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.banner{margin:14px 0;padding:14px 18px;border-left:4px solid var(--lap);background:var(--card);border-radius:10px}
+.banner h2{font-size:28px;margin-bottom:4px}.banner p{margin:0;color:var(--mute)}
+.plates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.plate{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.plate figcaption{font-size:13px;color:var(--mute);padding:6px 12px}
+.scene{display:block;width:100%;height:auto}
+.slab{--ts:46px;background:var(--slab);background-image:radial-gradient(circle at 20% 10%,#ffffff10,transparent 60%),radial-gradient(circle at 90% 100%,#00000040,transparent 60%);color:var(--chalk);padding:12px 14px;box-shadow:inset 0 -3px 0 #00000055}
+.ln{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start}.ln+.ln{margin-top:8px;padding-top:8px;border-top:1px solid #ffffff1a}
+.t{display:inline-flex;flex-direction:column;align-items:center;flex:none}
+.t svg{width:var(--ts);height:var(--ts);fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.t i{font-style:normal;font-size:13px;color:var(--note);max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+#older details{margin-top:18px}#older .plates{margin-top:6px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"build side";gap:18px;margin-top:22px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.2vw,22px)}
+.side{grid-area:side;position:sticky;top:8px;align-self:start;z-index:2;box-shadow:0 6px 18px #0000001a}
+.build{grid-area:build}
+.meta{font-size:14px;color:var(--mute);margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sealed{--ts:clamp(46px,5.4vw,66px);border-radius:10px;margin-bottom:12px}
+.side .scene{border-radius:10px}
+.grp{margin-top:6px}.grp+.grp{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.grp h3{font-size:20px;margin-bottom:4px}
+.fld{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ob{background:#efe9dc;border:2px solid var(--line);border-radius:10px;padding:2px;width:58px;height:58px;display:grid;place-items:center}
+.ob svg{width:50px;height:50px}
+.ob[aria-pressed=true]{border-color:var(--lap);box-shadow:0 0 0 2px var(--lap)}
+.ob:hover{border-color:var(--ink)}.ob[aria-pressed=true]:hover{border-color:var(--lap)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px}
+.btn:hover{border-color:var(--ink)}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}.btn.warn{color:var(--acc)}
+.msg{margin:12px 0 0;padding:10px 14px;border-radius:10px;border-left:4px solid var(--lap);background:var(--bg)}.msg.bad{border-color:var(--acc)}
+.notes{margin:28px auto 30px}.nbhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:10px}.nbhead h2{font-size:28px}
+.nbhead label{font-size:15px;display:flex;gap:6px;align-items:center;min-height:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.card{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.card .slab{--ts:38px;padding:4px;border-radius:8px;flex:none}
+.card input{width:100%;font:16px "Instrument Sans",sans-serif;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--lap);padding:4px 2px}
+textarea{width:100%;min-height:130px;font:16px/1.5 "Instrument Sans",sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px}
+.big-n{font-family:Marcellus,serif;font-size:clamp(48px,8vw,84px);line-height:1}
+#key h2{font-size:clamp(28px,4vw,40px);margin:28px 0 6px}#key h3{font-size:22px;margin:22px 0 10px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.krow{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.krow .slab{--ts:44px;padding:4px;border-radius:8px;flex:none}
+.kpic{width:64px;height:64px;flex:none;background:#efe9dc;border-radius:8px}
+.krow b{display:block;font-weight:600}.krow small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.rules{padding-left:1.2em;max-width:78ch}.rules li{margin:6px 0}
+footer{color:var(--mute);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-bottom:40px}
+@keyframes crack{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:crack .3s}@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+@media(max-width:900px){.plates{grid-template-columns:minmax(0,1fr)}.work{grid-template-columns:minmax(0,1fr);grid-template-areas:"side" "build"}}
+@media(max-width:600px){.slab{--ts:36px}.sealed{--ts:42px;margin-bottom:8px}.ob{width:52px;height:52px}.ob svg{width:44px;height:44px}.side{padding:10px}.side .scene{max-height:26vh;width:auto;max-width:100%;margin:0 auto}.side .meta{display:none}.btns{margin-top:8px}.btn{padding:8px 12px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div>
+    <h1>Exile Tongue: Deep Archive</h1>
+    <p>Four chambers. Each holds only two plates, and each plate only two carved lines. Every character word carries small marks. Work out what each mark does, then restore the scenes of the sealed lines.</p>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+<main class="wrap">
+  <details class="how" id="how" open><summary>How the deep archive works</summary><ol>
+    <li>Each plate is one picture split into two halves, with two carved lines beneath it. Each line describes one half, but the lines are not always in picture order.</li>
+    <li>Glyphs carry small marks around their edges. Every mark stands for something you can see in the picture.</li>
+    <li>Below the plates is a sealed line whose picture is lost. Rebuild its scene from the picture choices and press Seal it. A wrong scene cracks a seal. Lose all five and you are thrown out of the chamber.</li>
+    <li>Each scene you restore is added to your archive, so you can study it later.</li></ol></details>
+  <div id="banner"></div>
+  <div class="plates" id="plates"></div>
+  <div class="work" id="work"></div>
+  <div id="older"></div>
+  <section id="key"></section>
+</main>
+<section class="wrap notes">
+  <div class="nbhead"><h2>Field notebook</h2><label><input type="checkbox" id="shownotes"> Show my notes on tablets</label></div>
+  <div class="grid" id="grid"></div>
+  <textarea id="notes" aria-label="Free notes" placeholder="Your deductions about the marks. Saved in this browser."></textarea>
+</section>
+<footer class="wrap"><span>Every glyph, mark and rule here is invented. Progress is saved in this browser.</span><button class="btn warn" id="reset">Start over</button></footer>
+<script>
+{
+const INK="#2b2f37";
+/* ---------- glyphs ---------- */
+const R={PERSON:["5,1 5,9","2,4 8,4","2,9 5,6 8,9"],WOLF:["2,9 2,3 4,1 5,4 6,1 8,3 8,9"],BIRD:["1,3 5,6 9,3","5,6 5,9.5"],
+TREE:["5,2 5,9.5","2,4.5 5,2 8,4.5","2,7.5 5,5 8,7.5"],HOUSE:["2,9 2,4 8,4 8,9","1,4 5,1 9,4"],STONE:["2,3 8,3 8,8 2,8 2,3"],BREAD:["1,7.5 3,3.5 7,3.5 9,7.5 1,7.5"],
+SEE:["c 5 5.5 3","5,1 5,2.5"],STRIKE:["1,9 4,3 6,7 9,1","9,1 9,4"],GIVE:["1,5 7,5","5,3 7,5 5,7","9,2 9,8"],GO:["1,8.5 9,8.5","1,8.5 6,2"],DAY:["c 5 3.5 2","5,6 5,9","3,9 7,9"]};
+const CREAT=new Set(["PERSON","WOLF","BIRD"]);
+const MOODM={happy:"M4 .2Q6 2.4 8 .2",sad:"M4 2Q6-.2 8 2",angry:"M3.3 0L5.1 1.7M8.7 0L6.9 1.7"};
+function tok(s){const p=s.split("."),has=x=>p.includes(x);
+  return{r:p[0].replace("~",""),turned:p[0][0]==="~",mood:["happy","sad","angry"].find(has)||"",age:["young","old"].find(has)||"",crown:has("crown"),hurt:has("hurt"),count:has("3")?3:has("2")?2:1,tense:has("past")?"past":has("fut")?"fut":"now",neg:has("neg")}}
+function tileSvg(o){
+  const pts=R[o.r].map(p=>{if(p[0]==="c"){const [,x,y,r]=p.split(" ");return `<circle cx="${x}" cy="${y}" r="${r}"/>`}return `<polyline points="${p}"/>`}).join("");
+  let m="";
+  if(o.mood)m+=`<path d="${MOODM[o.mood]}"/>`;
+  if(o.age==="young")m+=`<path d="M5 11.8H7"/>`;
+  if(o.age==="old")m+=`<path d="M4.4 11.2H7.6M4.4 13H7.6"/>`;
+  if(o.crown)m+=`<path d="M-.8 7.6L.5 4.4 1.8 7.6"/>`;
+  if(o.hurt)m+=`<path d="M-1.2 12.8L1.8 9.8"/>`;
+  if(o.count>1)m+=(o.count===2?[4.6,7.4]:[3.6,6,8.4]).map(y=>`<circle cx="11.7" cy="${y}" r=".75" fill="currentColor" stroke="none"/>`).join("");
+  if(o.tense==="past")m+=`<circle cx=".2" cy="6" r="1" fill="currentColor" stroke="none"/>`;
+  if(o.tense==="fut")m+=`<circle cx="11.8" cy="6" r="1" fill="currentColor" stroke="none"/>`;
+  if(o.neg)m+=`<path d="M4.9-.8L7.1 1.4M7.1-.8L4.9 1.4"/>`;
+  return `<svg viewBox="-2 -2 16 16" aria-hidden="true"><g transform="translate(6 6) scale(.72) translate(-5 -5)" stroke-width="1.45">${o.turned?`<g transform="rotate(180 5 5)">${pts}</g>`:pts}</g><g stroke-width="1">${m}</g></svg>`;
+}
+
+/* ---------- chambers ---------- */
+const CS=[
+{name:"The first chamber",flavor:"Two plates, four lines. Look closely at faces, and count.",
+plates:[{l:["STRIKE WOLF.angry STONE","SEE PERSON.happy WOLF"],sw:true},{l:["GIVE PERSON.sad BREAD.2","SEE BIRD.happy.3 HOUSE"],sw:false}],
+m:["SEE WOLF.sad.2 PERSON.angry","STRIKE PERSON.happy.3 BREAD"]},
+{name:"The second chamber",flavor:"New marks cling to the characters, and to the actions. Some lines are about what was, or what will be.",
+plates:[{l:["GO.fut BIRD.young.2 TREE","STRIKE.past PERSON.angry.old.crown WOLF.young"],sw:true},{l:["GIVE PERSON.young.happy BREAD","SEE.past WOLF.old.sad PERSON.crown"],sw:false}],
+m:["STRIKE.fut WOLF.old.angry.2 PERSON.young.crown.sad","GO.past PERSON.old.happy HOUSE"]},
+{name:"The dark chamber",flavor:"Daylight and darkness, refusal, and actions carved upside down.",
+plates:[{l:["~DAY SEE.neg WOLF.2.angry BIRD.young","~DAY ~GIVE.past PERSON.crown.happy BREAD.3"],sw:true},{l:["DAY ~GO.fut PERSON.old.sad.2 HOUSE","DAY STRIKE.neg.past BIRD.angry WOLF.young.sad"],sw:false}],
+m:["~DAY ~GIVE.neg.fut WOLF.crown.old.happy BREAD.2","DAY ~GO.past PERSON.young.angry.3 TREE"]},
+{name:"The sealed vault",flavor:"The last chamber. Some characters bear wounds, and an old action is carved upside down for the first time. Three lines are sealed here.",
+plates:[{l:["~STRIKE PERSON.old.happy WOLF.hurt","STRIKE.past WOLF.angry.2 BIRD.young.hurt"],sw:true},{l:["~DAY ~STRIKE.fut.neg BIRD.crown.sad PERSON.old.hurt","~DAY SEE PERSON.crown.hurt.3 TREE"],sw:false}],
+m:["~STRIKE.past WOLF.young.hurt.sad PERSON.crown.angry.2","DAY STRIKE.neg.fut PERSON.old.hurt.happy.3 WOLF.crown.young","~DAY ~GO.past BIRD.crown.old.hurt.angry.2 HOUSE.3"]}];
+const MAXPTS=CS.reduce((a,c)=>a+c.m.length*300,0);
+function parseLine(s){const t=s.split(" ").map(tok);let i=0,time="";if(t[0].r==="DAY"){time=t[0].turned?"night":"day";i=1}return{time,verb:t[i],doer:t[i+1],target:t[i+2]}}
+const npk=o=>CREAT.has(o.r)?[o.r,o.mood,o.age,o.crown?1:0,o.hurt?1:0,o.count].join(","):[o.r,o.count].join(",");
+const evKey=e=>[e.time,(e.verb.turned?"~":"")+e.verb.r,e.verb.tense,e.verb.neg?1:0,npk(e.doer),npk(e.target)].join("|");
+
+/* ---------- pictures ---------- */
+const spark=(x,y,s)=>`<path d="M${x} ${y-s}L${x+.28*s} ${y-.28*s}L${x+s} ${y}L${x+.28*s} ${y+.28*s}L${x} ${y+s}L${x-.28*s} ${y+.28*s}L${x-s} ${y}L${x-.28*s} ${y-.28*s}z" fill="#f5c518" stroke="#b8860b" stroke-width=".5"/>`;
+const vein=(x,y,s)=>`<path d="${[[1,1],[1,-1],[-1,1],[-1,-1]].map(([a,b])=>`M${x+a*s} ${y+b*.3*s}Q${x+a*.3*s} ${y+b*.3*s} ${x+a*.3*s} ${y+b*s}`).join("")}" stroke="#d6452b" stroke-width="${Math.max(1.2,.3*s)}" fill="none" stroke-linecap="round"/>`;
+function face(hx,hy,r,mood,young){
+  const er=(young?.21:.15)*r,ey=hy-.15*r,mx=hx+.12*r,sw=Math.max(1.1,.17*r);
+  let f=`<circle cx="${hx-.2*r}" cy="${ey}" r="${er}" fill="${INK}"/><circle cx="${hx+.42*r}" cy="${ey}" r="${er}" fill="${INK}"/>`;
+  if(mood==="happy")f+=`<path d="M${mx-.42*r} ${hy+.28*r}Q${mx} ${hy+.92*r} ${mx+.42*r} ${hy+.28*r}" stroke="${INK}" stroke-width="${sw}" fill="none" stroke-linecap="round"/>`+spark(hx+1.3*r,hy-1.05*r,.4*r)+spark(hx+1.8*r,hy-.3*r,.24*r);
+  else if(mood==="sad")f+=`<path d="M${mx-.4*r} ${hy+.72*r}Q${mx} ${hy+.25*r} ${mx+.4*r} ${hy+.72*r}" stroke="${INK}" stroke-width="${sw}" fill="none" stroke-linecap="round"/><path d="M${hx-.5*r} ${hy-.46*r}L${hx-.02*r} ${hy-.62*r}M${hx+.76*r} ${hy-.46*r}L${hx+.28*r} ${hy-.62*r}" stroke="${INK}" stroke-width="${sw*.8}" stroke-linecap="round"/><path d="M${hx-.24*r} ${hy+.06*r}q-${.3*r} ${.46*r} 0 ${.62*r}q${.3*r}-${.16*r} 0-${.62*r}z" fill="#3d8fd6"/>`;
+  else if(mood==="angry")f+=`<path d="M${mx-.36*r} ${hy+.62*r}Q${mx} ${hy+.4*r} ${mx+.36*r} ${hy+.62*r}" stroke="${INK}" stroke-width="${sw*1.1}" fill="none" stroke-linecap="round"/><path d="M${hx-.6*r} ${hy-.66*r}L${hx-.02*r} ${hy-.34*r}M${hx+.92*r} ${hy-.66*r}L${hx+.34*r} ${hy-.34*r}" stroke="${INK}" stroke-width="${sw*1.1}" stroke-linecap="round"/>`+vein(hx+1.3*r,hy-1.02*r,.44*r);
+  else f+=`<path d="M${mx-.25*r} ${hy+.5*r}h${.5*r}" stroke="${INK}" stroke-width="${sw*.8}" stroke-linecap="round"/>`;
+  return f;
+}
+const CROWN=(x,y)=>`<path d="M${x-6} ${y}v-6l3 3 3-4 3 4 3-3v6z" fill="#f5c518" stroke="#b8860b" stroke-width="1"/>`;
+const CANE=(x,y)=>`<path d="M${x} ${y}l4 22M${x} ${y}q-1-4 3-4" stroke="#7a5233" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+const BANDAGE=(hx,hy,r)=>`<path d="M${hx-.74*r} ${hy-.7*r}L${hx-.3*r} ${hy-1.02*r}L${hx+.3*r} ${hy-1.02*r}L${hx+.74*r} ${hy-.7*r}z" fill="#fff" stroke="#8f8774" stroke-width="1"/><path d="M${hx-.7*r} ${hy-.82*r}l-${.6*r}-${.28*r}l${.16*r} ${.5*r}z" fill="#fff" stroke="#8f8774" stroke-width="1"/><circle cx="${hx+.08*r}" cy="${hy-.86*r}" r="${.17*r}" fill="#d6452b"/>`;
+const SCRATCH=(x,y)=>`<path d="M${x} ${y}l4-4M${x+3} ${y+2}l4-4M${x+6} ${y+4}l4-4" stroke="#d6452b" stroke-width="1.9" stroke-linecap="round"/>`;
+function creature(o){
+  const old=o.age==="old",young=o.age==="young",angry=o.mood==="angry";let g="";
+  if(o.r==="PERSON"){
+    const hx=0,hy=-21,hr=8.5;
+    g+=`<path d="M0-12v16M-10-4h20M0 4l-8 15M0 4l8 15" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    if(old)g+=CANE(10,-4);
+    if(o.hurt)g+=SCRATCH(3,-2);
+    g+=`<circle cx="${hx}" cy="${hy}" r="${hr}" fill="${angry?"#f2937a":"#f1c9a5"}" stroke="${INK}" stroke-width="1.5"/>`;
+    if(old)g+=`<path d="M${hx-hr} ${hy}a${hr} ${hr} 0 0 1 ${2*hr} 0" stroke="#d5d8de" stroke-width="3.6" fill="none"/><path d="M${hx-3.5} ${hy+5.8}Q${hx+1.5} ${hy+15} ${hx+6.5} ${hy+5.8}z" fill="#eceef1" stroke="#b9bcc2" stroke-width=".8"/>`;
+    if(young)g+=`<path d="M${hx-1} ${hy-hr}q1.5-5 5.5-3.5" stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+    g+=face(hx,hy,hr,o.mood,young);
+    if(o.hurt)g+=BANDAGE(hx,hy,hr);
+    if(o.crown)g+=CROWN(hx,hy-hr+1);
+  }else if(o.r==="WOLF"){
+    const col=old?"#d3d6dc":"#7d8590",hd=angry?"#b0675e":col,hx=17,hy=-8,hr=9;
+    g+=`<path d="M-15 0q-10-4-11-14" stroke="${col}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-10 8v11M-4 9v10M6 9v10M12 8v11" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><ellipse cx="0" cy="2" rx="17" ry="9" fill="${col}" stroke="${INK}" stroke-width="1.2"/>`;
+    if(o.hurt)g+=SCRATCH(-9,0);
+    g+=`<path d="M${hx-7} ${hy-5}l2-11 7 7z" fill="${hd}" stroke="${INK}" stroke-width="1"/><circle cx="${hx}" cy="${hy}" r="${hr}" fill="${hd}" stroke="${INK}" stroke-width="1.2"/><path d="M${hx+7} ${hy-1}l8 3-8 3z" fill="${hd}" stroke="${INK}" stroke-width="1"/><circle cx="${hx+15}" cy="${hy+2}" r="1.4" fill="${INK}"/>`;
+    if(old)g+=CANE(hx+5,hy+8);
+    g+=face(hx,hy,hr,o.mood,young);
+    if(o.hurt)g+=BANDAGE(hx,hy,hr);
+    if(o.crown)g+=CROWN(hx,hy-hr+1);
+  }else{
+    const col=old?"#d9c2b6":"#e0583a",hx=12,hy=-6,hr=7.5;
+    g+=`<path d="M-11 1l-10-6v12z" fill="#b8402a"/><path d="M-3 10v9M3 10v9" stroke="#8a5a2b" stroke-width="2"/><ellipse cx="0" cy="2" rx="13" ry="8.5" fill="${col}" stroke="${INK}" stroke-width="1"/><path d="M3 0l-8-11-4 11z" fill="#b8402a"/>`;
+    if(o.hurt)g+=SCRATCH(-7,1);
+    g+=`<circle cx="${hx}" cy="${hy}" r="${hr}" fill="${col}" stroke="${INK}" stroke-width="1"/><path d="M${hx+6.5} ${hy-2}l7 2-7 2z" fill="#f2b33d"/>`;
+    if(old)g+=CANE(hx+5,hy+9);
+    g+=face(hx,hy,hr,o.mood,young);
+    if(o.hurt)g+=BANDAGE(hx,hy,hr);
+    if(o.crown)g+=CROWN(hx,hy-hr+1);
+  }
+  return young?`<g transform="translate(0 7.5) scale(.6)">${g}</g>`:g;
+}
+const OBJ={TREE:`<rect x="-3" y="0" width="6" height="20" fill="#7a5233"/><circle cx="0" cy="-8" r="15" fill="#3f9b52"/><circle cx="-5" cy="-12" r="4" fill="#57b06a"/>`,
+HOUSE:`<rect x="-16" y="-4" width="32" height="24" fill="#d9a066"/><path d="M-20-4l20-18 20 18z" fill="#a8452f"/><rect x="-4" y="8" width="8" height="12" fill="#5a3a22"/><rect x="7" y="2" width="6" height="6" fill="#f3e3b0"/>`,
+STONE:`<path d="M-20 20l-3-12 10-12h16l13 8 3 16z" fill="#8d8f96"/><path d="M-10 2l6 6" stroke="#6d6f76" stroke-width="2"/>`,
+BREAD:`<path d="M-20 18c0-14 8-18 20-18s20 4 20 18z" fill="#d79a4e"/><path d="M-8 6l4 6M2 4l4 6M12 8l3 5" stroke="#a86b2a" stroke-width="2.5" stroke-linecap="round"/>`};
+function group(o){
+  const one=CREAT.has(o.r)?creature(o):OBJ[o.r];
+  if(o.count===1)return one;
+  const pos=o.count===2?[[-22,0],[22,0]]:[[0,-6],[-26,5],[26,5]],k=o.count===2?.78:.66;
+  return pos.map(([x,y])=>`<g transform="translate(${x} ${y}) scale(${k})">${one}</g>`).join("");
+}
+const ARROW=c=>`<path d="M-24 0h36" stroke="${c}" stroke-width="4"/><path d="M10-9l14 9-14 9z" fill="${c}"/>`;
+const VI={SEE:`<path d="M-20 0q20-17 40 0q-20 17-40 0z" fill="#fff" stroke="${INK}" stroke-width="3"/><circle r="6" fill="${INK}"/>`,
+STRIKE:`<polygon points="0,-22 5,-9 19,-14 10,-3 22,6 7,6 6,21 -2,9 -14,18 -9,4 -22,-2 -8,-7 -12,-20" fill="#f08a24" stroke="#b8402a" stroke-width="2"/><circle r="5" fill="#ffd34d"/>`,
+HEAL:`<circle r="19" fill="#3f9b52"/><path d="M0-11v22M-11 0h22" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`,
+GIVE:ARROW("#b8860b")+`<rect x="-14" y="-24" width="12" height="12" transform="rotate(45 -8 -18)" fill="#f5c518" stroke="#b8860b" stroke-width="2"/>`,
+GO:ARROW(INK)+`<ellipse cx="-16" cy="-11" rx="3" ry="5" fill="${INK}"/><ellipse cx="-6" cy="-15" rx="3" ry="5" fill="${INK}"/><ellipse cx="4" cy="-11" rx="3" ry="5" fill="${INK}"/>`};
+const NEGM=`<circle r="26" fill="none" stroke="#e0412a" stroke-width="5"/><path d="M-18-18l36 36" stroke="#e0412a" stroke-width="5"/>`;
+const badge=v=>{const heal=v.r==="STRIKE"&&v.turned,flip=v.turned&&!heal;return `<circle r="30" fill="#fff" fill-opacity=".94" stroke="${INK}" stroke-opacity=".15"/><g transform="scale(${flip?-1:1} 1)">${heal?VI.HEAL:VI[v.r]}</g>${v.neg?NEGM:""}`};
+const fitOf=o=>o.count===3?1.2:o.count===2?1.25:1.7;
+const PAL={plain:{sky:"#efe9dc",mt:"#e2d5ba",hill:"#e6dbc4",gr:"#ddd0b4",grass:"#b09f7a",cloud:"#faf6ec"},day:{sky:"#cfe6f5",mt:"#b3c9df",hill:"#a9cf9a",gr:"#b5d39a",grass:"#6f9e5c",cloud:"#ffffff"},night:{sky:"#1e2650",mt:"#262e60",hill:"#283063",gr:"#2d3667",grass:"#46508a",cloud:""}};
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const f1=n=>n.toFixed(1);
+function laneBG(x0,y0,kind,rnd){
+  const P=PAL[kind||"plain"];let h="",d=`M${x0} ${y0+172}`;
+  for(let x=0;x<=320;x+=32)d+=`L${x0+x} ${f1(y0+(x/32%2?148+rnd()*12:104+rnd()*32))}`;
+  h+=`<path d="${d}L${x0+320} ${y0+172}z" fill="${P.mt}"/>`;
+  h+=`<path d="M${x0} ${y0+178}Q${x0+80} ${f1(y0+142+rnd()*16)} ${x0+160} ${y0+170}T${x0+320} ${y0+178}V${y0+230}H${x0}z" fill="${P.hill}"/><rect x="${x0}" y="${y0+184}" width="320" height="46" fill="${P.gr}"/>`;
+  if(kind==="night"){for(let i=0;i<12;i++)h+=`<circle cx="${f1(x0+8+rnd()*300)}" cy="${f1(y0+8+rnd()*80)}" r="${(.7+rnd()*.9).toFixed(2)}" fill="#f3efe4" opacity="${(.5+rnd()*.5).toFixed(2)}"/>`}
+  else{const nc=1+(rnd()<.6?1:0);for(let i=0;i<nc;i++){const cx=x0+30+rnd()*190,cy=y0+18+rnd()*24,k=.7+rnd()*.5;h+=`<path transform="translate(${f1(cx)} ${f1(cy)}) scale(${k.toFixed(2)})" d="M-20 6a9 9 0 0 1 4-16 12 12 0 0 1 22-3 9 9 0 0 1 14 9 7 7 0 0 1-2 10z" fill="${P.cloud}" opacity=".9"/>`}}
+  for(let i=0;i<7;i++){const x=x0+8+rnd()*304,y=y0+194+rnd()*30;h+=`<path d="M${f1(x)} ${f1(y)}l2.5-6 2.5 6M${f1(x+3.5)} ${f1(y)}l2.5-5 2.5 5" stroke="${P.grass}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`}
+  const fc=kind==="night"?["#8e98d0"]:["#e0583a","#f5c518","#ffffff","#8a4fe0"];
+  for(let i=0;i<4;i++){const x=x0+10+rnd()*300,y=y0+198+rnd()*24,c=fc[Math.floor(rnd()*fc.length)];if(x-x0>112&&x-x0<218)continue;
+    h+=[[0,-2.4],[2.4,0],[0,2.4],[-2.4,0]].map(([a,b])=>`<circle cx="${f1(x+a)}" cy="${f1(y+b)}" r="1.8" fill="${c}"/>`).join("")+`<circle cx="${f1(x)}" cy="${f1(y)}" r="1.3" fill="#f2b33d"/>`}
+  return h;
+}
+const HALO=`<filter id="halo" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="d"/><feFlood flood-color="#f3efe4"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+function lane(e,x0,y0,night){
+  const ink=night?"#e9e7e2":INK,ti={past:0,now:1,fut:2}[e.verb.tense];
+  return `<g transform="translate(${x0} ${y0})"><g${night?' filter="url(#halo)"':""}><g transform="translate(72 150) scale(${fitOf(e.doer)})">${group(e.doer)}</g><g transform="translate(256 150) scale(${fitOf(e.target)})">${group(e.target)}</g></g>
+  <g transform="translate(165 100)">${badge(e.verb)}</g><g transform="translate(137 214)"><path d="M0 0h56" stroke="${ink}" stroke-width="2"/>${[0,28,56].map((x,j)=>`<circle cx="${x}" r="${j===ti?6:3}" fill="${j===ti?"#d6452b":ink}"/>`).join("")}</g></g>`;
+}
+function plateSvg(evs,seed,vert){
+  const n=evs.length,v=vert&&n>1,W=v?320:320*n,H=v?230*n:230,time=evs[0].time,night=time==="night",kind=night?"night":time==="day"?"day":"";
+  const rnd=rng(hash(seed)),P=PAL[kind||"plain"],at=i=>v?[0,i*230]:[i*320,0];
+  let h=`<defs>${HALO}</defs><rect width="${W}" height="${H}" fill="${P.sky}"/>`;
+  evs.forEach((e,i)=>h+=laneBG(...at(i),kind,rnd));
+  if(kind==="day")h+=`<g transform="translate(${W-32} 30)"><circle r="13" fill="#f5c518"/><path d="M0-22v5M0 17v5M-22 0h5M17 0h5M-15-15l4 4M11 11l4 4M15-15l-4 4M-11 11l-4 4" stroke="#f5c518" stroke-width="3" stroke-linecap="round"/></g>`;
+  if(night)h+=`<circle cx="${W-32}" cy="30" r="13" fill="#f3efe4"/><circle cx="${W-25}" cy="25" r="12" fill="${P.sky}"/>`;
+  if(n>1)h+=v?`<path d="M0 230h320" stroke="${night?"#ffffff30":"#00000022"}" stroke-width="4"/>`:`<path d="M320 12V222" stroke="${night?"#ffffff30":"#0000001e"}" stroke-width="2" stroke-dasharray="6 8"/>`;
+  evs.forEach((e,i)=>h+=lane(e,...at(i),night));
+  return `<svg class="scene" viewBox="0 0 ${W} ${H}" role="img" aria-label="Illustrated plate">${h}</svg>`;
+}
+
+/* ---------- state ---------- */
+const KEY="exile-deep-v1";
+const fresh=()=>({cs:0,mi:0,score:0,seals:5,start:0,notes:"",labels:{},showNotes:true,rest:[],done:false});
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||typeof S.cs!=="number"||S.cs>=CS.length)S=fresh();
+S=Object.assign(fresh(),S);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const blank=()=>({time:"",verb:"SEE",tense:"now",neg:"0",dr:"PERSON",dm:"",da:"",dc:"0",dh:"0",dn:"1",tr:"WOLF",tm:"",ta:"",tc:"0",th:"0",tn:"1"});
+let B=blank(),T={miss:0,msg:"",bad:false,solved:false};
+const resetT=()=>{B=blank();T={miss:0,msg:"",bad:false,solved:false}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mq=matchMedia("(max-width: 600px)");
+function built(){
+  const v=B.verb,np=(r,m,a,c,h,n)=>{const k=CREAT.has(r);return{r,mood:k?m:"",age:k?a:"",crown:k&&c==="1",hurt:k&&h==="1",count:+n}};
+  return{time:B.time,verb:{r:v.replace("~",""),turned:v[0]==="~",tense:B.tense,neg:B.neg==="1"},doer:np(B.dr,B.dm,B.da,B.dc,B.dh,B.dn),target:np(B.tr,B.tm,B.ta,B.tc,B.th,B.tn)};
+}
+function tileHTML(s){const o=tok(s),lab=S.showNotes&&S.labels[o.r]?esc(S.labels[o.r]):"";return `<span class="t">${tileSvg(o)}${lab?`<i>${o.turned?"↻ ":""}${lab}</i>`:""}</span>`}
+const lineHTML=s=>`<div class="ln">${s.split(" ").map(tileHTML).join("")}</div>`;
+
+/* ---------- builder ---------- */
+const pic=(inner,vb)=>`<svg viewBox="${vb||"-30 -30 60 60"}" aria-hidden="true">${inner}</svg>`;
+const PERSON0={r:"PERSON",mood:"",age:"",crown:false,hurt:false};
+const swatch=t=>{const P=PAL[t||"plain"];return pic(`<rect x="-30" y="-30" width="60" height="60" fill="${P.sky}"/><rect x="-30" y="14" width="60" height="16" fill="${P.gr}"/>${t==="day"?'<circle cx="8" cy="-8" r="9" fill="#f5c518"/>':t==="night"?`<circle cx="8" cy="-8" r="10" fill="#f3efe4"/><circle cx="13" cy="-12" r="9" fill="${P.sky}"/>`:""}`)};
+const timeline=ti=>pic(`<path d="M-22 0h44" stroke="${INK}" stroke-width="2"/>${[-22,0,22].map((x,j)=>`<circle cx="${x}" r="${j===ti?6:3}" fill="${j===ti?"#d6452b":INK}"/>`).join("")}`);
+const moodPic=m=>pic(`<circle cx="-4" cy="4" r="15" fill="${m==="angry"?"#f2937a":"#f1c9a5"}" stroke="${INK}" stroke-width="1.5"/>${face(-4,4,15,m,false)}`);
+const kindPic=r=>pic(`<g transform="translate(${CREAT.has(r)?(r==="PERSON"?0:-4):0} ${r==="PERSON"?10:4}) scale(.82)">${CREAT.has(r)?creature(Object.assign({},PERSON0,{r})):OBJ[r]}</g>`,"-30 -32 60 60");
+const whoPic=o=>pic(`<g transform="translate(-2 9) scale(.85)">${creature(Object.assign({},PERSON0,o))}</g>`,"-30 -32 60 60");
+const headPic=o=>pic(`<g transform="translate(0 46) scale(2)">${creature(Object.assign({},PERSON0,o))}</g>`,"-30 -30 60 60");
+const countPic=n=>pic([[0],[-9,9],[-14,0,14]][n-1].map(x=>`<circle cx="${x}" cy="0" r="5" fill="${INK}"/>`).join(""));
+const verbPic=v=>pic(`<g transform="scale(.92)">${badge({r:v.replace("~",""),turned:v[0]==="~",neg:false})}</g>`);
+function field(f,opts){return `<div class="fld" role="group">${opts.map(([v,p],i)=>`<button class="ob" data-f="${f}" data-v="${v}" aria-pressed="${B[f]===v}" aria-label="Option ${i+1}">${p}</button>`).join("")}</div>`}
+function builderHTML(){
+  const c=S.cs,acts=[["SEE",1],["STRIKE",1],["GIVE",1],["GO",c>=1],["~GIVE",c>=2],["~GO",c>=2],["~STRIKE",c>=3]].filter(a=>a[1]).map(a=>a[0]);
+  const objs=["BREAD","STONE","HOUSE"].concat(c>=1?["TREE"]:[]),creats=["PERSON","WOLF","BIRD"];
+  const who=(p,kinds)=>{let h=field(p+"r",kinds.map(k=>[k,kindPic(k)]));
+    if(CREAT.has(B[p+"r"])){h+=field(p+"m",["","happy","sad","angry"].map(m=>[m,moodPic(m)]));
+      if(c>=1)h+=field(p+"a",["young","","old"].map(a=>[a,whoPic({age:a})]))+field(p+"c",[["0",headPic({})],["1",headPic({crown:true})]]);
+      if(c>=3)h+=field(p+"h",[["0",headPic({})],["1",headPic({hurt:true})]]);}
+    return h+field(p+"n",["1","2","3"].map(n=>[n,countPic(+n)]))};
+  let h=`<div class="grp"><h3>Action</h3>${field("verb",acts.map(v=>[v,verbPic(v)]))}`;
+  if(c>=2)h+=field("neg",[["0",verbPic("SEE")],["1",pic(`<g transform="scale(.92)">${badge({r:"SEE",turned:false,neg:true})}</g>`)]]);
+  if(c>=1)h+=field("tense",[["past",timeline(0)],["now",timeline(1)],["fut",timeline(2)]]);
+  h+=`</div>`;
+  if(c>=2)h+=`<div class="grp"><h3>Sky</h3>${field("time",[["",swatch("")],["day",swatch("day")],["night",swatch("night")]])}</div>`;
+  return h+`<div class="grp"><h3>Left of the action</h3>${who("d",creats)}</div><div class="grp"><h3>Right of the action</h3>${who("t",creats.concat(objs))}</div>`;
+}
+
+/* ---------- render ---------- */
+const UI={rest:true,earlier:false};let gridKey="";
+const sealSvg=on=>`<svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="${on?"#d6452b":"none"}" stroke="#d6452b" stroke-width="1.5"/>${on?"":'<path d="M6 6l10 10" stroke="#d6452b" stroke-width="1.5"/>'}</svg>`;
+function plateCard(p,seed,label){const evs=p.l.map(parseLine);return `<figure class="plate">${plateSvg(p.sw?[evs[1],evs[0]]:evs,seed,mq.matches)}<div class="slab">${p.l.map(lineHTML).join("")}</div><figcaption>${label}</figcaption></figure>`}
+function knownRoots(){const set=new Set(),last=S.done?CS.length-1:S.cs;for(let i=0;i<=last;i++)CS[i].plates.forEach(p=>p.l.forEach(l=>l.split(" ").forEach(t=>set.add(tok(t).r))));return [...set]}
+function renderTop(){
+  const c=CS[S.cs];
+  $("stats").innerHTML=`<div class="stat"><span>Chamber</span><b>${S.done?"Done":`${S.cs+1} of ${CS.length}`}</b></div><div class="stat"><span>Score</span><b>${S.score}</b></div><div class="stat"><span>Seals left</span><div class="seals" aria-label="${S.seals} of 5 seals">${[0,1,2,3,4].map(i=>sealSvg(i<S.seals)).join("")}</div></div>`;
+  $("banner").innerHTML=S.done?"":`<div class="banner"><h2>${c.name}</h2><p>${c.flavor}</p></div>`;
+  $("plates").innerHTML=S.done?"":c.plates.map((p,i)=>plateCard(p,`${S.cs}-${i}`,`Plate ${S.cs*2+i+1}`)).join("");
+  const earlier=[],upto=S.done?CS.length:S.cs;
+  for(let i=0;i<upto;i++)CS[i].plates.forEach((p,j)=>earlier.push(plateCard(p,`${i}-${j}`,`Plate ${i*2+j+1}`)));
+  const rest=S.rest.map((l,i)=>plateCard({l:[l],sw:false},"r"+l,`Restoration ${i+1}`));
+  $("older").innerHTML=(rest.length?`<details data-k="rest"${UI.rest?" open":""}><summary>Your restorations (${rest.length})</summary><div class="plates">${rest.join("")}</div></details>`:"")+(earlier.length?`<details data-k="earlier"${UI.earlier||S.done?" open":""}><summary>${S.done?"All plates":"Earlier plates"} (${earlier.length})</summary><div class="plates">${earlier.join("")}</div></details>`:"");
+  const gk=S.cs+"|"+S.done;
+  if(gk!==gridKey){gridKey=gk;$("grid").innerHTML=knownRoots().map(k=>`<div class="card"><div class="slab"><span class="t">${tileSvg(tok(k))}</span></div><input data-k="${k}" aria-label="Your meaning for this glyph" placeholder="meaning?" value="${esc(S.labels[k]||"")}"></div>`).join("")}
+  $("shownotes").checked=!!S.showNotes;
+  if(document.activeElement!==$("notes"))$("notes").value=S.notes||"";
+}
+function renderWork(){
+  const w=$("work");
+  if(S.done){
+    const rank=S.score>=MAXPTS-300?"Keeper of the deep archive":S.score>=MAXPTS*.62?"Reader of marks":S.score>=MAXPTS*.33?"Survivor of the deep":"Barely returned";
+    w.innerHTML=`<div class="panel" style="grid-column:1/-1"><div class="meta">All four chambers restored</div><div class="big-n">${S.score}</div><h2 style="font-size:32px;margin:6px 0">${rank}</h2><p>The best possible score is ${MAXPTS}. <a href="#key" style="color:var(--lap)">The full key is below</a>, with every plate and your restorations.</p><button class="btn pri" data-a="restart">Play again</button></div>`;
+    $("key").innerHTML=keyHTML();return;
+  }
+  $("key").innerHTML="";
+  if(S.seals<=0){w.innerHTML=`<div class="panel" style="grid-column:1/-1"><h2 style="font-size:32px">You have been exiled</h2><p>Every seal is cracked. The chamber’s sealed lines are buried again, but your notes and restorations stay with you.</p><button class="btn pri" data-a="retry">Enter the chamber again with 3 seals</button></div>`;return}
+  const c=CS[S.cs],m=c.m[S.mi];
+  const acts=T.solved?`<button class="btn pri" data-a="next">${S.mi+1<c.m.length?"Next sealed line":S.cs+1<CS.length?"Descend to the next chamber":"Open the key"}</button>`:`<button class="btn pri" data-a="check">Seal it</button><button class="btn" data-a="clear">Reset</button><button class="btn warn" data-a="reveal">Reveal (−1 seal)</button>`;
+  w.innerHTML=`<div class="panel side"><div class="meta"><span>Sealed line ${S.mi+1} of ${c.m.length}</span><span>Its picture is lost</span></div><div class="slab sealed">${lineHTML(m)}</div>${plateSvg([built()],"preview"+S.cs+S.mi,false)}<div class="btns">${acts}</div>${T.msg?`<p class="msg${T.bad?" bad":""}">${T.msg}</p>`:""}</div><div class="panel build">${builderHTML()}</div>`;
+}
+const renderAll=()=>{renderTop();renderWork()};
+
+/* ---------- key ---------- */
+function keyHTML(){
+  const kp=i=>`<svg class="kpic" viewBox="-34 -40 68 68" aria-hidden="true">${i}</svg>`;
+  const row=(t,p,b,s)=>`<div class="krow"><div class="slab"><span class="t">${tileSvg(tok(t))}</span></div>${p}<div><b>${b}</b>${s?`<small>${s}</small>`:""}${S.labels[tok(t).r]&&t.indexOf(".")<0&&t[0]!=="~"?`<small style="color:var(--lap)">Your note: ${esc(S.labels[tok(t).r])}</small>`:""}</div></div>`;
+  const C=o=>kp(`<g transform="translate(-4 10)">${creature(Object.assign({},PERSON0,o))}</g>`);
+  const V=(r,t,n)=>kp(`<g transform="translate(0 -6) scale(.95)">${badge({r,turned:!!t,neg:!!n})}</g>`);
+  const tl=i=>kp(`<g transform="translate(0 -6)"><path d="M-24 0h48" stroke="${INK}" stroke-width="2"/>${[-24,0,24].map((x,j)=>`<circle cx="${x}" r="${j===i?6:3}" fill="${j===i?"#d6452b":INK}"/>`).join("")}</g>`);
+  let h=`<h2>The key to the deep archive</h2><p>Compare it with your notebook. Every rule below could be read from the plates alone.</p><h3>How a line is built</h3><ol class="rules">
+  <li>Order: <b>[sky] action doer receiver</b>. The action comes first, then who does it (left in the picture), then who or what it is done to (right).</li>
+  <li>Marks around a character word describe that character: above is mood, below is age, the peak on the left is a crown, the slash in the lower left corner is a wound, the dots on the right count them.</li>
+  <li>Marks around the action describe the action: a dot on its left means it already happened, a dot on its right means it will happen, no dot means now. A small cross above means not.</li>
+  <li>A glyph carved upside down is the opposite: give and take, go to and leave, strike and heal, day and night.</li>
+  <li>The two lines of a plate describe its two halves, not always in left-to-right order.</li></ol>`;
+  h+=`<h3>Characters and things</h3><div class="kgrid">`+["PERSON","WOLF","BIRD"].map(k=>row(k,kp(`<g transform="translate(${k==="PERSON"?0:-6} ${k==="PERSON"?10:6})">${creature(Object.assign({},PERSON0,{r:k}))}</g>`),k.toLowerCase())).join("")+["TREE","HOUSE","STONE","BREAD"].map(k=>row(k,kp(`<g transform="translate(0 2) scale(.9)">${OBJ[k]}</g>`),k.toLowerCase())).join("")+`</div>`;
+  h+=`<h3>Character marks</h3><div class="kgrid">`+[["PERSON.happy",C({mood:"happy"}),"happy","Smile arc above. Smiling, with sparkles."],["PERSON.sad",C({mood:"sad"}),"sad","Frown arc above. A tear and worried brows."],["PERSON.angry",C({mood:"angry"}),"angry","Two slanted strokes above. Lowered brows, a flushed face and an anger mark."],
+  ["PERSON.young",C({age:"young"}),"young","One bar below. Drawn small, with wide eyes."],["PERSON.old",C({age:"old"}),"old","Two bars below. Grey hair or coat, and a cane."],["PERSON.crown",C({crown:true}),"crowned","A peak on the left. Wears a crown."],
+  ["PERSON.hurt",C({hurt:true}),"wounded","A slash in the lower left corner. Bandaged, with red scratches."],["PERSON.2",kp(`<g transform="translate(0 6) scale(.9)">${group(Object.assign({},PERSON0,{count:2}))}</g>`),"two","Two dots on the right."],["PERSON.3",kp(`<g transform="translate(0 6) scale(.8)">${group(Object.assign({},PERSON0,{count:3}))}</g>`),"three","Three dots on the right."]].map(a=>row(...a)).join("")+`</div>`;
+  h+=`<h3>Actions and their marks</h3><div class="kgrid">`+[["SEE",V("SEE"),"see","An eye."],["STRIKE",V("STRIKE"),"strike","A burst of impact."],["~STRIKE",V("STRIKE",1),"heal","Upside down: a green cross."],["GIVE",V("GIVE"),"give","A gold parcel leaving the doer."],["~GIVE",V("GIVE",1),"take","Upside down: the parcel comes to the doer."],["GO",V("GO"),"go to","Footprints toward the receiver."],["~GO",V("GO",1),"leave","Upside down: footprints away from it."],
+  ["SEE.past",tl(0),"in the past","Dot on the left. The plate’s bottom line lights its left dot."],["SEE",tl(1),"now","No dot. The middle dot is lit."],["SEE.fut",tl(2),"in the future","Dot on the right. The right dot is lit."],["SEE.neg",V("SEE",0,1),"not","Small cross above. A red slash over the action."],
+  ["DAY",kp(`<rect x="-34" y="-40" width="68" height="68" fill="#cfe6f5"/><circle cy="-6" r="12" fill="#f5c518"/>`),"by day","Opens the line. No sky glyph means a plain sky."],["~DAY",kp(`<rect x="-34" y="-40" width="68" height="68" fill="#1e2650"/><circle cy="-6" r="13" fill="#f3efe4"/><circle cx="6" cy="-11" r="12" fill="#1e2650"/>`),"at night","Upside down."]].map(a=>row(...a)).join("")+`</div>`;
+  const noted=knownRoots().filter(k=>S.labels[k]).length;
+  return h+`<p style="margin-top:18px">You labelled ${noted} of ${knownRoots().length} root glyphs in your notebook.</p>`;
+}
+
+/* ---------- events ---------- */
+function crack(){S.seals--;S.score=Math.max(0,S.score-50);T.miss++;save();const w=$("work");w.classList.remove("shake");void w.offsetWidth;w.classList.add("shake")}
+function keep(line){if(!S.rest.includes(line))S.rest.push(line)}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.id==="reset")return;
+  if(b.dataset.f){if(T.solved)return;B[b.dataset.f]=b.dataset.v;T.msg="";renderWork();return}
+  const a=b.dataset.a;if(!a)return;
+  const c=CS[S.cs];
+  if(a==="check"){
+    const line=c.m[S.mi];
+    if(evKey(built())===evKey(parseLine(line))){const pts=T.miss?100:300;S.score+=pts;T.solved=true;T.bad=false;T.msg=T.miss?`Restored at last. +${pts}`:`A perfect restoration. +${pts}`;keep(line);save();renderAll()}
+    else{crack();T.bad=true;T.msg="The scene does not match the line. A seal cracks.";renderAll()}
+  }
+  if(a==="clear"){B=blank();T.msg="";renderWork()}
+  if(a==="reveal"){
+    crack();if(S.seals<=0){renderAll();return}
+    const line=c.m[S.mi],ev=parseLine(line),d=ev.doer,t=ev.target,v=ev.verb;
+    B={time:ev.time,verb:(v.turned?"~":"")+v.r,tense:v.tense,neg:v.neg?"1":"0",dr:d.r,dm:d.mood,da:d.age,dc:d.crown?"1":"0",dh:d.hurt?"1":"0",dn:String(d.count),tr:t.r,tm:t.mood,ta:t.age,tc:t.crown?"1":"0",th:t.hurt?"1":"0",tn:String(t.count)};
+    T.solved=true;T.bad=true;T.msg="The true scene is shown. No points for this line.";keep(line);save();renderAll();
+  }
+  if(a==="next"){
+    S.mi++;if(S.mi>=c.m.length){S.mi=0;S.cs++;S.seals=Math.min(5,S.seals+1);if(S.cs>=CS.length){S.done=true;S.cs=CS.length-1}S.start=S.score}
+    resetT();save();renderAll();window.scrollTo({top:0,behavior:"smooth"});
+  }
+  if(a==="retry"){S.seals=3;S.score=S.start;S.mi=0;resetT();save();renderAll()}
+  if(a==="restart"){const keepN=S.notes,keepL=S.labels;S=fresh();S.notes=keepN;S.labels=keepL;resetT();gridKey="";save();renderAll();window.scrollTo({top:0})}
+});
+$("older").addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)UI[k]=e.target.open},true);
+$("notes").addEventListener("input",e=>{S.notes=e.target.value;save()});
+$("grid").addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.value.trim();if(v)S.labels[k]=v;else delete S.labels[k];save();if(S.showNotes)renderAll()});
+$("shownotes").addEventListener("change",e=>{S.showNotes=e.target.checked;save();renderAll()});
+mq.addEventListener("change",renderAll);
+let armed=false;
+$("reset").addEventListener("click",e=>{
+  if(!armed){armed=true;e.target.textContent="Click again to erase all progress";setTimeout(()=>{armed=false;e.target.textContent="Start over"},4000);return}
+  armed=false;e.target.textContent="Start over";S=fresh();resetT();gridKey="";save();renderAll();window.scrollTo({top:0})});
+if(S.cs>0||S.mi>0||S.done)$("how").open=false;
+renderAll();
+}
+</script>
+</body>
+</html>
