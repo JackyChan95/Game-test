@@ -13,4 +13,10 @@ Seven clients come in over a week. Each one has a build, a colouring, an occasio
 | Style | 10 | Style families (classic, smart, casual, street, sporty, rugged, resort) mix best with their neighbours. |
 | Weather | 10 | Total warmth against the temperature; something rain-proof when it rains. |
 
-A badly missed dress code scales the whole score down. Fees from each client buy new pieces between days, and the shop stocks what tomorrow's client needs. Hiding the coach's hints earns a 20% bonus.
+A badly missed dress code scales the whole score down. Hiding the coach's hints earns a 20% bonus.
+
+**How he wears it.** Shirts can be tucked in or worn out, sleeves rolled, and buttons done up or opened; jackets and coats fastened or open; trouser hems rolled. Each choice changes the drawing and the score. An untucked shirt, rolled sleeves, two buttons open, an open blazer or rolled chinos each count one step more casual. The coach also checks styling rules: a tie needs a tucked shirt with the collar done up, a dress shirt is always tucked, a shirt buttoned to the top without a tie looks stiff, a camp-collar shirt is worn out, and a formal jacket is fastened. Tucking and full-length hems also help a shorter build.
+
+**Shop.** The whole catalogue of about 180 pieces is always open from the Shop tab. Tap anything to try it on and see the coach's verdict before you buy; a look can't be presented in unpaid pieces. Six pieces go on sale for each client, two of them chosen for that client's occasion.
+
+**The client reacts.** His face changes as you dress him: shocked in his underwear, then cross, worried, unsure, neutral, happy and delighted as the score rises. A speech bubble names the outfit's biggest problem ("I'm going to freeze!", "These colours are fighting.") or cheers when it's right.
