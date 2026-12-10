@@ -25,8 +25,7 @@
   #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
   canvas#game { display: block; image-rendering: pixelated; image-rendering: crisp-edges; outline: none; background: var(--void); }
 
-  /* Touch: left ~45% of the screen is a floating stick, the right side presses the nearer button.
-     The touch areas are large; what you see is deliberately small and faint. */
+  /* Touch: left ~45% of the screen is a floating stick; the rest is one surface (tap = jump, flick = dash). */
   #touch { display: none; position: fixed; inset: 0; z-index: 5; touch-action: none; }
   body.touching #touch { display: block; }
   body.touching:not(.in-play) #touch { pointer-events: none; }
@@ -36,16 +35,18 @@
   #stick-base { width: 88px; height: 88px; border: 1.5px solid var(--line); }
   #stick-knob { width: 34px; height: 34px; background: rgba(216, 208, 191, 0.16); }
   body.in-play #stick-base.on, body.in-play #stick-base.on + #stick-knob { opacity: 1; }
-  .tbtn {
-    border-radius: 50%; display: grid; place-items: center; font: 8px var(--pixel); letter-spacing: 0.05em;
-    color: rgba(216, 208, 191, 0.38); border: 1.5px solid var(--line);
-  }
-  .tbtn.on { border-color: var(--line-on); background: var(--fill-on); color: rgba(216, 208, 191, 0.7); }
-  #btn-jump { width: 64px; height: 64px; right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
-  #btn-dash { width: 52px; height: 52px; right: calc(100px + env(safe-area-inset-right, 0px)); bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
-  @media (orientation: portrait) {
-    #btn-dash { right: calc(28px + env(safe-area-inset-right, 0px)); bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
-  }
+  /* feedback where a right-side touch lands: a faint ring for a jump, a blue one for a flick */
+  #tap-ring { left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; opacity: 0; border: 1.5px solid rgba(216, 208, 191, 0.35); }
+  #tap-ring.dash { border-color: rgba(159, 230, 255, 0.6); }
+  #tap-ring.go { animation: ring 0.32s ease-out; }
+  @keyframes ring { from { opacity: 1; scale: 0.6; } to { opacity: 0; scale: 1.5; } }
+  @media (prefers-reduced-motion: reduce) { #tap-ring.go { animation-duration: 0.01s; } }
+  /* first-minute guide on touch screens */
+  .zone-hint { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); font: 8px var(--pixel); letter-spacing: 0.08em;
+    color: rgba(216, 208, 191, 0.4); opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+  #zone-move { left: calc(18px + env(safe-area-inset-left, 0px)); }
+  #zone-act { right: calc(18px + env(safe-area-inset-right, 0px)); text-align: right; }
+  body.touching.guide .zone-hint { opacity: 1; }
   .corner { position: fixed; z-index: 6; top: calc(8px + env(safe-area-inset-top, 0px)); width: 34px; height: 28px; padding: 0;
     border-radius: 7px; font: 10px var(--pixel); color: rgba(216, 208, 191, 0.5); background: transparent; border: 1px solid var(--line); }
   #btn-pause { left: calc(50% + 4px); display: none; }
@@ -65,8 +66,9 @@
 <div id="touch" aria-hidden="true">
   <div class="ctl" id="stick-base"></div>
   <div class="ctl" id="stick-knob"></div>
-  <div class="ctl tbtn" id="btn-dash">DASH</div>
-  <div class="ctl tbtn" id="btn-jump">JUMP</div>
+  <div class="ctl" id="tap-ring"></div>
+  <div class="zone-hint" id="zone-move">Left thumb: move</div>
+  <div class="zone-hint" id="zone-act">Tap: jump &middot; hold: higher &middot; flick: dash</div>
 </div>
 <button class="corner" id="btn-pause" aria-label="Pause">II</button>
 <button class="corner" id="btn-full" aria-label="Full screen">[ ]</button>
