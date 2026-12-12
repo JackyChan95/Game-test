@@ -3,6 +3,10 @@
 A short, turn-based lane strategy game for one player against a simple AI.
 Built with Expo (SDK 58), React Native and TypeScript.
 
+> This repository also holds **Hollow Acre**, a farming roguelike for the browser, in
+> [`hollow-acre/`](hollow-acre/README.md). It is separate from Bunker Lanes and needs no install:
+> open `hollow-acre/index.html`.
+
 ## Run it
 
 ```bash

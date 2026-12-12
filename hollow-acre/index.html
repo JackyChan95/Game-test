@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hollow Acre</title>
+<meta name="claude:search" content="Hollow Acre is a farming roguelike that runs in the browser. Grow and sell crops, dig through the Hollow under the hill for ore and gems, and pay a rising tithe at the end of every season or lose the farm. Each run is a new heir with a trait, shaped by blessings and family upgrades.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1b120d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="The farm"></canvas>
+
+<div id="hud" hidden>
+  <div id="hudL" class="panel">
+    <div class="hrow top"><span id="hDate"></span><span id="hTime"></span><img id="hWx" alt="" width="24" height="24"><span id="hFloor" hidden></span></div>
+    <div class="hrow"><img id="hCoin" class="ic" alt="" width="20" height="20"><span id="hGold" class="gold"></span></div>
+    <div class="meter" id="rowEn"><span class="lab">Energy</span><div class="bar en"><i id="barE"></i></div><span class="val" id="valE"></span></div>
+    <div class="meter" id="rowHp" hidden><span class="lab">Health</span><div class="bar hp"><i id="barH"></i></div><span class="val" id="valH"></span></div>
+    <div class="meter" id="rowWa" hidden><span class="lab">Water</span><div class="bar wa"><i id="barW"></i></div><span class="val" id="valW"></span></div>
+  </div>
+  <div id="hudRcol">
+    <div id="hudR" class="panel">
+      <div id="tWhen"></div>
+      <div id="tAmt"></div>
+      <div class="bar ti"><i id="barT"></i></div>
+    </div>
+    <div id="hudBtns">
+      <button type="button" id="bBag" class="btn sm">Bag</button>
+      <button type="button" id="bEat" class="btn sm">Eat</button>
+      <button type="button" id="bMenu" class="btn sm">Menu</button>
+    </div>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="pickups"></div>
+  <div id="banner"></div>
+  <div id="heldName"></div>
+  <div id="hotbar"></div>
+  <div id="touchUI">
+    <div id="joyZone"><div id="joy"><div class="knob"></div></div></div>
+    <button type="button" id="tAct" aria-label="Act: look, talk, climb">Act</button>
+    <button type="button" id="tUse" aria-label="Use what you hold">Use</button>
+  </div>
+</div>
+
+<div id="fade"></div>
+<div id="title" hidden></div>
+
+<div id="modal" hidden>
+  <div class="box panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header><h2 id="modalTitle"></h2><button type="button" class="x" aria-label="Close">&times;</button></header>
+    <div class="body"></div>
+  </div>
+</div>
+
+<noscript><p class="noscript">Hollow Acre needs JavaScript to run.</p></noscript>
+
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
