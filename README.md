@@ -171,3 +171,16 @@ close it, or tap the handle to toggle.
 
 `gameReducer(state, action)` is the only entry point the UI uses. It clones the state, applies the
 action and returns a new state, so the logic can be tested without any UI.
+
+---
+
+# Dockside Brawl (side-scrolling fighter)
+
+A separate, self-contained beat 'em up lives in [`brawler/index.html`](brawler/index.html). It has no
+dependencies: open the file in any browser.
+
+Fight along a harbor through four gang waves, then the boss, Vargo. Jab-jab-uppercut combos, kicks,
+flying kicks, guarding, and a spinning special that charges as you land hits. Crates and barrels drop
+noodle bowls (health) and coins. Thugs, knife-wielding Cutters, armored Bruisers that charge, and a boss
+with a ground slam. Keyboard: arrows/WASD move, J punch, K kick, Space jump, I guard, U special,
+P pause. On phones and tablets an on-screen stick and buttons appear.
