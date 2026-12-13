@@ -1,8 +1,8 @@
 # Riposte
 
-A pocket action RPG about parrying and dodging, built for phones. Fight your way through three
-regions of lesser foes, rest at shrines, level up, choose your weapon, and take on each region's
-boss. The whole game is one HTML file (`index.html`): no build step, no dependencies, no assets.
+A pocket action RPG about parrying and dodging, built for phones. Fight through a seven-chapter
+campaign of lesser foes and bosses, rest at shrines, level up, choose your weapon and relics, and
+reach the ending. The whole game is one HTML file (`index.html`): no build step, no dependencies, no assets.
 
 ## Play
 
@@ -27,50 +27,79 @@ It works in portrait and landscape. Progress saves in the browser (localStorage,
 
 Esc or P pauses. From the pause menu you can flee back to the map.
 
-## The journey
+## The campaign
 
-- **Map**: each region is a path of nodes: fights (one foe, or several in a row), a chest, two
+The story runs over seven chapters. Each one opens with a short card that sets up its region and
+boss. The map header shows the current chapter, how many bosses are down and how many relics you
+have found.
+
+| Chapter | Region | Foes | Boss | Boss reward |
+|---|---|---|---|---|
+| I | The Sunken Gate | Drowned Thrall, Rust Hound, Gate Pikeman | The Rusted Sentinel | Greatsword, flask |
+| II | The Ashen Court | Ashen Courtier, Court Shieldbearer (blocks a lot), Ember Acolyte (fire bolts) | Ysolde, the Ashen Duelist | Rapier, flask |
+| III | The Drowned Belfry | Belfry Hound, Belfry Brute, Toll Knight | The Bellwarden | Flask |
+| IV | The Lantern Marsh | Stronger hounds, acolytes, pikemen | Morrow, the Lantern Hunter (spear and lantern bolts) | Lantern Oil, flask |
+| V | The Hollow Keep | Stronger shieldbearers, Toll Knights, brutes | The Hollow King (a giant with a maul) | Hollow Crown |
+| VI | The Glass Stair | Stronger courtiers and packs | The Mirror Wanderer (fights like you) | Mirror Shard, a third relic slot, flask |
+| VII | The Unlit Hearth | The strongest of everything | Hall of Echoes, then The Unlit | Eternal Ember, then the ending |
+
+- **Map**: each chapter is a path of nodes: fights (one foe, or several in a row), a chest, two
   shrines and a boss at the end. Clear a node to unlock the next. You can replay cleared fights to
   farm embers.
 - **Health carries over** between fights, and flasks only refill at a shrine.
 - **Shrines**: resting fully heals you, refills flasks and makes the shrine your respawn point.
   At a shrine you can spend embers to level up (Vigor = health, Endurance = stamina, Strength =
-  damage and posture damage) and buy weapons from the merchant.
+  damage and posture damage), reinforce weapons (+12% damage and +8% posture damage per level) and
+  buy weapons from the merchant.
 - **Death**: you wake at your last shrine. Your embers stay where you fell. Win that fight to take
   them back. Die again first and they're gone.
-- **Bosses** drop a unique weapon and an extra flask, and open the next region.
+- **Getting stronger**: foes in chapters IV to VII are tougher copies (about 15% more health and 7%
+  more damage per chapter, with slightly quicker windups). You keep up through levels, weapon
+  reinforcement, flasks (3 at the start, up to 8 from bosses) and relics.
 
-| Region | Foes | Boss |
+### Relics
+
+Relics are passive boons found in chests and dropped by bosses. You can equip two at a time, three
+after the Mirror Wanderer, and swap them from the Character screen at any time.
+
+| Relic | Where | Effect |
 |---|---|---|
-| The Sunken Gate | Drowned Thrall, Rust Hound, Gate Pikeman | The Rusted Sentinel |
-| The Ashen Court | Ashen Courtier, Court Shieldbearer (blocks a lot), Ember Acolyte (fire bolts) | Ysolde, the Ashen Duelist |
-| The Drowned Belfry | Belfry Hound, Belfry Brute, Toll Knight | The Bellwarden |
+| Ember Sigil | Chest, ch. II | Foes drop 25% more embers |
+| Drowned Pact | Chest, ch. III | Take 15% less damage |
+| Marsh Heart | Chest, ch. IV | Stamina returns 30% faster |
+| Lantern Oil | Morrow | Flasks heal an extra 15% of max health |
+| Steady Hand | Chest, ch. V | Parry window 25 ms longer |
+| Hollow Crown | The Hollow King | 25% more posture damage |
+| Glass Edge | Chest, ch. VI | Ripostes deal 50% more damage |
+| Mirror Shard | The Mirror Wanderer | Every evade restores 15 stamina |
+| Bell Fragment | Chest, ch. VII | Perfect parries heal 4% of max health |
+| Eternal Ember | Hall of Echoes | 15% more damage |
+| Heart of the Flood | Chest, ch. VII | +30 max health |
 
-## The ending and the Endless Descent
+### The finale and the ending
 
-Beating the Bellwarden for the first time ends the story with a short epilogue and your journey's
-totals (time in battle, foes felled, parries, ripostes, deaths). It also opens a fourth map
-region, **the Endless Descent**: procedurally built floors that never run out.
+Chapter VII ends with two boss nodes:
 
-- **Floor layout**: each floor (depth) has a shrine, five fights, a cache of embers, a second shrine and
-  a boss. Beat the boss to go one depth deeper. Your deepest cleared depth shows on the title
-  screen.
+- **Hall of Echoes**: the Rusted Sentinel, Ysolde and the Bellwarden back to back, each *Ascended*
+  with new combos (for example the Sentinel's Rusted Whirl, Ysolde's Ashen Waltz, the Bellwarden's
+  Death Knell).
+- **The Unlit**: the final boss, with three phases. It gets a new set of attacks at half health
+  and again at a quarter, and hits harder and faster each time.
+
+Beating the Unlit ends the campaign with an ending screen and your totals (level, time in battle,
+foes felled, parries, ripostes, deaths and relics found).
+
+### Beyond the Unlit (post-game)
+
+After the ending, an eighth map region opens: endless procedural floors.
+
+- **Floor layout**: each depth has a shrine, five fights, a cache of embers, a second shrine and a
+  boss. Beat the boss to go one depth deeper. Your deepest cleared depth shows on the title screen.
 - **Scaling**: per depth, foes have about 18% more health, 8% more damage and 5% more posture, and
-  their windups get about 2.5% shorter (down to 72% of normal). Ember rewards grow 20% per depth,
-  so the numbers keep climbing on both sides.
-- **Bosses** rotate: Rusted Sentinel, **Morrow the Lantern Hunter** (new: spear and lantern bolts),
-  Ysolde, **The Hollow King** (new: a giant with a maul), Bellwarden, **The Mirror Wanderer**
-  (new: fights like you). Every 5th depth is a Gauntlet: two bosses back to back.
-- **Same bosses, more movesets**:
-  - *Ascended*: the three story bosses return with new combos added to their movesets (for example
-    the Sentinel's Rusted Whirl and Gate Breaker, Ysolde's Ashen Waltz, the Bellwarden's Death Knell).
-  - From the second time through the rotation, every boss is Ascended and opens the fight with its
-    phase-two moves too.
-  - From the third time on they're *Eternal*.
-- **More flasks**: every 3rd depth adds a flask, up to 8.
-- **Reinforcing weapons**: at any shrine, spend embers to reinforce a weapon (+12% damage and +8%
-  posture damage per level, no cap). The cost grows 45% per level.
-- **Dying in the Descent** sends you back to that floor's shrine, as in the story.
+  their windups get about 2.5% shorter (down to 72% of normal). Ember rewards grow 20% per depth.
+- **Bosses** rotate through all six story bosses with their Ascended movesets. Every 5th depth is
+  a Gauntlet: two bosses back to back. After the first lap they're *Eternal* and open the fight
+  with their phase-two moves too.
 
 ## Weapons
 
@@ -101,7 +130,8 @@ they deal big damage and posture damage:
   foe for 2.6 s.
 - **Openings**: hits during a foe's recovery always land. Swing at a foe that's on guard and it may
   block, knock you back and counter-attack.
-- **Phase two**: at half health each boss gets faster and adds new attacks.
+- **Phase two**: at half health each boss gets faster and adds new attacks. The final boss has a
+  third phase at a quarter.
 
 ## Modes
 
@@ -112,5 +142,5 @@ they deal big damage and posture damage:
 ## Tuning
 
 All the numbers are near the top of the script: `MODES`, `PLAYER`, `WEAPONS`, `ENEMIES`
-(each attack is a list of hits: `H(windup ms, 'n' | 'p', damage, animation)`) and `REGIONS` (the
-map). A debug handle, `window.__riposte`, exposes game state for automated testing.
+(each attack is a list of hits: `H(windup ms, 'n' | 'p', damage, animation)`), `RELICS` and
+`REGIONS` (the chapters). A debug handle, `window.__riposte`, exposes game state for automated testing.

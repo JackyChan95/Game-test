@@ -94,6 +94,7 @@
   .status .bar i { position:absolute; inset:0 auto 0 0; background:#b8323a; }
   .status b { color:var(--ink); font-weight:400; }
   .status .emb { color:var(--gold); }
+  .status .prog { grid-column:1 / -1; border-top:1px solid rgba(239,230,212,.12); padding-top:6px; }
   .nodes { position:relative; text-align:left; }
   .nodes::before { content:''; position:absolute; left:27px; top:20px; bottom:20px; width:2px; background:rgba(239,230,212,.15); }
   .node { position:relative; display:flex; align-items:center; gap:12px; width:100%; padding:8px 10px 8px 6px; margin:4px 0;
@@ -511,7 +512,7 @@ const ENEMIES = {
       atk('Undertow', 2, [H(700, 'n', 18, 'side'), H(1400, 'n', 24, 'rise'), H(450, 'p', 30, 'over')], 1400),
     ],
   },
-  // --- The Endless Descent: new bosses ---
+  // --- Later chapters: new bosses ---
   lantern: {
     name: 'Morrow, the Lantern Hunter', title: 'Who Hunts by Ember-light', boss: true,
     hp: 380, posture: 100, parryPost: 18, block: 0.35, idle: [550, 1000], scale: 1.15,
@@ -575,14 +576,86 @@ const ENEMIES = {
       atk('Shattered Glass', 2, [H(380, 'n', 10, 'rise'), H(380, 'n', 10, 'side'), H(380, 'n', 10, 'rise'), H(380, 'p', 20, 'sweep')], 1000),
     ],
   },
+  unlit: {
+    name: 'The Unlit', title: 'The Flame Before the Bell', boss: true,
+    hp: 900, posture: 160, parryPost: 24, block: 0.3, idle: [700, 1300], scale: 1.7,
+    weapon: 'staff', build: 'giant', speed2: 0.88, poise: 999, embers: 5000,
+    roar2: 'The Unlit stirs', roar3: 'The last flame burns',
+    pal: { body: '#0a080e', rim: '#f0e6c8', eye: '#fff' },
+    counter: atk('Ember Shove', 0, [H(420, 'n', 16, 'bash')], 800),
+    attacks: [
+      atk('Ashfall', 3, [H(900, 'n', 18, 'cast')], 900),
+      atk('Pale Sweep', 2, [H(900, 'p', 30, 'sweep')], 1100),
+      atk('Toll of Ages', 2, [H(1100, 'n', 26, 'toll')], 1100),
+      atk('Twin Strikes', 3, [H(700, 'n', 20, 'side'), H(550, 'n', 20, 'rise')], 1000),
+    ],
+    p2: [
+      atk('Flame Volley', 3, [H(700, 'n', 16, 'cast'), H(420, 'n', 16, 'cast'), H(420, 'n', 16, 'cast')], 1000),
+      atk('Grasp of the Unlit', 2, [H(700, 'p', 34, 'grab')], 1200),
+      atk('Long Silence', 1, [H(1800, 'n', 32, 'over')], 1000),
+    ],
+    p3: [
+      atk('Last Light', 3, [H(600, 'n', 18, 'side'), H(450, 'n', 18, 'rise'), H(450, 'n', 18, 'side'), H(900, 'p', 40, 'burst')], 1200),
+      atk('Falling Star', 2, [H(1000, 'p', 40, 'leap'), H(500, 'n', 20, 'cast')], 1100),
+      atk('Requiem of Everything', 2, [H(1400, 'n', 26, 'toll'), H(350, 'n', 20, 'thrust'), H(350, 'p', 30, 'sweep')], 1200),
+    ],
+  },
 };
+
+// =====================================================================
+//  Relics: small passive boons, a few equipped at a time
+// =====================================================================
+const RELICS = {
+  sigil:     { name: 'Ember Sigil',       ds: 'Foes drop 25% more embers.' },
+  pact:      { name: 'Drowned Pact',      ds: 'Take 15% less damage.' },
+  heart:     { name: 'Marsh Heart',       ds: 'Stamina returns 30% faster.' },
+  oil:       { name: 'Lantern Oil',       ds: 'Flasks heal an extra 15% of max health.' },
+  steady:    { name: 'Steady Hand',       ds: 'Parry window 25 ms longer.' },
+  crown:     { name: 'Hollow Crown',      ds: 'Deal 25% more posture damage.' },
+  edge:      { name: 'Glass Edge',        ds: 'Ripostes deal 50% more damage.' },
+  shard:     { name: 'Mirror Shard',      ds: 'Every evade restores 15 stamina.' },
+  bellshard: { name: 'Bell Fragment',     ds: 'Perfect parries heal 4% of max health.' },
+  eternal:   { name: 'Eternal Ember',     ds: 'Deal 15% more damage.' },
+  drowned:   { name: 'Heart of the Flood', ds: '+30 max health.' },
+};
+const RELIC_ORDER = Object.keys(RELICS);
+
+// =====================================================================
+//  Scaling: later chapters and the endless mode use stronger copies of foes
+// =====================================================================
+// d: how strong (1 = base). tier: 0 base moves, 1 adds "ascended" moves, 2 also phase-two moves from the start.
+// hard: the steeper post-game curve. label: prefix for a boss title.
+function scaledFoe(id, d, tier = 0, hard = false, label = '') {
+  const b = ENEMIES[id];
+  const hpM = hard ? 1.35 * Math.pow(1.18, d - 1) : 1.25 * Math.pow(1.15, d - 1);
+  const dmM = hard ? 1.2 * Math.pow(1.08, d - 1) : 1.15 * Math.pow(1.07, d - 1);
+  const poM = hard ? 1.15 * Math.pow(1.05, d - 1) : 1.1 * Math.pow(1.04, d - 1);
+  const sp = Math.max(0.72, 1 - 0.025 * (d - 1));
+  const eM = hard ? 1.6 * Math.pow(1.2, d - 1) : 1.4 * Math.pow(1.18, d - 1);
+  const sa = a => ({ ...a, hits: a.hits.map(h => ({ ...h, wind: Math.round(h.wind * sp), dmg: Math.round(h.dmg * dmM) })), rec: Math.round(a.rec * Math.max(0.8, sp)) });
+  const f = { ...b, hp: Math.round(b.hp * hpM), posture: Math.round(b.posture * poM), parryPost: b.parryPost * Math.pow(1.03, d - 1),
+    embers: Math.round((b.boss && hard ? Math.max(b.embers, 1800) : b.embers) * eM), idle: b.idle.map(x => x * Math.max(0.75, sp)), counter: sa(b.counter) };
+  const p2 = b.p2 ? b.p2.map(sa) : null;
+  let attacks = b.attacks.map(sa);
+  if (b.boss) {
+    if (tier >= 1 && b.asc) attacks = attacks.concat(b.asc.map(sa));
+    if (tier >= 2 && p2) attacks = attacks.concat(p2);
+    const pre = tier >= 2 ? 'Eternal ' : tier >= 1 ? 'Ascended ' : '';
+    f.name = pre ? pre + b.name.replace(/^The /, '') : b.name;
+    f.title = label + b.title + (tier ? ' · new techniques' : '');
+  }
+  f.attacks = attacks; f.p2 = p2; f.p3 = b.p3 ? b.p3.map(sa) : null;
+  return f;
+}
+const foeDef = f => typeof f === 'string' ? ENEMIES[f] : f;
 
 // =====================================================================
 //  World
 // =====================================================================
 const REGIONS = [
   {
-    id: 'gate', name: 'The Sunken Gate', sub: 'Where the old road drowns',
+    id: 'gate', name: 'The Sunken Gate', sub: 'Where the old road drowns', ch: 'I',
+    lore: 'The road to the belfry drowned long ago. Only the gate still stands, and its warden has never let anyone through.',
     sky: ['#1d1424', '#6b3140', '#d27a4a', '#f2b56c'], sun: '#ffe0aa', sunY: 0.42, ruins: '#2a1b26', rim: '#d29a4a',
     nodes: [
       { t: 'shrine', name: 'Gatehouse Shrine', shop: ['axe'] },
@@ -597,14 +670,15 @@ const REGIONS = [
     ],
   },
   {
-    id: 'court', name: 'The Ashen Court', sub: 'A palace that never stopped burning',
+    id: 'court', name: 'The Ashen Court', sub: 'A palace that never stopped burning', ch: 'II',
+    lore: 'Beyond the gate, a palace burns without being consumed. Its last duelist still dances in the ballroom, waiting for a partner.',
     sky: ['#0b0f1e', '#1d2848', '#4b5a85', '#a7b3cf'], sun: '#eef2ff', sunY: 0.36, ruins: '#151a2c', rim: '#8fb4e8',
     nodes: [
       { t: 'shrine', name: 'Cinder Courtyard', shop: ['axe', 'maul'] },
       { t: 'fight', name: 'Hall of Masks', foes: ['courtier'] },
       { t: 'fight', name: 'Scorched Chapel', foes: ['acolyte'] },
       { t: 'fight', name: 'Shield Gallery', foes: ['shieldbearer'] },
-      { t: 'chest', name: 'Gilded Reliquary', loot: { embers: 500 } },
+      { t: 'chest', name: 'Gilded Reliquary', loot: { embers: 500, relic: 'sigil' } },
       { t: 'fight', name: 'Ember Choir', foes: ['courtier', 'acolyte'] },
       { t: 'fight', name: 'The Throne Steps', foes: ['shieldbearer', 'courtier'] },
       { t: 'shrine', name: 'Burned Antechamber', shop: ['axe', 'maul'] },
@@ -612,7 +686,8 @@ const REGIONS = [
     ],
   },
   {
-    id: 'belfry', name: 'The Drowned Belfry', sub: 'It rings beneath the water',
+    id: 'belfry', name: 'The Drowned Belfry', sub: 'It rings beneath the water', ch: 'III',
+    lore: 'The bell beneath the water tolls for everyone the flood took. Silence it, and the drowned might finally rest.',
     sky: ['#120a10', '#3a1220', '#7a2a2c', '#c4583c'], sun: '#ffb38a', sunY: 0.5, ruins: '#24101a', rim: '#c9524a',
     nodes: [
       { t: 'shrine', name: 'Drowned Nave', shop: ['axe', 'maul'] },
@@ -620,13 +695,78 @@ const REGIONS = [
       { t: 'fight', name: 'Rope Hall', foes: ['brute'] },
       { t: 'fight', name: 'The Pack', foes: ['bellhound', 'bellhound'] },
       { t: 'fight', name: "Knight's Landing", foes: ['tollknight'] },
-      { t: 'chest', name: 'Sunken Coffer', loot: { embers: 900 } },
+      { t: 'chest', name: 'Sunken Coffer', loot: { embers: 900, relic: 'pact' } },
       { t: 'fight', name: 'The Long Stair', foes: ['brute', 'tollknight'] },
       { t: 'shrine', name: 'Belfry Stair', shop: ['axe', 'maul'] },
-      { t: 'boss', name: 'The Great Bell', foes: ['bell'], loot: { final: true } },
+      { t: 'boss', name: 'The Great Bell', foes: ['bell'], loot: { flask: 1 } },
+    ],
+  },
+  {
+    id: 'marsh', name: 'The Lantern Marsh', sub: 'Lights that move when you look away', ch: 'IV',
+    lore: 'The bell is silent, but the marsh is full of lights. Someone is hunting by them, and the trail leads to you.',
+    sky: ['#0d1410', '#1f3326', '#4a6a3a', '#d8b060'], sun: '#ffd890', sunY: 0.46, ruins: '#122018', rim: '#ffb84a',
+    nodes: [
+      { t: 'shrine', name: 'Reed Shrine', shop: ['axe', 'maul'] },
+      { t: 'fight', name: 'Mire Path', foes: [scaledFoe('hound', 2)] },
+      { t: 'fight', name: 'Sunken Chapel', foes: [scaledFoe('acolyte', 2)] },
+      { t: 'fight', name: 'Hunting Blind', foes: [scaledFoe('pikeman', 2), scaledFoe('hound', 2)] },
+      { t: 'chest', name: 'Rotted Skiff', loot: { embers: 1200, relic: 'heart' } },
+      { t: 'fight', name: 'Will-o-Wisp Bank', foes: [scaledFoe('acolyte', 2), scaledFoe('pikeman', 2)] },
+      { t: 'fight', name: 'The Drowned Fair', foes: [scaledFoe('bellhound', 2), scaledFoe('courtier', 2)] },
+      { t: 'shrine', name: 'Lantern Hut', shop: ['axe', 'maul'] },
+      { t: 'boss', name: "The Hunter's Light", foes: [scaledFoe('lantern', 2)], loot: { relic: 'oil', flask: 1 } },
+    ],
+  },
+  {
+    id: 'keep', name: 'The Hollow Keep', sub: 'A throne room with no throne', ch: 'V',
+    lore: 'A king with no kingdom and no face holds the keep. His crown is empty, and he wants yours.',
+    sky: ['#07060c', '#1a1030', '#3a2050', '#7a5a9a'], sun: '#e0d4ff', sunY: 0.38, ruins: '#120c1c', rim: '#b08aff',
+    nodes: [
+      { t: 'shrine', name: 'Outer Bailey', shop: ['axe', 'maul'] },
+      { t: 'fight', name: 'Shield Wall', foes: [scaledFoe('shieldbearer', 3)] },
+      { t: 'fight', name: 'The Toll Gate', foes: [scaledFoe('tollknight', 3)] },
+      { t: 'fight', name: 'Mess Hall', foes: [scaledFoe('brute', 3), scaledFoe('thrall', 3)] },
+      { t: 'chest', name: 'Armory Rack', loot: { embers: 1800, relic: 'steady' } },
+      { t: 'fight', name: 'Royal Guard', foes: [scaledFoe('shieldbearer', 3), scaledFoe('tollknight', 3)] },
+      { t: 'fight', name: 'Crypt of Heirs', foes: [scaledFoe('brute', 3), scaledFoe('acolyte', 3)] },
+      { t: 'shrine', name: 'Empty Chapel', shop: ['axe', 'maul'] },
+      { t: 'boss', name: 'The Faceless Throne', foes: [scaledFoe('hollowking', 3)], loot: { relic: 'crown' } },
+    ],
+  },
+  {
+    id: 'stair', name: 'The Glass Stair', sub: 'Every step looks back at you', ch: 'VI',
+    lore: 'Every step of the stair reflects the one who climbs it. At the top, your reflection has learned all your tricks.',
+    sky: ['#0a0e14', '#1c2a3a', '#4a6a8a', '#c8dcf0'], sun: '#f4faff', sunY: 0.34, ruins: '#101a24', rim: '#c0d4ff',
+    nodes: [
+      { t: 'shrine', name: 'Foot of the Stair', shop: ['axe', 'maul'] },
+      { t: 'fight', name: 'First Landing', foes: [scaledFoe('courtier', 4)] },
+      { t: 'fight', name: 'Twin Reflections', foes: [scaledFoe('courtier', 4), scaledFoe('courtier', 4)] },
+      { t: 'fight', name: 'Cracked Gallery', foes: [scaledFoe('tollknight', 4), scaledFoe('acolyte', 4)] },
+      { t: 'chest', name: 'Shattered Pane', loot: { embers: 2600, relic: 'edge' } },
+      { t: 'fight', name: 'Hall of Faces', foes: [scaledFoe('shieldbearer', 4), scaledFoe('courtier', 4)] },
+      { t: 'fight', name: 'The Pack Reflected', foes: [scaledFoe('bellhound', 4), scaledFoe('bellhound', 4), scaledFoe('brute', 4)] },
+      { t: 'shrine', name: 'Upper Landing', shop: ['axe', 'maul'] },
+      { t: 'boss', name: 'The Top Step', foes: [scaledFoe('mirror', 4)], loot: { relic: 'shard', slot: 1, flask: 1 } },
+    ],
+  },
+  {
+    id: 'hearth', name: 'The Unlit Hearth', sub: 'Where the first flame went out', ch: 'VII',
+    lore: 'At the bottom of everything burns the first flame, the one that lit the bell. It has gone dark, and it is hungry.',
+    sky: ['#030305', '#100c10', '#2a2020', '#7a6a5a'], sun: '#fff6e0', sunY: 0.52, ruins: '#0a0808', rim: '#f0e6c8',
+    nodes: [
+      { t: 'shrine', name: 'Cold Ashes', shop: ['axe', 'maul'] },
+      { t: 'fight', name: 'Hearthguard', foes: [scaledFoe('tollknight', 5), scaledFoe('brute', 5)] },
+      { t: 'fight', name: 'The Last Court', foes: [scaledFoe('courtier', 5), scaledFoe('shieldbearer', 5), scaledFoe('acolyte', 5)] },
+      { t: 'chest', name: 'Cracked Bell', loot: { embers: 3500, relic: 'bellshard' } },
+      { t: 'fight', name: 'The Final Pack', foes: [scaledFoe('bellhound', 5), scaledFoe('brute', 5), scaledFoe('tollknight', 5)] },
+      { t: 'boss', name: 'Hall of Echoes', foes: [scaledFoe('sentinel', 3, 1), scaledFoe('duelist', 3, 1), scaledFoe('bell', 3, 1)], loot: { relic: 'eternal' } },
+      { t: 'chest', name: 'Drowned Altar', loot: { embers: 4000, relic: 'drowned' } },
+      { t: 'shrine', name: 'The Last Shrine', shop: ['axe', 'maul'] },
+      { t: 'boss', name: 'The Hearth', foes: ['unlit'], loot: { final: true } },
     ],
   },
 ];
+const CAMPAIGN = 7;   // regions 0..6 are the story; REGIONS[7] is the post-game
 
 // =====================================================================
 //  Save data & character stats
@@ -639,12 +779,26 @@ const freshSave = () => ({
   weapons: ['longsword'], weapon: 'longsword',
   region: 0, done: {}, shrine: { r: 0, n: 0 }, here: { r: 0, n: 0 }, drop: null, deaths: 0, finished: false,
   depth: 1, bestDepth: 0, reinforce: {}, totals: { time: 0, parries: 0, ripostes: 0, kills: 0 },
+  relics: [], relicsOn: [], extraSlots: 0, seenCh: {}, v: 3,
 });
 let save = freshSave();
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) save = Object.assign(freshSave(), s); } catch (e) {}
+// Older saves had the endless mode at region 3: move them onto the campaign.
+function migrate() {
+  if (save.v === 3) return;
+  for (const k of Object.keys(save.done)) if (+k.split(':')[0] >= 3) delete save.done[k];
+  if (save.shrine.r >= 3) save.shrine = { r: 2, n: 7 };
+  if (save.here.r >= 3) save.here = { ...save.shrine };
+  if (save.region >= 3) save.region = 3;
+  if (save.drop && save.drop.r >= 3) save.drop = null;
+  save.depth = 1; save.bestDepth = 0; save.finished = false; save.v = 3;
+}
+migrate();
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
-const maxHp = () => 100 + 10 * (save.vig - 1);
+const maxHp = () => 100 + 10 * (save.vig - 1) + (hasRelic('drowned') ? 30 : 0);
+const relicSlots = () => 2 + (save.extraSlots || 0);
+const hasRelic = id => (save.relicsOn || []).includes(id);
 const maxSt = () => 100 + 9 * (save.end - 1);
 const strMul = () => 1 + 0.08 * (save.str - 1);
 const levelCost = () => Math.round(70 * Math.pow(1.16, save.level - 1));
@@ -659,62 +813,55 @@ const reinfCost = id => Math.round(200 * Math.pow(1.45, reinf(id)));
 const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1) + 'k' : String(Math.round(n));
 
 // =====================================================================
-//  The Endless Descent (procedural floors after the Bellwarden)
+//  Beyond the Unlit (procedural post-game floors, after the ending)
 // =====================================================================
-const DESCENT = 3;
+const BEYOND = 7;
 const LESSER = ['thrall', 'hound', 'pikeman', 'courtier', 'shieldbearer', 'acolyte', 'bellhound', 'brute', 'tollknight'];
 const BOSS_ROTA = ['sentinel', 'lantern', 'duelist', 'hollowking', 'bell', 'mirror'];
 const VOID_PAL = { sky: ['#07060c', '#1a1030', '#3a2050', '#7a5a9a'], sun: '#e0d4ff', sunY: 0.38, ruins: '#120c1c', rim: '#b08aff' };
 const PLACE_A = ['Hollow', 'Silent', 'Drowned', 'Ashen', 'Weeping', 'Sunless', 'Shattered', 'Forgotten', 'Gilded', 'Bleeding'];
 const PLACE_B = ['Vault', 'Stair', 'Gallery', 'Ossuary', 'Cistern', 'Cloister', 'Bridge', 'Crypt', 'Nave', 'Well'];
-// How tough a foe is at a given depth. Returned bosses also gain "ascended" movesets.
-function scaledFoe(id, d) {
-  const b = ENEMIES[id];
-  const hpM = 1.35 * Math.pow(1.18, d - 1), dmM = 1.2 * Math.pow(1.08, d - 1), poM = 1.15 * Math.pow(1.05, d - 1);
-  const sp = Math.max(0.72, 1 - 0.025 * (d - 1)), eM = 1.6 * Math.pow(1.2, d - 1);
-  const sa = a => ({ ...a, hits: a.hits.map(h => ({ ...h, wind: Math.round(h.wind * sp), dmg: Math.round(h.dmg * dmM) })), rec: Math.round(a.rec * Math.max(0.8, sp)) });
-  const f = { ...b, hp: Math.round(b.hp * hpM), posture: Math.round(b.posture * poM), parryPost: b.parryPost * Math.pow(1.03, d - 1),
-    embers: Math.round((b.boss ? Math.max(b.embers, 1800) : b.embers) * eM), idle: b.idle.map(x => x * Math.max(0.75, sp)), counter: sa(b.counter), depth: d };
-  const p2 = b.p2 ? b.p2.map(sa) : null;
-  let attacks = b.attacks.map(sa);
-  if (b.boss) {
-    const cycle = Math.floor((d - 1) / BOSS_ROTA.length);            // times the rotation has looped
-    const fought = cycle > 0 || ['sentinel', 'duelist', 'bell'].includes(id);  // seen before: comes back stronger
-    if (fought && b.asc) attacks = attacks.concat(b.asc.map(sa));
-    if (cycle >= 1 && p2) attacks = attacks.concat(p2);                // phase-two moves from the very start
-    const pre = cycle >= 2 ? 'Eternal ' : fought ? 'Ascended ' : '';
-    f.name = pre ? pre + b.name.replace(/^The /, '') : b.name;
-    f.title = `Depth ${d} · ${b.title}` + (fought ? ' · new techniques' : '');
-  }
-  f.attacks = attacks; f.p2 = p2;
-  return f;
-}
-const foeDef = f => typeof f === 'string' ? ENEMIES[f] : f;
-function buildDescent() {
-  const d = save.depth || 1;
+function buildBeyond() {
+  const d = save.depth || 1, s = d + 4;                 // depth 1 is already tougher than Chapter VII
   const R = srand(d * 7919 + 17);
-  const pick = () => scaledFoe(LESSER[Math.floor(R() * LESSER.length)], d);
+  const pick = () => scaledFoe(LESSER[Math.floor(R() * LESSER.length)], s, 0, true);
   const place = () => PLACE_A[Math.floor(R() * PLACE_A.length)] + ' ' + PLACE_B[Math.floor(R() * PLACE_B.length)];
-  const boss = BOSS_ROTA[(d - 1) % BOSS_ROTA.length];
-  const bossIds = d % 5 === 0 ? [boss, BOSS_ROTA[d % BOSS_ROTA.length]] : [boss];
-  const pals = [VOID_PAL, REGIONS[0], REGIONS[1], REGIONS[2]];
+  const tier = d > BOSS_ROTA.length ? 2 : 1;
+  const boss = id => scaledFoe(id, s, tier, true, `Depth ${d} · `);
+  const b1 = BOSS_ROTA[(d - 1) % BOSS_ROTA.length];
+  const bossIds = d % 5 === 0 ? [b1, BOSS_ROTA[d % BOSS_ROTA.length]] : [b1];
+  const pals = [VOID_PAL, REGIONS[3], REGIONS[5], REGIONS[6]];
   const pal = pals[(d - 1) % 4];
-  REGIONS[DESCENT] = {
-    id: 'descent' + ((d - 1) % 4), name: 'The Endless Descent',
+  REGIONS[BEYOND] = {
+    id: 'beyond' + ((d - 1) % 4), name: 'Beyond the Unlit',
     sub: `Depth ${d}` + (save.bestDepth ? ` · deepest cleared ${save.bestDepth}` : ''),
-    sky: pal.sky, sun: pal.sun, sunY: pal.sunY, ruins: pal.ruins, rim: pal.rim, descent: true,
+    sky: pal.sky, sun: pal.sun, sunY: pal.sunY, ruins: pal.ruins, rim: pal.rim, beyond: true,
     nodes: [
       { t: 'shrine', name: `Depth ${d} Shrine`, shop: ['axe', 'maul'] },
       { t: 'fight', name: place(), foes: [pick()] },
       { t: 'fight', name: place(), foes: [pick()] },
       { t: 'fight', name: place(), foes: [pick(), pick()] },
-      { t: 'chest', name: 'Forgotten Cache', loot: { embers: Math.round(300 * Math.pow(1.2, d - 1)) } },
+      { t: 'chest', name: 'Forgotten Cache', loot: { embers: Math.round(2000 * Math.pow(1.2, d - 1)) } },
       { t: 'fight', name: place(), foes: [pick(), pick()] },
       { t: 'shrine', name: 'Last Light', shop: ['axe', 'maul'] },
-      { t: 'boss', name: d % 5 === 0 ? 'The Gauntlet' : 'The Deep Throne', foes: bossIds.map(id => scaledFoe(id, d)),
-        loot: { descend: true, flask: d % 3 === 0 && save.maxFlasks < 8 ? 1 : 0 } },
+      { t: 'boss', name: d % 5 === 0 ? 'The Gauntlet' : 'The Deep Throne', foes: bossIds.map(boss), loot: { descend: true } },
     ],
   };
+}
+
+// Hand out a node's loot; returns lines for the result dialog.
+function grantLoot(l, lines) {
+  if (l.weapon && !save.weapons.includes(l.weapon)) { save.weapons.push(l.weapon); lines.push(`New weapon: <b>${esc(WEAPONS[l.weapon].name)}</b>`); }
+  if (l.relic && !save.relics.includes(l.relic)) {
+    save.relics.push(l.relic);
+    const R = RELICS[l.relic];
+    let ln = `Relic: <b>${esc(R.name)}</b> · ${esc(R.ds)}`;
+    if (save.relicsOn.length < relicSlots()) { save.relicsOn.push(l.relic); ln += ' <span style="color:var(--gold)">(equipped)</span>'; }
+    lines.push(ln);
+  }
+  if (l.slot) { save.extraSlots = (save.extraSlots || 0) + l.slot; lines.push('A new relic slot: <b>' + relicSlots() + ' slots</b>'); }
+  if (l.flask && save.maxFlasks < 8) { save.maxFlasks += l.flask; save.flasks += l.flask; lines.push('Another flask: <b>+1 flask</b>'); }
+  if (l.embers) { save.embers += l.embers; lines.push(`<b>+${fmt(l.embers)}</b> embers`); }
 }
 
 // =====================================================================
@@ -869,7 +1016,7 @@ function startFight(r, n) {
   Object.assign(G, { running: true, paused: false, over: false, time: 0, hitstop: 0, timeScale: 1, shake: 0, flash: 0,
     buffer: null, particles: [], texts: [], waves: [], endTimer: 0, outcome: null, lowStFlash: 0, foeIdx: 0, nextFoe: 0, earned: 0 });
   G.stats = { parries: 0, perfect: 0, dodges: 0, ripostes: 0, taken: 0, staggers: 0, kills: 0 };
-  P.w = wpn(); P.rf = reinf(save.weapon); P.maxHp = maxHp(); P.maxSt = maxSt();
+  P.w = wpn(); P.rf = reinf(save.weapon); P.rel = new Set(save.relicsOn || []); P.maxHp = maxHp(); P.maxSt = maxSt();
   Object.assign(P, { hp: curHp(), st: P.maxSt, stWait: 0, state: 'idle', t: 0, combo: 0, hitDone: false, flasks: save.flasks, flash: 0 });
   P.dispHp = P.hp;
   setFoe(0);
@@ -935,7 +1082,8 @@ function togglePause() {
 // =====================================================================
 //  Player
 // =====================================================================
-const parryWin = () => clamp(G.mode.parry + P.w.parry, 90, 400);
+const rel = id => P.rel && P.rel.has(id);
+const parryWin = () => clamp(G.mode.parry + P.w.parry + (rel('steady') ? 25 : 0), 90, 425);
 function setP(state) { P.state = state; P.t = 0; P.hitDone = false; }
 function spend(n) {
   if (P.st <= 0) { G.lowStFlash = 400; return false; }
@@ -983,7 +1131,7 @@ function updatePlayer(dt) {
   P.t += dt;
   P.flash = Math.max(0, P.flash - dt);
   if (P.stWait > 0) P.stWait -= dt;
-  else if (P.state !== 'attack' && P.state !== 'dodge') P.st = Math.min(P.maxSt, P.st + PLAYER.stRegen * dt / 1000);
+  else if (P.state !== 'attack' && P.state !== 'dodge') P.st = Math.min(P.maxSt, P.st + PLAYER.stRegen * (rel('heart') ? 1.3 : 1) * dt / 1000);
   P.dispHp = lerp(P.dispHp, P.hp, Math.min(1, dt / 400));
 
   switch (P.state) {
@@ -1002,7 +1150,7 @@ function updatePlayer(dt) {
     case 'heal':
       if (!P.hitDone && P.t >= PLAYER.healAt) {
         P.hitDone = true; P.flasks--;
-        const before = P.hp; P.hp = Math.min(P.maxHp, P.hp + Math.round(P.maxHp * PLAYER.healFrac));
+        const before = P.hp; P.hp = Math.min(P.maxHp, P.hp + Math.round(P.maxHp * (PLAYER.healFrac + (rel('oil') ? 0.15 : 0))));
         sfx('heal');
         for (let i = 0; i < 18; i++) particle(L.px + rnd(-20, 20) * L.S, L.ground - rnd(10, 110) * L.S, rnd(-20, 20), rnd(-90, -30), 900, '#9fe39a', 2.5, -10, 'dot');
         floatText('+' + (P.hp - before), L.px, L.ground - 150 * L.S, '#9fe39a', 20);
@@ -1024,7 +1172,7 @@ function playerStrike(a) {
   const cp = { x: L.bx - 18 * L.S * d.scale, y: L.ground - (d.build === 'beast' ? 40 : 70 * Math.min(d.scale, 1.3)) * L.S };
   switch (B.state) {
     case 'stagger': {
-      const rdmg = Math.round(W.riposte * strMul() * (1 + 0.12 * P.rf) + (d.boss ? d.hp * 0.08 : 0));
+      const rdmg = Math.round((W.riposte * strMul() * (1 + 0.12 * P.rf) + (d.boss ? d.hp * 0.08 : 0)) * (rel('edge') ? 1.5 : 1));
       G.stats.ripostes++;
       B.posture = 0;
       damageBoss(rdmg, cp, true);
@@ -1069,6 +1217,7 @@ function tryFlinch(post) {
 }
 
 function damageBoss(dmg, at, big, heavy) {
+  if (rel('eternal')) dmg = Math.round(dmg * 1.15);
   B.hp = Math.max(0, B.hp - dmg);
   B.flash = 120;
   for (let i = 0; i < (big ? 30 : heavy ? 20 : 12); i++) particle(at.x, at.y, rnd(-60, 160), rnd(-160, 40), rnd(300, 700), i % 3 ? '#b8323a' : '#e8574e', rnd(2, 4), 420, 'dot');
@@ -1076,11 +1225,12 @@ function damageBoss(dmg, at, big, heavy) {
   if (!big) { sfx(heavy ? 'heavyhit' : 'hit'); G.hitstop = Math.max(G.hitstop, heavy ? 90 : 45); G.shake = Math.max(G.shake, heavy ? 9 : 4); buzz(heavy ? 30 : 15); }
   if (B.hp <= 0) { foeDie(); return; }
   if (G.def.p2 && B.phase === 1 && B.hp <= G.def.hp * 0.5) B.phasePending = true;
+  else if (G.def.p3 && B.phase === 2 && B.hp <= G.def.hp * 0.25) B.phasePending = true;
 }
 
 function addPosture(n) {
   if (B.state === 'stagger' || B.state === 'dead') return;
-  B.posture = Math.min(G.def.posture, B.posture + n);
+  B.posture = Math.min(G.def.posture, B.posture + n * (rel('crown') ? 1.25 : 1));
   B.postWait = 1600;
   if (B.posture >= G.def.posture) breakPosture();
 }
@@ -1113,7 +1263,7 @@ function playerHit(dmg, perilous) {
 function pickAttack() {
   const d = G.def;
   if (B.counterNext) { B.counterNext = false; return d.counter; }
-  const p2 = B.phase === 2 && d.p2 ? d.p2 : [];
+  const p2 = (B.phase >= 2 && d.p2 ? d.p2 : []).concat(B.phase >= 3 && d.p3 ? d.p3 : []);
   const pool = d.attacks.concat(p2);
   const wgt = a => a.w * (p2.includes(a) ? 1.6 : 1);
   const choices = pool.filter(a => !(a === B.lastAtk && B.repeat >= 1));
@@ -1125,13 +1275,13 @@ function pickAttack() {
 function bossIdle(short) {
   if (B.phasePending) {
     B.phasePending = false; B.state = 'roar'; B.t = 0; sfx('roar'); G.shake = 10;
-    G.banner = { big: 'The foe grows fierce', small: '', t: 0, dur: 1800 };
+    G.banner = { big: (B.phase >= 2 ? G.def.roar3 : G.def.roar2) || (B.phase >= 2 ? 'The foe burns brighter' : 'The foe grows fierce'), small: '', t: 0, dur: 1800 };
     G.waves.push({ x: L.bx, y: L.ground, r: 10, life: 700, max: 700, col: G.def.pal.rim });
     return;
   }
   B.state = 'idle'; B.t = 0;
   const [a, b] = G.def.idle;
-  B.idleDur = rnd(a, b) * (B.phase === 2 ? 0.7 : 1) * (short ? 0.5 : 1);
+  B.idleDur = rnd(a, b) * (B.phase >= 3 ? 0.6 : B.phase === 2 ? 0.7 : 1) * (short ? 0.5 : 1);
 }
 
 function startAttack(a) {
@@ -1182,7 +1332,7 @@ function updateBoss(dt) {
       if (B.t >= 2600) { B.posture = G.def.posture * 0.5; B.postWait = 0; bossIdle(); }
       break;
     case 'roar':
-      if (B.t >= 1500) { B.phase = 2; B.speed = G.def.speed2 || 0.9; bossIdle(); }
+      if (B.t >= 1500) { B.phase++; B.speed = (G.def.speed2 || 0.9) * (B.phase >= 3 ? 0.9 : 1); bossIdle(); }
       break;
   }
 }
@@ -1197,10 +1347,11 @@ function resolveBossHit(h) {
     for (let i = 0; i < 14; i++) particle(wx + rnd(-30, 30), L.ground, rnd(-120, 60), rnd(-200, -60), 600, h.anim === 'burst' ? '#ff8a4a' : '#6a5a50', 3, 500, 'dot');
   }
   if (an.jump) G.shake = Math.max(G.shake, 10);
-  const dmg = Math.round(h.dmg * G.mode.dmg * (B.phase === 2 ? 1.1 : 1));
+  const dmg = Math.round(h.dmg * G.mode.dmg * (B.phase >= 3 ? 1.2 : B.phase === 2 ? 1.1 : 1) * (rel('pact') ? 0.85 : 1));
   const cp = an.proj ? { x: L.px + 14 * L.S, y: L.ground - 74 * L.S } : contactPoint();
   if (P.state === 'dodge' && P.t <= G.mode.iframe) {
     G.stats.dodges++;
+    if (rel('shard')) P.st = Math.min(P.maxSt, P.st + 15);
     floatText('Evaded', L.px - 30 * L.S, L.ground - 150 * L.S, '#cfe4ff', 15);
     if (an.proj) sparks(L.px - 40 * L.S, cp.y, 8, d.pal.rim);
     sfx('swing');
@@ -1210,6 +1361,7 @@ function resolveBossHit(h) {
     if (h.t === 'p') { floatText("Can't parry!", L.px, L.ground - 170 * L.S, '#ff6a5a', 16); playerHit(dmg, true); return; }
     const perfect = P.t <= parryWin() * 0.45;
     G.stats.parries++; if (perfect) G.stats.perfect++;
+    if (perfect && rel('bellshard') && P.hp < P.maxHp) { const hb = Math.max(1, Math.round(P.maxHp * 0.04)); P.hp = Math.min(P.maxHp, P.hp + hb); floatText('+' + hb, L.px, L.ground - 150 * L.S, '#9fe39a', 15); }
     setP('parryOk');
     P.st = Math.min(P.maxSt, P.st + 6);
     sparks(cp.x, cp.y, perfect ? 34 : 22, perfect ? '#fff6d0' : '#ffd27a');
@@ -1228,8 +1380,9 @@ function resolveBossHit(h) {
 function foeDie() {
   const d = G.def;
   B.state = 'dead'; B.t = 0; B.atk = null; B.peril = 0;
-  G.earned += d.embers; G.stats.kills++;
-  floatText('+' + fmt(d.embers) + ' embers', L.bx, L.ground - 220 * L.S, '#e8b65a', 18);
+  const emb = Math.round(d.embers * (rel('sigil') ? 1.25 : 1));
+  G.earned += emb; G.stats.kills++;
+  floatText('+' + fmt(emb) + ' embers', L.bx, L.ground - 220 * L.S, '#e8b65a', 18);
   for (let i = 0; i < (d.boss ? 60 : 30); i++) particle(L.bx, L.ground - 80 * L.S, rnd(-200, 200), rnd(-260, 20), rnd(600, 1500), i % 4 ? d.pal.rim : '#fff', rnd(2, 4), 120, 'dot');
   if (G.foeIdx < G.queue.length - 1) {
     G.hitstop = 160; G.shake = 10; sfx('riposte');
@@ -1657,7 +1810,7 @@ function drawHUD(c) {
   c.textAlign = L.wide ? 'center' : 'left';
   const label = d.name + (G.queue.length > 1 ? `  (${G.foeIdx + 1}/${G.queue.length})` : '');
   c.fillText(label, L.wide ? bx0 + bw / 2 : bx0, by0 - 4);
-  if (B.phase === 2) { c.fillStyle = d.pal.rim; c.textAlign = 'right'; c.font = '11px Georgia, serif'; c.fillText('ENRAGED', bx0 + bw, by0 - 5); }
+  if (B.phase >= 2) { c.fillStyle = d.pal.rim; c.textAlign = 'right'; c.font = '11px Georgia, serif'; c.fillText(B.phase >= 3 ? 'FINAL PHASE' : 'ENRAGED', bx0 + bw, by0 - 5); }
   drawBar(c, bx0, by0, bw, d.boss ? 8 : 6, B.hp / d.hp, B.dispHp / d.hp, '#9e2a2f');
   const pfrac = B.posture / d.posture;
   const pwid = bw * 0.7, pcx = bx0 + bw / 2, py = by0 + (d.boss ? 15 : 13);
@@ -1807,16 +1960,13 @@ function endFight() {
     save.done[key(r, n)] = true;
     const loot = [`<b>+${fmt(G.earned)}</b> embers`];
     if (save.drop && save.drop.r === r && save.drop.n === n) { save.embers += save.drop.amount; loot.push(`Recovered <b>${save.drop.amount}</b> lost embers`); save.drop = null; }
-    if (firstClear && node.loot) {
-      if (node.loot.weapon && !save.weapons.includes(node.loot.weapon)) { save.weapons.push(node.loot.weapon); loot.push(`New weapon: <b>${esc(WEAPONS[node.loot.weapon].name)}</b>`); }
-      if (node.loot.flask) { save.maxFlasks += node.loot.flask; save.flasks += node.loot.flask; loot.push('Another flask: <b>+1 flask</b>'); }
-    }
+    if (firstClear && node.loot) grantLoot(node.loot, loot);
     const boss = node.t === 'boss';
     if (boss && node.loot && node.loot.descend) { descendFrom(r, loot, statLine); return; }
-    if (boss && node.loot && node.loot.final && firstClear) { save.finished = true; persist(); showEpilogue(statLine); return; }
+    if (boss && node.loot && node.loot.final && firstClear) { save.finished = true; persist(); showEnding(statLine); return; }
     let sub = boss ? `${esc(G.def.name)} falls.` : 'The path ahead is clear.';
-    if (boss && node.loot && node.loot.final) sub = 'The last bell is silent once more. Below it, the Descent waits.';
-    else if (boss && firstClear && r < REGIONS.length - 1) { sub += ` The way to ${esc(REGIONS[r + 1].name)} opens.`; save.region = r + 1; }
+    if (boss && node.loot && node.loot.final) sub = 'The Unlit is ash once more. Beyond it, the dark still goes on.';
+    else if (boss && n === REGIONS[r].nodes.length - 1 && firstClear && r < CAMPAIGN - 1) { sub += ` Chapter ${REGIONS[r + 1].ch}, ${esc(REGIONS[r + 1].name)}, opens.`; save.region = r + 1; }
     persist();
     showDialog({ title: boss ? 'VANQUISHED' : 'VICTORY', cls: 'win', sub, loot, stats: boss ? statLine : '',
       primary: ['Continue', showMap] });
@@ -1839,27 +1989,28 @@ function endFight() {
 function descendFrom(r, loot, statLine) {
   const d = save.depth;
   save.bestDepth = Math.max(save.bestDepth || 0, d);
-  if (save.drop && save.drop.r === DESCENT) save.drop = null;
-  for (const k of Object.keys(save.done)) if (k.startsWith(DESCENT + ':')) delete save.done[k];
+  if (save.drop && save.drop.r === BEYOND) save.drop = null;
+  for (const k of Object.keys(save.done)) if (k.startsWith(BEYOND + ':')) delete save.done[k];
   save.depth = d + 1;
-  buildDescent();
-  restAt(DESCENT, 0, true);
-  loot.push(`You descend to <b>depth ${d + 1}</b>. Foes there hit harder, last longer and move faster.`);
+  buildBeyond();
+  restAt(BEYOND, 0, true);
+  loot.push(`You go deeper, to <b>depth ${d + 1}</b>. Foes there hit harder, last longer and move faster.`);
   showDialog({ title: 'VANQUISHED', cls: 'win', sub: `${esc(G.def.name)} falls. Depth ${d} is conquered.`, loot, stats: statLine,
-    primary: ['Descend', showMap] });
+    primary: ['Go deeper', showMap] });
 }
 
-function showEpilogue(statLine) {
+function showEnding(statLine) {
   const T = save.totals;
-  showDialog({ title: 'THE BELL IS SILENT', cls: 'win',
-    sub: `The Bellwarden sinks beneath the black water, and for the first time in an age the bell does not ring.<br><br>
-      The gate, the court and the belfry are quiet. You have done what you came to do.<br><br>
-      But beneath the belfry a stair winds down into the dark, and something at the bottom is still waiting.`,
-    loot: [`Journey complete at level <b>${save.level}</b>`, `Time in battle <b>${fmtTime(T.time)}</b> · Foes felled <b>${T.kills}</b>`,
+  showDialog({ title: 'THE END', cls: 'win',
+    sub: `The Unlit gutters, flares once, and goes out for good. In the dark that follows, something small and warm is left behind: an ember, yours to carry.<br><br>
+      Far above, the bell stays silent. The marsh lights fade, the keep is empty, and the stair shows only the sky.<br><br>
+      The drowned are at rest. Your journey is over.`,
+    loot: [`Campaign complete at level <b>${save.level}</b>`, `Time in battle <b>${fmtTime(T.time)}</b> · Foes felled <b>${T.kills}</b>`,
       `Parries <b>${T.parries}</b> · Ripostes <b>${T.ripostes}</b> · Deaths <b>${save.deaths}</b>`,
-      '<span style="color:var(--gold)">The Endless Descent is open.</span> Floor after floor, stronger foes, returning bosses with new techniques.'],
+      `Relics found <b>${save.relics.length}/${RELIC_ORDER.length}</b>`,
+      '<span style="color:var(--gold)">Beyond the Unlit is open:</span> endless floors of stronger foes, and old bosses with new techniques.'],
     stats: statLine,
-    primary: ['Descend', () => { save.region = DESCENT; persist(); showMap(); }], secondary: ['Rest for now', showMap] });
+    primary: ['Go beyond', () => { save.region = BEYOND; persist(); showMap(); }], secondary: ['Rest for now', showMap] });
 }
 
 function restAt(r, n, silent) {
@@ -1903,7 +2054,7 @@ function showTitle() {
   G.running = false;
   confirmNew = false;
   $('#continueBtn').style.display = save.started ? '' : 'none';
-  $('#continueBtn').textContent = save.bestDepth ? `Continue · deepest ${save.bestDepth}` : save.finished ? 'Continue · journey complete' : 'Continue';
+  $('#continueBtn').textContent = save.finished ? 'Continue · ending reached' + (save.bestDepth ? ` · depth ${save.bestDepth}` : '') : `Continue · Chapter ${REGIONS[chapterNow()].ch}`;
   $('#newBtn').textContent = save.started ? 'New journey' : 'Begin';
   $('#newBtn').className = save.started ? 'big ghost' : 'big';
   document.querySelectorAll('#modeSeg button').forEach(bt => bt.classList.toggle('sel', bt.dataset.mode === save.mode));
@@ -1918,7 +2069,7 @@ $('#newBtn').addEventListener('click', () => {
   if (save.started && !confirmNew) { confirmNew = true; $('#newBtn').textContent = 'Tap again to erase your journey'; return; }
   const keep = { mode: save.mode, sound: save.sound };
   save = Object.assign(freshSave(), keep, { started: true });
-  buildDescent();
+  buildBeyond();
   restAt(0, 0, true);
   showMap();
   toast('Rest at shrines to heal, level up and buy weapons.');
@@ -1940,18 +2091,28 @@ function showMap() {
   mapRegion = clamp(save.region || 0, 0, REGIONS.length - 1);
   if (!regionOpen(mapRegion)) mapRegion = 0;
   renderMap();
+  const reg = REGIONS[mapRegion];
+  if (reg.ch && !save.seenCh[mapRegion]) {     // the chapter card, once per chapter
+    save.seenCh[mapRegion] = true; persist();
+    showDialog({ title: 'CHAPTER ' + reg.ch, cls: 'win', sub: `<b style="font-size:1.25em">${esc(reg.name)}</b><br><br><i>${esc(reg.lore)}</i>`,
+      primary: ['Begin', showMap] });
+    return;
+  }
   show('#map');
 }
+const chapterNow = () => { let r = 0; while (r < CAMPAIGN - 1 && regionOpen(r + 1)) r++; return r; };
+const bossesDown = () => { let n = 0, t = 0; for (let r = 0; r < CAMPAIGN; r++) REGIONS[r].nodes.forEach((nd, i) => { if (nd.t === 'boss') { t++; if (isDone(r, i)) n++; } }); return [n, t]; };
 function renderMap() {
   const reg = REGIONS[mapRegion];
   if (G.regionIdx !== mapRegion || bgFor !== reg.id) { G.regionIdx = mapRegion; buildBackground(); }
   $('#regName').textContent = reg.name;
-  $('#regSub').textContent = reg.sub;
+  $('#regSub').textContent = reg.ch ? `Chapter ${reg.ch} of VII · ${reg.sub}` : reg.sub;
   $('#regPrev').disabled = mapRegion === 0;
   $('#regNext').disabled = mapRegion >= REGIONS.length - 1 || !regionOpen(mapRegion + 1);
   const hp = curHp(), W = wpn();
   $('#status').innerHTML = `<div class="bar"><i style="width:${(hp / maxHp() * 100).toFixed(1)}%"></i></div><span><b>${hp}</b> / ${maxHp()} HP</span>
-    <span>Level <b>${save.level}</b> · Flasks <b>${save.flasks}/${save.maxFlasks}</b> · ${esc(W.name)}</span><span class="emb">✦ ${fmt(save.embers)}</span>`;
+    <span>Level <b>${save.level}</b> · Flasks <b>${save.flasks}/${save.maxFlasks}</b> · ${esc(W.name)}</span><span class="emb">✦ ${fmt(save.embers)}</span>
+    <span class="prog">${save.finished ? 'Campaign complete' : `Chapter ${REGIONS[chapterNow()].ch} of VII`} · Bosses <b>${bossesDown().join('/')}</b> · Relics <b>${save.relics.length}/${RELIC_ORDER.length}</b></span>`;
   $('#nodes').innerHTML = reg.nodes.map((nd, i) => {
     const done = isDone(mapRegion, i), can = reachable(mapRegion, i);
     const here = save.here && save.here.r === mapRegion && save.here.n === i ? ' here' : '';
@@ -1984,8 +2145,7 @@ function tapNode(r, n) {
     if (isDone(r, n)) { toast('Already looted.'); return; }
     save.done[key(r, n)] = true; save.here = { r, n };
     const loot = [];
-    if (nd.loot.weapon && !save.weapons.includes(nd.loot.weapon)) { save.weapons.push(nd.loot.weapon); loot.push(`New weapon: <b>${esc(WEAPONS[nd.loot.weapon].name)}</b>`); }
-    if (nd.loot.embers) { save.embers += nd.loot.embers; loot.push(`<b>+${nd.loot.embers}</b> embers`); }
+    grantLoot(nd.loot, loot);
     persist(); sfx('small');
     showDialog({ title: nd.name, cls: 'win', sub: 'You search the remains.', loot,
       primary: ['Continue', showMap],
@@ -2038,6 +2198,15 @@ function renderChar() {
       ${atShrine ? `<div class="top" style="margin-top:8px"><span class="ds" style="margin:0">Reinforce to +${rf + 1}: +12% damage, +8% posture damage</span>
         <button data-rf="${id}" ${save.embers >= rc ? '' : 'disabled'}>✦ ${fmt(rc)}</button></div>` : ''}</div>`;
   }).join('');
+  if (save.relics.length) {
+    html += `<div class="sec">Relics · ${save.relicsOn.length}/${relicSlots()} equipped</div>`;
+    html += RELIC_ORDER.filter(id => save.relics.includes(id)).map(id => {
+      const R = RELICS[id], on = hasRelic(id), full = save.relicsOn.length >= relicSlots();
+      return `<div class="wcard${on ? ' eq' : ''}"><div class="top"><span class="nm">${esc(R.name)}</span>
+        <button data-rel="${id}" ${!on && full ? 'disabled' : ''}>${on ? 'Remove' : full ? 'Slots full' : 'Equip'}</button></div>
+        <div class="ds" style="margin-bottom:0">${esc(R.ds)}</div></div>`;
+    }).join('');
+  }
   if (atShrine && charShrine.shop) {
     const wares = charShrine.shop.filter(id => !save.weapons.includes(id));
     if (wares.length) {
@@ -2061,6 +2230,13 @@ function renderChar() {
     const id = b.dataset.rf, c = reinfCost(id); if (save.embers < c) return;
     save.embers -= c; save.reinforce = save.reinforce || {}; save.reinforce[id] = reinf(id) + 1;
     persist(); sfx('level'); renderChar(); toast(`${WEAPONS[id].name} reinforced to +${reinf(id)}`);
+  }));
+  $('#charBody').querySelectorAll('[data-rel]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.rel;
+    if (hasRelic(id)) save.relicsOn = save.relicsOn.filter(x => x !== id);
+    else if (save.relicsOn.length < relicSlots()) save.relicsOn.push(id);
+    if (save.hp != null) save.hp = Math.min(save.hp, maxHp());
+    persist(); sfx('small'); renderChar();
   }));
   $('#charBody').querySelectorAll('[data-eq]').forEach(b => b.addEventListener('click', () => { save.weapon = b.dataset.eq; persist(); renderChar(); }));
   $('#charBody').querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => {
@@ -2099,10 +2275,10 @@ function refreshButtons(force) {
 }
 
 // Debug/test hook (harmless in play).
-window.__riposte = { G, P, B, REGIONS, ENEMIES, WEAPONS, press, startFight, showMap, tapNode, getSave: () => save,
-  setSave: s => { save = Object.assign(freshSave(), s); buildDescent(); persist(); }, buildDescent, curWind: () => B.atk ? curWind() : 0 };
+window.__riposte = { G, P, B, REGIONS, ENEMIES, WEAPONS, RELICS, press, startFight, showMap, tapNode, getSave: () => save,
+  setSave: s => { save = Object.assign(freshSave(), s); migrate(); buildBeyond(); persist(); }, buildBeyond, curWind: () => B.atk ? curWind() : 0 };
 
-buildDescent();
+buildBeyond();
 layout();
 showTitle();
 requestAnimationFrame(frame);
