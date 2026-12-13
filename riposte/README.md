@@ -14,7 +14,18 @@ cd riposte
 python3 -m http.server 8000   # then open http://<your-computer-ip>:8000 on your phone
 ```
 
-It works in portrait and landscape. Progress saves in the browser (localStorage, key `riposte.v2`).
+It works in portrait and landscape.
+
+## Saving
+
+There are three save slots ("Journey 1–3") on the title screen. Each has **Continue**, **New game**
+(on an empty slot) and **Erase** (tap twice to confirm). Progress saves automatically after every
+fight, chest, shrine and purchase, and **Save & quit** on the map returns to the title screen.
+
+Saves go to the browser's localStorage (`riposte.slot0`–`riposte.slot2`, plus `riposte.meta` for
+settings). When the game runs as a Claude artifact, each slot is also copied to the player's
+private artifact storage, so progress follows them between devices. On load, the newer copy of
+each slot wins. A save from an older version (`riposte.v2`) moves into Journey 1.
 
 ## Controls
 

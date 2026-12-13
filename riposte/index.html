@@ -68,6 +68,17 @@
   .big.ghost { background:none; color:var(--ink); border:1px solid rgba(239,230,212,.3); }
   details { text-align:left; border-top:1px solid rgba(239,230,212,.12); margin-top:14px; padding-top:10px; }
   summary { color:var(--gold); cursor:pointer; letter-spacing:.1em; text-transform:uppercase; font-size:13px; padding:4px 0; }
+  .slot { border:1px solid rgba(239,230,212,.18); border-radius:10px; padding:12px; margin:10px 0; text-align:left; }
+  .slot.cur { border-color:var(--gold); }
+  .slot .hd { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .slot .nm { font-size:16px; letter-spacing:.08em; }
+  .slot .ds { font-size:13px; color:var(--dim); margin-top:3px; line-height:1.4; }
+  .slot .bt { display:flex; gap:8px; margin-top:10px; }
+  .slot .bt button { flex:1; min-height:44px; border-radius:8px; font-size:15px; letter-spacing:.08em; border:1px solid var(--gold);
+    background:rgba(232,182,90,.15); color:var(--ink); }
+  .slot .bt button.go { background:var(--gold); color:#1a1208; }
+  .slot .bt button.del { flex:none; min-width:88px; border-color:rgba(239,230,212,.25); background:none; color:var(--dim); }
+  .slot .bt button.del.arm { border-color:#c9524a; color:#ff8a7a; }
   .how p { margin:10px 0; font-size:14px; line-height:1.45; color:#d9cfbd; }
   .how b { color:var(--ink); }
   .chip { display:inline-block; padding:1px 7px; border-radius:4px; font-size:12px; letter-spacing:.06em; }
@@ -164,8 +175,8 @@
   <div class="panel">
     <h1>RIPOSTE</h1>
     <p class="sub">a pocket journey of steel, timing and nerve</p>
-    <button class="big" id="continueBtn">Continue</button>
-    <button class="big ghost" id="newBtn">New journey</button>
+    <div id="slots"></div>
+    <div class="note" id="saveNote"></div>
     <div class="row">
       <div class="seg" id="modeSeg">
         <button data-mode="guided">Guided</button>
@@ -198,7 +209,7 @@
     <div class="nodes" id="nodes"></div>
     <div class="row">
       <button class="pill" id="charBtn">Character &amp; weapons</button>
-      <button class="pill" id="titleBtn">Title</button>
+      <button class="pill" id="titleBtn">Save &amp; quit</button>
     </div>
   </div>
 </div>
@@ -771,7 +782,6 @@ const CAMPAIGN = 7;   // regions 0..6 are the story; REGIONS[7] is the post-game
 // =====================================================================
 //  Save data & character stats
 // =====================================================================
-const SAVE_KEY = 'riposte.v2';
 const freshSave = () => ({
   started: false, mode: 'guided', sound: true,
   level: 1, vig: 1, end: 1, str: 1, embers: 0,
@@ -782,7 +792,27 @@ const freshSave = () => ({
   relics: [], relicsOn: [], extraSlots: 0, seenCh: {}, v: 3,
 });
 let save = freshSave();
-try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) save = Object.assign(freshSave(), s); } catch (e) {}
+
+// ---------- save slots ----------
+// Three slots. Each autosaves to this browser and, inside Claude, to the player's private
+// cloud storage too, so progress survives reloads and follows them across devices.
+const SLOTS = 3;
+const LS = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+const slotKey = i => 'riposte.slot' + i;
+const parseSave = j => { try { const s = JSON.parse(j || 'null'); return s && s.started ? s : null; } catch (e) { return null; } };
+const meta = { last: 0, mode: 'guided', sound: true };
+try { Object.assign(meta, JSON.parse(LS.get('riposte.meta') || '{}')); } catch (e) {}
+if (!LS.get(slotKey(0)) && LS.get('riposte.v2')) LS.set(slotKey(0), LS.get('riposte.v2'));   // the old single save
+let slot = clamp(meta.last | 0, 0, SLOTS - 1);
+const slotData = i => parseSave(LS.get(slotKey(i)));
+function useSlot(i) {
+  slot = i; meta.last = i; saveMeta();
+  save = Object.assign(freshSave(), slotData(i) || {}, { mode: meta.mode, sound: meta.sound });
+  migrate();
+}
 // Older saves had the endless mode at region 3: move them onto the campaign.
 function migrate() {
   if (save.v === 3) return;
@@ -793,8 +823,57 @@ function migrate() {
   if (save.drop && save.drop.r >= 3) save.drop = null;
   save.depth = 1; save.bestDepth = 0; save.finished = false; save.v = 3;
 }
-migrate();
-const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+const persist = () => {
+  if (!save.started) return;
+  save.savedAt = Date.now();
+  const j = JSON.stringify(save);
+  LS.set(slotKey(slot), j); cloud.put('slot' + slot, j);
+};
+const saveMeta = () => { const j = JSON.stringify(meta); LS.set('riposte.meta', j); cloud.put('meta', j); };
+function eraseSlot(i) { LS.set(slotKey(i), 'null'); cloud.put('slot' + i, 'null'); }
+
+// Cloud copy (only inside Claude): one private document per slot. Writes are coalesced and
+// never overlap on the same document. On load, the newer copy of each slot wins.
+const cloud = {
+  db: null, uid: null, state: 'local', want: {}, busy: {}, timer: {},
+  put(k, j) {
+    if (!this.db) return;
+    this.want[k] = j;
+    clearTimeout(this.timer[k]); this.timer[k] = setTimeout(() => this.flush(k), 1000);
+  },
+  async flush(k) {
+    if (this.busy[k] || !(k in this.want)) return;
+    const j = this.want[k]; delete this.want[k]; this.busy[k] = true;
+    try { await this.db.doc(`data/users/${this.uid}/${k}`).set({ json: j, at: Date.now() }); this.state = 'cloud'; }
+    catch (e) { if (e && (e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'not_granted')) { this.db = null; this.state = 'local'; } }
+    this.busy[k] = false;
+    if (k in this.want) this.flush(k);
+  },
+  async connect() {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    try {
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      const uid = user && await user.id();
+      if (!db || !uid) return;
+      this.db = db; this.uid = uid;
+      const read = async k => { const sn = await db.doc(`data/users/${uid}/${k}`).get(); return sn.exists && !sn.metadata.fromCache ? sn.data() : null; };
+      const m = await read('meta');
+      if (m) { try { const cm = JSON.parse(m.json); meta.mode = cm.mode || meta.mode; meta.sound = cm.sound ?? meta.sound; if (!LS.get(slotKey(meta.last | 0))) meta.last = cm.last | 0; } catch (e) {} }
+      let changed = false;
+      for (let i = 0; i < SLOTS; i++) {
+        const c = await read('slot' + i), local = LS.get(slotKey(i));
+        const lt = (parseSave(local) || {}).savedAt || 0;
+        const ct = c ? ((parseSave(c.json) || {}).savedAt || (c.json === 'null' ? c.at : 0)) : 0;
+        if (c && ct > lt) { LS.set(slotKey(i), c.json); changed = true; }          // the cloud copy is newer
+        else if (local && local !== 'null' && (!c || lt > ct)) this.put('slot' + i, local);   // this device is newer
+      }
+      this.state = 'cloud';
+      // Adopt newer cloud progress only while nobody is mid-game on this device.
+      if (changed && !$('#title').classList.contains('hidden')) { useSlot(slot); showTitle(); }
+      else if (!$('#title').classList.contains('hidden')) showTitle();
+    } catch (e) { this.db = null; this.state = 'local'; }
+  },
+};
 
 const maxHp = () => 100 + 10 * (save.vig - 1) + (hasRelic('drowned') ? 30 : 0);
 const relicSlots = () => 2 + (save.extraSlots || 0);
@@ -2049,33 +2128,52 @@ function showDialog({ title, cls, sub, loot, stats, primary, secondary }) {
 const fmtTime = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // ---------- title ----------
-let confirmNew = false;
+let armErase = -1;
+function slotSummary(d) {
+  const T = d.totals || {};
+  const ch = d.finished ? 'Ending reached' + (d.bestDepth ? ` · depth ${d.bestDepth}` : '') : 'Chapter ' + (REGIONS[clamp(d.region || 0, 0, CAMPAIGN - 1)].ch);
+  const when = d.savedAt ? new Date(d.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' +
+    new Date(d.savedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+  return `${ch} · Level ${d.level || 1}<br>${fmtTime(T.time || 0)} in battle · ${(d.relics || []).length} relics${when ? ' · saved ' + when : ''}`;
+}
 function showTitle() {
   G.running = false;
-  confirmNew = false;
-  $('#continueBtn').style.display = save.started ? '' : 'none';
-  $('#continueBtn').textContent = save.finished ? 'Continue · ending reached' + (save.bestDepth ? ` · depth ${save.bestDepth}` : '') : `Continue · Chapter ${REGIONS[chapterNow()].ch}`;
-  $('#newBtn').textContent = save.started ? 'New journey' : 'Begin';
-  $('#newBtn').className = save.started ? 'big ghost' : 'big';
-  document.querySelectorAll('#modeSeg button').forEach(bt => bt.classList.toggle('sel', bt.dataset.mode === save.mode));
-  $('#modeNote').textContent = MODES[save.mode].note;
-  $('#soundBtn').textContent = 'Sound: ' + (save.sound ? 'on' : 'off');
-  G.regionIdx = save.region || 0; layout();
+  let html = '';
+  for (let i = 0; i < SLOTS; i++) {
+    const d = slotData(i);
+    html += `<div class="slot${d && i === slot ? ' cur' : ''}"><div class="hd"><span class="nm">Journey ${i + 1}</span></div>
+      <div class="ds">${d ? slotSummary(d) : 'Empty'}</div><div class="bt">` +
+      (d ? `<button class="go" data-go="${i}">Continue</button><button class="del${armErase === i ? ' arm' : ''}" data-del="${i}">${armErase === i ? 'Sure?' : 'Erase'}</button>`
+         : `<button data-new="${i}">New game</button>`) + `</div></div>`;
+  }
+  $('#slots').innerHTML = html;
+  $('#saveNote').textContent = cloud.state === 'cloud' ? 'Progress saves automatically to your Claude account.' : 'Progress saves automatically in this browser.';
+  $('#slots').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { initAudio(); armErase = -1; useSlot(+b.dataset.go); buildBeyond(); showMap(); }));
+  $('#slots').querySelectorAll('[data-new]').forEach(b => b.addEventListener('click', () => newGame(+b.dataset.new)));
+  $('#slots').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+    const i = +b.dataset.del;
+    if (armErase !== i) { armErase = i; showTitle(); return; }
+    armErase = -1; eraseSlot(i);
+    if (i === slot) save = Object.assign(freshSave(), { mode: meta.mode, sound: meta.sound });
+    toast(`Journey ${i + 1} erased.`); showTitle();
+  }));
+  document.querySelectorAll('#modeSeg button').forEach(bt => bt.classList.toggle('sel', bt.dataset.mode === meta.mode));
+  $('#modeNote').textContent = MODES[meta.mode].note;
+  $('#soundBtn').textContent = 'Sound: ' + (meta.sound ? 'on' : 'off');
+  G.regionIdx = clamp(save.region || 0, 0, REGIONS.length - 1); layout();
   show('#title');
 }
-$('#continueBtn').addEventListener('click', () => { initAudio(); showMap(); });
-$('#newBtn').addEventListener('click', () => {
-  initAudio();
-  if (save.started && !confirmNew) { confirmNew = true; $('#newBtn').textContent = 'Tap again to erase your journey'; return; }
-  const keep = { mode: save.mode, sound: save.sound };
-  save = Object.assign(freshSave(), keep, { started: true });
+function newGame(i) {
+  initAudio(); armErase = -1;
+  slot = i; meta.last = i; saveMeta();
+  save = Object.assign(freshSave(), { mode: meta.mode, sound: meta.sound, started: true });
   buildBeyond();
   restAt(0, 0, true);
   showMap();
   toast('Rest at shrines to heal, level up and buy weapons.');
-});
-document.querySelectorAll('#modeSeg button').forEach(bt => bt.addEventListener('click', () => { save.mode = bt.dataset.mode; persist(); showTitle(); }));
-$('#soundBtn').addEventListener('click', () => { save.sound = !save.sound; persist(); initAudio(); showTitle(); });
+}
+document.querySelectorAll('#modeSeg button').forEach(bt => bt.addEventListener('click', () => { meta.mode = save.mode = bt.dataset.mode; saveMeta(); showTitle(); }));
+$('#soundBtn').addEventListener('click', () => { meta.sound = save.sound = !meta.sound; saveMeta(); initAudio(); showTitle(); });
 
 // ---------- map ----------
 const ICONS = {
@@ -2276,11 +2374,13 @@ function refreshButtons(force) {
 
 // Debug/test hook (harmless in play).
 window.__riposte = { G, P, B, REGIONS, ENEMIES, WEAPONS, RELICS, press, startFight, showMap, tapNode, getSave: () => save,
-  setSave: s => { save = Object.assign(freshSave(), s); migrate(); buildBeyond(); persist(); }, buildBeyond, curWind: () => B.atk ? curWind() : 0 };
+  setSave: s => { save = Object.assign(freshSave(), s); migrate(); buildBeyond(); persist(); }, newGame, useSlot, buildBeyond, curWind: () => B.atk ? curWind() : 0 };
 
+useSlot(slot);
 buildBeyond();
 layout();
 showTitle();
+setTimeout(() => cloud.connect(), 0);
 requestAnimationFrame(frame);
 }
 </script>
