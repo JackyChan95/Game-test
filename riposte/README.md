@@ -112,6 +112,15 @@ After the ending, an eighth map region opens: endless procedural floors.
   a Gauntlet: two bosses back to back. After the first lap they're *Eternal* and open the fight
   with their phase-two moves too.
 
+## Look
+
+Each chapter has its own mood: a golden-hour sunset with drifting petals (I), a moonlit night
+with embers rising from the burning palace (II), a crimson moon in the rain (III), a firefly dusk
+over the marsh (IV), a violet lightning storm (V), a bright crystal dawn (VI) and a starfield with
+aurora and shooting stars (VII). Figures are backlit in the chapter's light, the hero wears a
+crimson cloak, perfect parries and ripostes draw a magic circle, and boss phases shift the colour
+of the scene (red in phase two, gold in the final boss's last phase). The moods live in `MOODS`.
+
 ## Weapons
 
 Light weapons are quick and cheap but barely dent posture. Heavy weapons wind up longer, so you're
