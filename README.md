@@ -171,3 +171,10 @@ close it, or tap the handle to toggle.
 
 `gameReducer(state, action)` is the only entry point the UI uses. It clones the state, applies the
 action and returns a new state, so the logic can be tested without any UI.
+
+## Lane trainer
+
+`lane-trainer/` holds a separate browser page for practising last hitting and wave management
+(freezes, slow pushes, crashes) for League of Legends, with turrets, adjustable waves and a
+pausable wave readout. It needs no install: open `lane-trainer/index.html`. Its simulation tests
+run with `npm run test:lane`. See [lane-trainer/README.md](lane-trainer/README.md).

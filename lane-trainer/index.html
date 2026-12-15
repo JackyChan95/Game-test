@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lane trainer</title>
+<meta name="claude:search" content="Lane trainer is a browser practice tool for League of Legends laning: you steer a champion down one lane between two turrets and last hit enemy minions for gold. It reads the wave for you, with freeze spots, minion counts, a freezable or pushing indicator and a 30-second forecast, and you can pause to study it. Drills cover farming under turret, holding a freeze, slow pushing and crashing waves, like a last-hit trainer or practice tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1615;--card:#13211f;--card2:#1a2d2a;--line:#26443e;--ink:#e8f0ea;--muted:#a3b7ae;--ally:#4ea4ff;--enemy:#ff6a63;--freeze:#3ddc84;--gold:#ffcb57;--warn:#ffa04a;--theirs:#cf9bff;--display:'Barlow Condensed',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+.top{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:#0f1d1b}
+.brand{flex:1 1 280px}
+h1{font:700 34px/1.05 var(--display);margin:0;letter-spacing:.01em}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.transport{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-weight:600}
+.btn:hover{border-color:#3b665d}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#1d1503}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.small{min-height:36px;padding:0 12px;font-size:15px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card2)}
+.seg button{min-height:44px;min-width:44px;padding:0 10px;border:0;background:none;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:#2a4a43;color:var(--ink)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;min-height:0}
+.stage{display:flex;flex-direction:column;gap:8px;min-height:0;padding:12px 12px 12px max(16px,env(safe-area-inset-left,0px))}
+#lanemap{display:block;width:100%;height:68px;border-radius:10px;background:#0a1312;cursor:pointer;touch-action:none}
+.view{position:relative;flex:1;min-height:340px;border-radius:12px;overflow:hidden;background:#2b4a2e}
+#view{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none;max-width:calc(100% - 20px)}
+.chip{background:rgba(8,16,15,.78);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:3px 9px;font:600 15px/1.35 var(--display);letter-spacing:.02em;white-space:nowrap}
+.chip b{color:var(--gold);font-weight:700}
+.chip.verdict{border-color:currentColor}
+.qhud{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;align-items:center;pointer-events:none}
+.key{position:relative;width:44px;height:44px;border-radius:10px;background:rgba(8,16,15,.8);border:1px solid rgba(255,203,87,.7);display:grid;place-items:center;font:700 19px var(--display);overflow:hidden}
+.key i{position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.72) var(--cd,0%),transparent 0);}
+.key span{position:relative}
+.key.off{border-color:rgba(255,255,255,.15);color:var(--muted)}
+.banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(8,16,15,.86);border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:6px 14px;font:700 17px var(--display);letter-spacing:.02em;pointer-events:none;white-space:nowrap}
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(8,16,15,.88);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 14px;font-size:15px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1}
+.intro{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,12,11,.55);padding:16px}
+.intro .box{max-width:460px;background:rgba(14,26,24,.96);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.intro h2{font:700 32px/1.05 var(--display);margin:0 0 10px}
+.intro p{margin:0 0 10px}
+.intro .muted{color:var(--muted);font-size:15px}
+.intro .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.hint{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.hint kbd{font:600 13px var(--display);border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--ink);background:var(--card2)}
+.panel{overflow-y:auto;padding:12px max(16px,env(safe-area-inset-right,0px)) 28px 4px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+h2{font:700 21px/1.1 var(--display);margin:0;letter-spacing:.01em}
+h3{font:600 16px/1.2 var(--display);margin:12px 0 6px;color:var(--muted);letter-spacing:.02em}
+.tag{font:600 14px var(--display);color:var(--gold);border:1px solid var(--gold);border-radius:6px;padding:1px 7px}
+.tag[hidden]{display:none}
+.verdict{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.verdict .dot{width:14px;height:14px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 22%,transparent);flex:none}
+.verdict strong{font:700 32px/1.05 var(--display);color:var(--ink)}
+[data-k=freeze],[data-k=freezable]{color:var(--freeze)}
+[data-k=toobig]{color:var(--warn)}
+[data-k=pushAlly],[data-k=crashAlly]{color:var(--enemy)}
+[data-k=pushEnemy],[data-k=slowpush],[data-k=crashEnemy]{color:var(--ally)}
+[data-k=theirspot]{color:var(--theirs)}
+[data-k=even],[data-k=apart],[data-k=none]{color:var(--muted)}
+.detail{margin:8px 0 6px}
+.forecast{margin:0 0 10px;color:var(--muted);font-size:15px}
+.forecast b{color:var(--ink);font-weight:600}
+.counts{display:grid;gap:6px;margin:6px 0 12px}
+.counts .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 10px;border-radius:8px;background:var(--card2)}
+.counts .side{font-weight:600}
+.counts .ally .side{color:var(--ally)}
+.counts .enemy .side{color:var(--enemy)}
+.counts .comp{color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.counts b{font:700 26px/1 var(--display)}
+.diff{font:600 16px var(--display);color:var(--muted);margin:-4px 0 8px}
+.meter{position:relative;height:30px;border-radius:8px;background:linear-gradient(90deg,rgba(78,164,255,.35),rgba(255,255,255,.06) 50%,rgba(255,106,99,.35));margin:20px 0 4px}
+.meter .band{position:absolute;top:0;bottom:0;border:2px solid var(--freeze);border-radius:6px;background:rgba(61,220,132,.16)}
+.meter .band span{position:absolute;bottom:100%;left:0;right:0;text-align:center;font:600 14px var(--display);color:var(--freeze);white-space:nowrap}
+.meter .mid{position:absolute;left:50%;top:4px;bottom:4px;width:2px;background:rgba(255,255,255,.35)}
+.meter .mark{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px #0c1615;transition:left .15s}
+.meter-labels{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+dl.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0 0;font-size:15px}
+dl.facts dt{color:var(--muted)}
+dl.facts dd{margin:0;text-align:right;font-weight:600}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.big div{background:var(--card2);border-radius:10px;padding:8px 10px}
+.big b{display:block;font:700 32px/1 var(--display);color:var(--gold)}
+.big span{font-size:14px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0;font-size:15px}
+.stats div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(255,255,255,.06);padding:3px 0}
+.stats dt{color:var(--muted)}
+.stats dd{margin:0;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-weight:600;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1d1503}
+.goal{margin:10px 0 0;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mt{margin-top:10px}
+table.comp{width:100%;border-collapse:collapse;font-size:15px}
+table.comp th{font-weight:600;text-align:left;color:var(--muted);padding:4px 0}
+table.comp thead th{font:700 16px var(--display);text-align:center}
+table.comp thead th.ally{color:var(--ally)}
+table.comp thead th.enemy{color:var(--enemy)}
+table.comp td{padding:4px 0;text-align:center}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;background:var(--card2)}
+.stepper button{width:36px;height:38px;border:0;background:none;font-size:20px;line-height:1}
+.stepper output{min-width:22px;text-align:center;font:700 18px var(--display)}
+select{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--card2);padding:0 8px;font-size:16px;max-width:100%}
+.add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.add div{display:flex;flex-wrap:wrap;gap:5px}
+.add p{margin:0 0 2px;width:100%;font-weight:600;font-size:15px}
+.add .ally p{color:var(--ally)}
+.add .enemy p{color:var(--enemy)}
+.add button{min-height:38px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:var(--card2);font-size:15px;font-weight:600}
+label.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;font-size:15px}
+label.tog input{width:22px;height:22px;accent-color:var(--gold);flex:none}
+label.field{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;font-size:15px}
+.slider{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin:6px 0;font-size:15px}
+.slider output{font:700 17px var(--display);color:var(--gold)}
+.slider input{grid-column:1/-1;width:100%;accent-color:var(--gold);height:28px}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;font-size:15px}
+.keys dt{font:600 14px var(--display);border:1px solid var(--line);border-radius:6px;padding:1px 7px;background:var(--card2);justify-self:start;white-space:nowrap}
+.keys dd{margin:0}
+.tips{margin:8px 0 0;padding-left:18px;font-size:15px}
+.tips li{margin:3px 0}
+.note{color:var(--muted);font-size:14px;margin:10px 0 0}
+@media (max-width:980px){
+  .app{height:auto;display:block}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .stage{padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .view{flex:none;height:64svh;min-height:300px}
+  .panel{overflow:visible;padding:4px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
+}
+@media (max-width:520px){
+  h1{font-size:30px}
+  .brand p{font-size:14px}
+  .hint{display:none}
+  .view{height:min(56svh,125vw)}
+  .transport .seg button{min-width:40px;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Lane trainer</h1>
+      <p>Last hitting and wave management practice for League of Legends</p>
+    </div>
+    <div class="transport">
+      <button class="btn primary" id="pauseBtn" title="Pause or resume (P)">Start</button>
+      <button class="btn" id="stepBtn" title="Advance a tenth of a second while paused (.)">Step</button>
+      <div class="seg" id="speedSeg" role="group" aria-label="Game speed"></div>
+      <button class="btn" id="restartBtn" title="Restart the drill (Shift+R)">Restart</button>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="stage" aria-label="Lane">
+      <canvas id="lanemap" aria-label="Whole lane: turrets, freeze spots, minions and the camera window. Click to move the camera."></canvas>
+      <div class="view" id="viewBox">
+        <canvas id="view" tabindex="0" aria-label="Lane view. Right-click to move and attack."></canvas>
+        <div class="hud" id="hud"></div>
+        <div class="qhud"><div class="key" id="qKey" title="Sweep (Q)"><i></i><span>Q</span></div></div>
+        <div class="banner" id="pausedBanner" hidden>Paused · press P to resume</div>
+        <div class="toast" id="toast" role="status"></div>
+        <div class="intro" id="intro">
+          <div class="box">
+            <h2>Ready on lane</h2>
+            <p id="introHow">Right-click a minion to attack it and right-click the ground to move. Land the killing blow on enemy minions to earn their gold.</p>
+            <p>The wave panel reads the lane for you: where the wave is heading, whether you can freeze it, and how many minions each side has.</p>
+            <div class="row"><button class="btn primary" id="goBtn">Start</button><span class="muted">P pauses at any time.</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="hint">
+        <span><kbd>Right-click</kbd> move and attack</span>
+        <span><kbd>A</kbd>+click attack nearest</span>
+        <span><kbd>S</kbd> stop</span>
+        <span><kbd>Q</kbd> sweep</span>
+        <span><kbd>P</kbd> pause</span>
+        <span><kbd>Space</kbd> centre camera</span>
+        <span><kbd>Y</kbd> lock camera</span>
+        <span><kbd>[</kbd> <kbd>]</kbd> speed</span>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section class="card" aria-labelledby="waveH">
+        <header><h2 id="waveH">Wave</h2><span class="tag" id="pauseTag" hidden>Paused</span></header>
+        <div class="verdict" id="verdict" data-k="none"><span class="dot"></span><strong id="vLabel">No minions</strong></div>
+        <p class="detail" id="vDetail">Waiting for the next wave.</p>
+        <p class="forecast" id="vForecast"></p>
+        <div class="counts">
+          <div class="row ally"><span class="side">Your wave</span><span class="comp" id="cmpA">–</span><b id="cntA">0</b></div>
+          <div class="row enemy"><span class="side">Enemy wave</span><span class="comp" id="cmpE">–</span><b id="cntE">0</b></div>
+        </div>
+        <div class="diff" id="diff"></div>
+        <div class="meter" id="meter" aria-hidden="true"><div class="band" id="band"><span>freeze band</span></div><div class="mid"></div><div class="mark" id="mark"></div></div>
+        <div class="meter-labels"><span>Yours stronger</span><span id="ratioTxt">even</span><span>Theirs stronger</span></div>
+        <dl class="facts">
+          <dt>Next wave</dt><dd id="nextWave">–</dd>
+          <dt>Freeze held</dt><dd id="freezeHeld">–</dd>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="statsH">
+        <header><h2 id="statsH">Last hitting</h2><button class="btn small" id="resetStats">Reset</button></header>
+        <div class="big">
+          <div><b id="sCS">0</b><span>CS</span></div>
+          <div><b id="sRate">–</b><span>last hit rate</span></div>
+          <div><b id="sPace">0.0</b><span>CS per min</span></div>
+        </div>
+        <dl class="stats">
+          <div><dt>Gold</dt><dd id="sGold">0</dd></div>
+          <div><dt>Missed</dt><dd id="sMissed">0</dd></div>
+          <div><dt>Too late</dt><dd id="sLate">0</dd></div>
+          <div><dt>Too early</dt><dd id="sEarly">0</dd></div>
+          <div><dt>Lost to turret</dt><dd id="sTurret">0</dd></div>
+          <div><dt>Deaths</dt><dd id="sDeaths">0</dd></div>
+        </dl>
+        <p class="note">Missed counts enemy minions that die within 1400 units of you without your last hit. Too early: you hit it, then something else finished it. Too late: it died before your hit landed.</p>
+      </section>
+
+      <section class="card" aria-labelledby="drillH">
+        <header><h2 id="drillH">Drill</h2></header>
+        <div class="chips" id="drills"></div>
+        <p class="goal" id="goal"></p>
+        <div class="row mt">
+          <label class="field" style="flex:1">Lane
+            <select id="laneSel"><option value="side">Side lane (long)</option><option value="mid">Mid lane (short)</option></select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="minH">
+        <header><h2 id="minH">Minions</h2></header>
+        <table class="comp">
+          <thead><tr><th></th><th class="ally">Yours</th><th class="enemy">Enemy</th></tr></thead>
+          <tbody id="compBody"></tbody>
+        </table>
+        <div class="add" id="addBox"></div>
+        <label class="tog mt">Waves keep spawning <input type="checkbox" id="wavesTog"></label>
+        <label class="field">A wave every
+          <select id="intervalSel"><option value="15">15 s</option><option value="20">20 s</option><option value="25">25 s</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option></select>
+        </label>
+        <div class="row mt"><button class="btn small" id="clearBtn">Clear all minions</button></div>
+      </section>
+
+      <section class="card" aria-labelledby="champH">
+        <header><h2 id="champH">Champion</h2></header>
+        <div class="chips" id="presets"></div>
+        <div id="sliders"></div>
+        <label class="tog">Sweep ability on Q <input type="checkbox" id="abilityTog"></label>
+        <label class="tog">Take damage from minions and turrets <input type="checkbox" id="hurtTog"></label>
+        <label class="tog">Turrets can be destroyed <input type="checkbox" id="turretTog"></label>
+      </section>
+
+      <section class="card" aria-labelledby="dispH">
+        <header><h2 id="dispH">Display</h2></header>
+        <label class="tog">Freeze spots on the lane <input type="checkbox" id="dZones"></label>
+        <label class="tog">Kill line on enemy health bars <input type="checkbox" id="dMarker"></label>
+        <label class="tog">Attack timer ring <input type="checkbox" id="dTimer"></label>
+        <label class="tog">Wave forecast <input type="checkbox" id="dForecast"></label>
+        <label class="field">Turret ranges
+          <select id="dRanges"><option value="near">When near</option><option value="always">Always</option><option value="never">Never</option></select>
+        </label>
+        <label class="field">Health numbers
+          <select id="dNumbers"><option value="paused">When paused</option><option value="always">Always</option><option value="never">Never</option></select>
+        </label>
+      </section>
+
+      <section class="card" aria-labelledby="keysH">
+        <header><h2 id="keysH">Controls and tips</h2></header>
+        <dl class="keys">
+          <dt>Right-click</dt><dd>Attack the minion under the cursor, or move. Left-click and tap work too.</dd>
+          <dt>A + click</dt><dd>Attack the enemy nearest the cursor.</dd>
+          <dt>S</dt><dd>Stop. Moving or stopping during the windup cancels the attack.</dd>
+          <dt>Q</dt><dd>Sweep: area damage at the cursor (70 + your attack damage, 6 s cooldown).</dd>
+          <dt>P or Esc</dt><dd>Pause. Everything stays readable while paused.</dd>
+          <dt>. (period)</dt><dd>Step a tenth of a second while paused.</dd>
+          <dt>Space, Y</dt><dd>Centre the camera, or lock it to your champion. Arrows and the lane map pan it; the wheel zooms.</dd>
+        </dl>
+        <h3>Under your turret</h3>
+        <ul class="tips">
+          <li>A turret shot takes 45% of a melee minion, 70% of a caster, 14% of a cannon.</li>
+          <li>Melee: let the turret hit twice, then last hit.</li>
+          <li>Caster: hit it once first, let the turret hit, then last hit.</li>
+          <li>Cannon: the turret does most of it; finish it with one or two hits.</li>
+        </ul>
+        <h3>Wave states</h3>
+        <ul class="tips">
+          <li>Freeze: the enemy wave is a little stronger (the freeze band, about one to four casters) and meets yours just outside your turret. Only last hit.</li>
+          <li>Slow push: kill the enemy casters first so your wave wins by a little, then let it stack before you crash it.</li>
+          <li>Crash: push a big wave into their turret; their turret clears it and the wave bounces back toward you.</li>
+        </ul>
+        <p class="note">Minion, turret and champion numbers are approximate early-game values; the lane, art and champion are this trainer's own.</p>
+      </section>
+    </aside>
+  </main>
+</div>
+<script src="sim.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

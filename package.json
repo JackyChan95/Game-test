@@ -27,6 +27,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
+    "test:lane": "node --test lane-trainer/test/sim.test.js",
     "typecheck": "tsc --noEmit"
   },
   "private": true,
