@@ -95,6 +95,7 @@
   .chip.w { background:#efe6d4; color:#111; }
   .chip.r { background:var(--red); color:#fff; }
   .chip.g { background:var(--gold); color:#111; }
+  .chip.s { background:#34447a; color:#eef2ff; box-shadow:inset 0 0 0 1px #c8d4ff; }
   .resTitle { font-size:min(44px, 10vw); letter-spacing:.16em; font-weight:400; margin:0 0 4px; padding-left:.16em; }
   .resTitle.lose { color:var(--red); }
   .resTitle.win { color:var(--gold); }
@@ -199,7 +200,7 @@
 <div id="title" class="overlay">
   <div class="panel">
     <h1>RIPOSTE</h1>
-    <p class="sub">seven ideals stand between you and the last flame</p>
+    <p class="sub">seven ideals stand between you and the Loom</p>
     <div id="slots"></div>
     <div class="note" id="saveNote"></div>
     <div class="row">
@@ -214,10 +215,11 @@
       <summary>How to fight</summary>
       <p><b>Parry</b>: tap just as a strike lands. Strikes that flash a <span class="chip w">white glint</span> can be parried. Parries fill the foe's <span class="chip g">posture</span> bar. Fill it and the foe reels, so hit <b>Attack</b> for a riposte.</p>
       <p><b>Dodge</b>: a quick backstep you can't be hit during. The only answer to strikes marked with a <span class="chip r">red !</span>.</p>
-      <p><b>Attack</b>: hit foes while they recover from a combo. If you swing while they're on guard, they may block and strike back.</p>
-      <p><b>Heal</b>: flasks refill only when you rest at a shrine. Your health carries over between fights.</p>
+      <p><b>Attack</b>: hit foes while they recover from a combo.</p>
+      <p><b>Guard</b>: a <span class="chip s">shield</span> over a foe means it is on guard and will block your swings, then strike back. It lowers its guard to attack, so answer the attack and hit it while it recovers. Heavy weapons still crush a guard's posture.</p>
+      <p><b>Heal</b>: flasks refill only when you rest at a waystone. Your health carries over between fights.</p>
       <p><b>Weapons</b>: light weapons are quick and cheap on stamina but barely dent posture. Heavy weapons leave you open for longer and cost more stamina to swing and to dodge with. In return they smash posture and stagger lesser foes out of their attacks.</p>
-      <p><b>Embers</b>: foes drop them. Spend them at shrines to level up or buy weapons. If you fall, your embers stay where you died: win that fight to take them back.</p>
+      <p><b>Thread</b>: foes drop it. Spend it at waystones to level up or buy weapons. If you fall, your thread stays where you fell: win that fight to take it back.</p>
       <p style="color:var(--dim)">Keyboard: J attack · K parry · Space dodge · H heal · Esc pause</p>
     </details>
   </div>
@@ -322,7 +324,7 @@ const WEAPONS = {
     ],
   },
   rapier: {
-    name: 'Ashen Rapier', vis: 'rapier', price: 0,
+    name: 'Gilded Rapier', vis: 'rapier', price: 0,
     desc: "Ysolde's blade. Quick thrusts, and every parry hits posture far harder.",
     dmg: 10, post: 4, cost: 11, dodge: 20, parry: 20, parryPost: 1.45, riposte: 80,
     hits: [
@@ -376,6 +378,11 @@ const ANIMS = {
   pounce: { w: 30,   s: 30,  pre: -8,  lunge: 82, jump: 55 },
 };
 
+// The colours of the ideals' threads: Order's rust, Glory's gold, Memory's rose, Strength's green,
+// Rule's violet, the glass stair's white, and your own red.
+const THREAD_COLS = ['#ff9a5a', '#ffd24a', '#ff7aa8', '#5ae0a0', '#b07aff', '#dff0ff', '#ff3048'];
+const NO_GEAR = [], ONE_HAND = ['rapier', 'dagger', 'staff', 'bellstaff', 'spindle', 'shears'];
+
 // =====================================================================
 //  Enemies
 // =====================================================================
@@ -415,6 +422,17 @@ const ENEMIES = {
       atk('Charging Lunge', 2, [H(950, 'p', 20, 'thrust')], 1150),
     ],
   },
+  lockwarden: {
+    name: 'Lockwarden', hp: 130, posture: 70, parryPost: 18, block: 0.55, idle: [800, 1400], scale: 1.12,
+    weapon: 'key', build: 'heavy', shield: 'door', poise: 18, embers: 75,
+    pal: { body: '#1c1418', rim: '#e8b860', eye: '#ffd890' },
+    counter: atk('Counter', 0, [H(460, 'n', 11, 'side')], 800),
+    attacks: [
+      atk('Key Strike', 3, [H(850, 'n', 14, 'over')], 1000),
+      atk('Door Slam', 2, [H(800, 'p', 17, 'bash')], 1050),
+      atk('Turn the Key', 2, [H(650, 'n', 11, 'side'), H(500, 'n', 12, 'thrust')], 1050),
+    ],
+  },
   sentinel: {
     name: 'The Rusted Sentinel', title: 'Warden of the Sunken Gate', boss: true,
     hp: 340, posture: 100, parryPost: 22, block: 0.3, idle: [650, 1250], scale: 1.25,
@@ -436,11 +454,11 @@ const ENEMIES = {
       atk('Iron Rain', 2, [H(900, 'p', 26, 'leap'), H(600, 'n', 18, 'side'), H(600, 'p', 26, 'leap')], 1400),
     ],
   },
-  // --- The Ashen Court ---
+  // --- The Gilded Court ---
   courtier: {
-    name: 'Ashen Courtier', hp: 100, posture: 55, parryPost: 16, block: 0.35, idle: [600, 1100], scale: 1.05,
-    weapon: 'rapier', build: 'slim', poise: 12, embers: 70,
-    pal: { body: '#121219', rim: '#8fa4c8', eye: '#cfe4ff' },
+    name: 'Masked Courtier', hp: 100, posture: 55, parryPost: 16, block: 0.35, idle: [600, 1100], scale: 1.05,
+    weapon: 'rapier', build: 'slim', gear: ['mask'], poise: 12, embers: 70,
+    pal: { body: '#14142a', rim: '#f0c870', eye: '#fff0c0' },
     counter: atk('Counter', 0, [H(400, 'n', 10, 'thrust')], 700),
     attacks: [
       atk('Jab', 3, [H(520, 'n', 11, 'thrust')], 750),
@@ -460,21 +478,22 @@ const ENEMIES = {
     ],
   },
   acolyte: {
-    name: 'Ember Acolyte', hp: 70, posture: 40, parryPost: 20, block: 0.05, idle: [1000, 1700], scale: 1.0,
+    name: 'Gilt Chorister', hp: 70, posture: 40, parryPost: 20, block: 0, idle: [1000, 1700], scale: 1.0,
     weapon: 'staff', build: 'robed', poise: 9, embers: 80,
-    pal: { body: '#141016', rim: '#ff8a4a', eye: '#ffc070' },
+    pal: { body: '#1a1430', rim: '#ffd070', eye: '#fff0c0' },
+    proj: { col: '#ffe08a', glow: '#ffb840', shape: 'note' },
     counter: atk('Counter', 0, [H(500, 'n', 9, 'side')], 800),
     attacks: [
-      atk('Fire Bolt', 3, [H(950, 'n', 13, 'cast')], 1100),
-      atk('Twin Bolts', 2, [H(900, 'n', 11, 'cast'), H(550, 'n', 11, 'cast')], 1200),
-      atk('Flame Burst', 2, [H(1150, 'p', 20, 'burst')], 1300),
+      atk('Bright Note', 3, [H(950, 'n', 13, 'cast')], 1100),
+      atk('Two Notes', 2, [H(900, 'n', 11, 'cast'), H(550, 'n', 11, 'cast')], 1200),
+      atk('Crescendo', 2, [H(1150, 'p', 20, 'burst')], 1300),
     ],
   },
   duelist: {
-    name: 'Ysolde, the Ashen Duelist', title: 'Last Blade of a Burned Court', boss: true,
+    name: 'Ysolde, the Gilded Duelist', title: 'Who Dances Until the Music Ends', boss: true,
     hp: 300, posture: 90, parryPost: 16, block: 0.45, idle: [420, 900], scale: 1.12,
     weapon: 'rapier', build: 'slim', speed2: 0.88, poise: 999, embers: 1100,
-    pal: { body: '#121219', rim: '#8fb4e8', eye: '#cfe4ff' },
+    pal: { body: '#1a1430', rim: '#ffd27a', eye: '#fff0c8' },
     counter: atk('Counter', 0, [H(380, 'n', 11, 'thrust')], 650),
     attacks: [
       atk('Quick Jab', 3, [H(480, 'n', 12, 'thrust')], 650),
@@ -484,12 +503,23 @@ const ENEMIES = {
     ],
     p2: [
       atk('Feint Cut', 3, [H(420, 'n', 11, 'rise'), H(1050, 'n', 15, 'over'), H(300, 'n', 11, 'side')], 900),
-      atk('Ashen Leap', 2, [H(850, 'p', 24, 'leap')], 1000),
+      atk('Grand Jeté', 2, [H(850, 'p', 24, 'leap')], 1000),
     ],
     asc: [
-      atk('Ashen Waltz', 3, [H(450, 'n', 10, 'rise'), H(300, 'n', 10, 'side'), H(900, 'n', 14, 'thrust'), H(300, 'p', 18, 'sweep')], 1000),
-      atk('Cinder Step', 2, [H(600, 'p', 20, 'leap'), H(350, 'n', 12, 'thrust'), H(350, 'n', 12, 'thrust')], 900),
+      atk('Last Waltz', 3, [H(450, 'n', 10, 'rise'), H(300, 'n', 10, 'side'), H(900, 'n', 14, 'thrust'), H(300, 'p', 18, 'sweep')], 1000),
+      atk('Quickstep', 2, [H(600, 'p', 20, 'leap'), H(350, 'n', 12, 'thrust'), H(350, 'n', 12, 'thrust')], 900),
       atk('Stillness', 2, [H(1700, 'n', 22, 'thrust')], 900),
+    ],
+  },
+  waltzer: {
+    name: 'Waltzing Blade', hp: 85, posture: 50, parryPost: 16, block: 0.2, idle: [500, 1000], scale: 1.0,
+    weapon: 'rapier', build: 'slim', gear: ['mask'], poise: 11, embers: 80,
+    pal: { body: '#22122a', rim: '#ff9ad0', eye: '#ffe0f0' },
+    counter: atk('Counter', 0, [H(380, 'n', 9, 'thrust')], 650),
+    attacks: [
+      atk('One, Two, Three', 3, [H(520, 'n', 9, 'side'), H(330, 'n', 9, 'rise'), H(330, 'n', 11, 'thrust')], 900),
+      atk('Turn', 2, [H(700, 'p', 16, 'sweep')], 950),
+      atk('Bow and Lunge', 2, [H(1150, 'n', 15, 'thrust')], 900),
     ],
   },
   // --- The Drowned Belfry ---
@@ -527,6 +557,18 @@ const ENEMIES = {
       atk('Twin Cuts', 2, [H(700, 'n', 15, 'side'), H(500, 'n', 15, 'rise')], 1000),
     ],
   },
+  mourner: {
+    name: 'Veiled Mourner', hp: 90, posture: 50, parryPost: 18, block: 0.15, idle: [900, 1500], scale: 1.05,
+    weapon: 'bellstaff', build: 'robed', gear: ['veil'], poise: 12, embers: 95,
+    pal: { body: '#22101c', rim: '#ff7a8a', eye: '#ffc0c8' },
+    proj: { col: '#ffb0bc', glow: '#ff4a6a', shape: 'ring' },
+    counter: atk('Counter', 0, [H(480, 'n', 10, 'side')], 800),
+    attacks: [
+      atk('Dirge', 3, [H(800, 'n', 12, 'side'), H(600, 'n', 12, 'rise')], 1100),
+      atk('Lament', 2, [H(950, 'n', 13, 'cast')], 1100),
+      atk('Knell', 2, [H(1100, 'p', 20, 'toll')], 1300),
+    ],
+  },
   bell: {
     name: 'The Bellwarden', title: 'Who Tolls for the Drowned', boss: true,
     hp: 480, posture: 120, parryPost: 22, block: 0.25, idle: [800, 1500], scale: 1.5,
@@ -549,12 +591,176 @@ const ENEMIES = {
       atk('Undertow', 2, [H(700, 'n', 18, 'side'), H(1400, 'n', 24, 'rise'), H(450, 'p', 30, 'over')], 1400),
     ],
   },
-  // --- Later chapters: new bosses ---
+  // --- The Lantern Marsh ---
+  stalker: {
+    name: 'Reed Stalker', hp: 75, posture: 40, parryPost: 16, block: 0.15, idle: [500, 1000], scale: 0.98,
+    weapon: 'dagger', build: 'slim', gear: ['hat'], poise: 10, embers: 80,
+    pal: { body: '#16241c', rim: '#c8e070', eye: '#f0ffa0' },
+    counter: atk('Counter', 0, [H(360, 'n', 9, 'thrust')], 650),
+    attacks: [
+      atk('Stab', 3, [H(460, 'n', 10, 'thrust')], 700),
+      atk('Twin Stabs', 3, [H(480, 'n', 9, 'thrust'), H(300, 'n', 9, 'thrust')], 800),
+      atk('Ambush', 2, [H(750, 'p', 17, 'pounce')], 950),
+    ],
+  },
+  wispcaller: {
+    name: 'Wisp Caller', hp: 75, posture: 40, parryPost: 20, block: 0, idle: [1000, 1600], scale: 1.0,
+    weapon: 'staff', build: 'robed', gear: ['lantern'], poise: 9, embers: 90,
+    pal: { body: '#122418', rim: '#b8ff7a', eye: '#e8ffb0' },
+    proj: { col: '#e0ff9a', glow: '#7aff6a', shape: 'wisp' },
+    counter: atk('Counter', 0, [H(500, 'n', 9, 'side')], 800),
+    attacks: [
+      atk('Wisp', 3, [H(900, 'n', 12, 'cast')], 1000),
+      atk('Wisp Swarm', 2, [H(800, 'n', 9, 'cast'), H(420, 'n', 9, 'cast'), H(420, 'n', 9, 'cast')], 1200),
+      atk('Snuff', 2, [H(1050, 'p', 18, 'burst')], 1300),
+    ],
+  },
+  trapper: {
+    name: "Morrow's Trapper", hp: 110, posture: 60, parryPost: 18, block: 0.3, idle: [800, 1400], scale: 1.08,
+    weapon: 'spear', build: 'soldier', gear: ['hat'], poise: 15, embers: 100,
+    pal: { body: '#1e1c12', rim: '#e0b860', eye: '#fff0a0' },
+    counter: atk('Counter', 0, [H(440, 'n', 10, 'thrust')], 800),
+    attacks: [
+      atk('Jab, Jab', 3, [H(600, 'n', 10, 'thrust'), H(380, 'n', 10, 'thrust')], 900),
+      atk('Hook', 2, [H(850, 'p', 18, 'grab')], 1100),
+      atk('Low Rake', 2, [H(750, 'n', 13, 'sweep')], 950),
+    ],
+  },
+  lurker: {
+    name: 'Mire Lurker', hp: 150, posture: 70, parryPost: 16, block: 0, idle: [800, 1500], scale: 1.35,
+    weapon: null, build: 'beast', poise: 20, embers: 110,
+    pal: { body: '#102018', rim: '#7ac070', eye: '#f0ff70' },
+    counter: atk('Snap', 0, [H(420, 'n', 12, 'bite')], 750),
+    attacks: [
+      atk('Lunging Bite', 3, [H(600, 'n', 15, 'bite')], 900),
+      atk('Thrash', 2, [H(500, 'n', 11, 'bite'), H(380, 'n', 11, 'bite'), H(380, 'n', 13, 'bite')], 1000),
+      atk('Drag Under', 2, [H(950, 'p', 24, 'pounce')], 1200),
+    ],
+  },
+  // --- The Crownless Keep ---
+  claimant: {
+    name: 'Claimant', hp: 115, posture: 60, parryPost: 17, block: 0.3, idle: [500, 1000], scale: 1.05,
+    weapon: 'sword', build: 'player', gear: ['crown'], crown: '#f2ead8', poise: 13, embers: 110,
+    pal: { body: '#24163c', rim: '#e0b0ff', eye: '#ffe0a0' },
+    counter: atk('Counter', 0, [H(400, 'n', 11, 'side')], 700),
+    attacks: [
+      atk('Claim', 3, [H(600, 'n', 12, 'over'), H(420, 'n', 12, 'side')], 950),
+      atk('Usurp', 2, [H(850, 'p', 19, 'thrust')], 1000),
+      atk('Royal Flourish', 2, [H(460, 'n', 9, 'rise'), H(320, 'n', 9, 'side'), H(320, 'n', 9, 'rise'), H(520, 'n', 13, 'over')], 1100),
+    ],
+  },
+  halberdier: {
+    name: 'Keep Halberdier', hp: 150, posture: 80, parryPost: 18, block: 0.45, idle: [800, 1400], scale: 1.15,
+    weapon: 'halberd', build: 'heavy', poise: 20, embers: 125,
+    pal: { body: '#1a1030', rim: '#c8a0ff', eye: '#efe0ff' },
+    counter: atk('Counter', 0, [H(440, 'n', 13, 'thrust')], 800),
+    attacks: [
+      atk('Halberd Chop', 3, [H(900, 'n', 17, 'chop')], 1000),
+      atk('Long Reach', 3, [H(720, 'n', 14, 'thrust')], 900),
+      atk('Sweep the Hall', 2, [H(950, 'p', 22, 'sweep')], 1150),
+      atk('Drill', 2, [H(650, 'n', 12, 'thrust'), H(450, 'n', 12, 'thrust'), H(700, 'n', 15, 'chop')], 1100),
+    ],
+  },
+  headsman: {
+    name: 'Headsman', hp: 200, posture: 90, parryPost: 20, block: 0.1, idle: [1000, 1700], scale: 1.4,
+    weapon: 'great', build: 'giant', gear: ['hood'], poise: 26, embers: 150,
+    pal: { body: '#1a1020', rim: '#ff6a8a', eye: '#ffb0c0' },
+    counter: atk('Counter', 0, [H(500, 'n', 16, 'side')], 900),
+    attacks: [
+      atk('Sentence', 2, [H(1450, 'n', 24, 'over')], 1100),
+      atk('Execution', 2, [H(1100, 'p', 30, 'chop')], 1300),
+      atk('Swing', 3, [H(850, 'n', 18, 'side')], 1000),
+      atk('Two Swings', 2, [H(800, 'n', 16, 'side'), H(700, 'n', 16, 'rise')], 1200),
+    ],
+  },
+  // --- The Glass Stair ---
+  reflection: {
+    name: 'Reflection', hp: 105, posture: 55, parryPost: 16, block: 0.4, idle: [450, 900], scale: 1.0,
+    weapon: 'sword', build: 'player', gear: ['glass'], poise: 12, embers: 130,
+    pal: { body: '#26346a', rim: '#e8f2ff', eye: '#bfe8ff' },
+    counter: atk('Counter', 0, [H(380, 'n', 10, 'side')], 650),
+    attacks: [
+      atk('Your Three Cuts', 3, [H(480, 'n', 10, 'over'), H(330, 'n', 10, 'rise'), H(520, 'n', 13, 'over')], 900),
+      atk('Your Lunge', 2, [H(680, 'p', 17, 'thrust')], 950),
+      atk('Your Patience', 1, [H(1300, 'n', 15, 'side')], 850),
+    ],
+  },
+  glasshound: {
+    name: 'Glass Hound', hp: 70, posture: 35, parryPost: 15, block: 0, idle: [450, 900], scale: 1.0,
+    weapon: null, build: 'beast', gear: ['glass'], poise: 8, embers: 110,
+    pal: { body: '#33449a', rim: '#f0f6ff', eye: '#ffffff' },
+    counter: atk('Snap', 0, [H(360, 'n', 9, 'bite')], 600),
+    attacks: [
+      atk('Bite', 3, [H(400, 'n', 10, 'bite')], 650),
+      atk('Splinter Bites', 2, [H(420, 'n', 8, 'bite'), H(300, 'n', 8, 'bite'), H(300, 'n', 8, 'bite')], 850),
+      atk('Shatter Pounce', 2, [H(680, 'p', 18, 'pounce')], 950),
+    ],
+  },
+  paneknight: {
+    name: 'Pane Knight', hp: 150, posture: 85, parryPost: 18, block: 0.6, idle: [850, 1400], scale: 1.15,
+    weapon: 'sword', build: 'heavy', shield: 'pane', gear: ['glass'], poise: 20, embers: 140,
+    pal: { body: '#1e2c60', rim: '#e0ecff', eye: '#ffffff' },
+    counter: atk('Counter', 0, [H(440, 'n', 12, 'side')], 800),
+    attacks: [
+      atk('Clear Cut', 3, [H(820, 'n', 15, 'over')], 1000),
+      atk('Pane Bash', 2, [H(720, 'p', 17, 'bash')], 1000),
+      atk('Glass Edge', 2, [H(620, 'n', 12, 'side'), H(460, 'n', 12, 'rise')], 1050),
+    ],
+  },
+  doubt: {
+    name: 'Doubt', hp: 80, posture: 42, parryPost: 20, block: 0, idle: [900, 1500], scale: 1.0,
+    weapon: 'staff', build: 'robed', gear: ['glass'], poise: 9, embers: 120,
+    pal: { body: '#2a2868', rim: '#ffb8e4', eye: '#ffffff' },
+    proj: { col: '#6a9aff', glow: '#3a4aff', shape: 'shard' },
+    counter: atk('Counter', 0, [H(480, 'n', 9, 'side')], 800),
+    attacks: [
+      atk('Shard', 3, [H(880, 'n', 12, 'cast')], 1000),
+      atk('Splinters', 2, [H(780, 'n', 9, 'cast'), H(400, 'n', 9, 'cast'), H(400, 'n', 9, 'cast')], 1200),
+      atk('Shatter', 2, [H(1050, 'p', 18, 'burst')], 1300),
+    ],
+  },
+  // --- The World Loom ---
+  loomguard: {
+    name: 'Loomguard', hp: 170, posture: 90, parryPost: 18, block: 0.5, idle: [800, 1400], scale: 1.2,
+    weapon: 'great', build: 'heavy', gear: ['threads'], poise: 22, embers: 160,
+    pal: { body: '#1c162a', rim: '#ffe6a8', eye: '#fff6d0' },
+    counter: atk('Counter', 0, [H(440, 'n', 14, 'side')], 800),
+    attacks: [
+      atk('Weft Cut', 3, [H(780, 'n', 15, 'side'), H(540, 'n', 15, 'rise')], 1000),
+      atk('Beat the Weft', 2, [H(1150, 'p', 26, 'over')], 1250),
+      atk('Heddle Thrust', 3, [H(720, 'n', 16, 'thrust')], 900),
+    ],
+  },
+  spinner: {
+    name: 'Spinner', hp: 90, posture: 48, parryPost: 20, block: 0, idle: [900, 1500], scale: 1.0,
+    weapon: 'spindle', build: 'robed', gear: ['threads'], poise: 10, embers: 150,
+    pal: { body: '#22143a', rim: '#ffb0e0', eye: '#fff0fa' },
+    proj: { col: '#ffffff', glow: '#ffb0e0', shape: 'needle' },
+    counter: atk('Counter', 0, [H(480, 'n', 10, 'side')], 800),
+    attacks: [
+      atk('Needle', 3, [H(850, 'n', 12, 'cast')], 950),
+      atk('Needlework', 2, [H(720, 'n', 9, 'cast'), H(380, 'n', 9, 'cast'), H(380, 'n', 9, 'cast'), H(380, 'n', 9, 'cast')], 1200),
+      atk('Spin', 2, [H(1000, 'p', 19, 'burst')], 1300),
+    ],
+  },
+  unravelled: {
+    name: 'Unravelled', hp: 110, posture: 55, parryPost: 16, block: 0, idle: [500, 1100], scale: 1.0,
+    weapon: 'shears', build: 'thrall', gear: ['threads'], poise: 12, embers: 150,
+    pal: { body: '#241a2a', rim: '#ff8a6a', eye: '#ffd0a0' },
+    counter: atk('Snip', 0, [H(380, 'n', 10, 'thrust')], 700),
+    attacks: [
+      atk('Frayed Swipe', 3, [H(600, 'n', 11, 'side'), H(400, 'n', 11, 'rise')], 900),
+      atk('Tangle', 2, [H(820, 'p', 19, 'grab')], 1100),
+      atk('Come Apart', 2, [H(460, 'n', 8, 'side'), H(300, 'n', 8, 'rise'), H(300, 'n', 8, 'side'), H(300, 'n', 10, 'thrust')], 1100),
+    ],
+  },
+  // --- Champions of the later chapters ---
   lantern: {
-    name: 'Morrow, the Lantern Hunter', title: 'Who Hunts by Ember-light', boss: true,
+    name: 'Morrow, the Lantern Hunter', title: 'Who Hunts by Lantern-light', boss: true,
     hp: 380, posture: 100, parryPost: 18, block: 0.35, idle: [550, 1000], scale: 1.15,
-    weapon: 'spear', build: 'soldier', speed2: 0.88, poise: 999, embers: 1500,
+    weapon: 'spear', build: 'soldier', gear: ['hat', 'lantern'], speed2: 0.88, poise: 999, embers: 1500,
     pal: { body: '#15120e', rim: '#ffb84a', eye: '#ffe08a' },
+    proj: { col: '#ffe08a', glow: '#ffb84a', shape: 'wisp' },
     counter: atk('Counter', 0, [H(400, 'n', 12, 'thrust')], 700),
     attacks: [
       atk('Lantern Bolt', 3, [H(900, 'n', 14, 'cast')], 900),
@@ -568,13 +774,13 @@ const ENEMIES = {
     ],
     asc: [
       atk('Snare and Spear', 3, [H(800, 'n', 14, 'cast'), H(500, 'p', 24, 'thrust')], 1100),
-      atk('Ember Rain', 2, [H(900, 'p', 24, 'burst'), H(600, 'n', 14, 'cast'), H(400, 'n', 14, 'cast')], 1300),
+      atk('Firefly Rain', 2, [H(900, 'p', 24, 'burst'), H(600, 'n', 14, 'cast'), H(400, 'n', 14, 'cast')], 1300),
     ],
   },
   hollowking: {
-    name: 'The Hollow King', title: 'Crowned in Nothing', boss: true,
+    name: 'The Pretender', title: 'Who Would Be King', boss: true,
     hp: 560, posture: 140, parryPost: 24, block: 0.2, idle: [900, 1600], scale: 1.45,
-    weapon: 'maul', build: 'heavy', speed2: 0.88, poise: 999, embers: 2200,
+    weapon: 'maul', build: 'heavy', gear: ['crown'], crown: '#ffd24a', speed2: 0.88, poise: 999, embers: 2200,
     pal: { body: '#100c14', rim: '#b08aff', eye: '#e0c8ff' },
     counter: atk('Counter', 0, [H(480, 'n', 18, 'side')], 900),
     attacks: [
@@ -589,7 +795,7 @@ const ENEMIES = {
     ],
     asc: [
       atk('Kingfall', 2, [H(1000, 'p', 30, 'leap'), H(900, 'p', 30, 'leap')], 1500),
-      atk('Hollow Decree', 3, [H(700, 'n', 18, 'side'), H(1300, 'n', 22, 'rise'), H(500, 'n', 18, 'side'), H(800, 'p', 34, 'toll')], 1500),
+      atk('Royal Decree', 3, [H(700, 'n', 18, 'side'), H(1300, 'n', 22, 'rise'), H(500, 'n', 18, 'side'), H(800, 'p', 34, 'toll')], 1500),
     ],
   },
   mirror: {
@@ -613,28 +819,29 @@ const ENEMIES = {
       atk('Shattered Glass', 2, [H(380, 'n', 10, 'rise'), H(380, 'n', 10, 'side'), H(380, 'n', 10, 'rise'), H(380, 'p', 20, 'sweep')], 1000),
     ],
   },
-  unlit: {
-    name: 'The Unlit', title: 'The Flame Before the Bell', boss: true,
+  weaver: {
+    name: 'The Last Weaver', title: 'Who Wove This Age', boss: true,
     hp: 1300, posture: 170, parryPost: 24, block: 0.3, idle: [700, 1300], scale: 1.7,
-    weapon: 'staff', build: 'giant', speed2: 0.88, poise: 999, embers: 5000,
-    roar2: 'The Unlit stirs', roar3: 'The last flame burns',
-    pal: { body: '#0a080e', rim: '#f0e6c8', eye: '#fff' },
-    counter: atk('Ember Shove', 0, [H(420, 'n', 16, 'bash')], 800),
+    weapon: 'spindle', build: 'giant', gear: ['threads'], speed2: 0.88, poise: 999, embers: 5000,
+    roar2: 'The Weaver rises', roar3: 'Every thread pulls taut',
+    pal: { body: '#22124c', rim: '#ffe6b0', eye: '#fff' },
+    proj: { col: '#fff6e0', glow: '#ffd890', shape: 'needle' },
+    counter: atk('Shove', 0, [H(420, 'n', 16, 'bash')], 800),
     attacks: [
-      atk('Ashfall', 3, [H(900, 'n', 18, 'cast')], 900),
+      atk('Needle', 3, [H(900, 'n', 18, 'cast')], 900),
       atk('Pale Sweep', 2, [H(900, 'p', 30, 'sweep')], 1100),
-      atk('Toll of Ages', 2, [H(1100, 'n', 26, 'toll')], 1100),
+      atk('Beat of Ages', 2, [H(1100, 'n', 26, 'toll')], 1100),
       atk('Twin Strikes', 3, [H(700, 'n', 20, 'side'), H(550, 'n', 20, 'rise')], 1000),
     ],
     p2: [
-      atk('Flame Volley', 3, [H(700, 'n', 16, 'cast'), H(420, 'n', 16, 'cast'), H(420, 'n', 16, 'cast')], 1000),
-      atk('Grasp of the Unlit', 2, [H(700, 'p', 34, 'grab')], 1200),
+      atk('Needle Volley', 3, [H(700, 'n', 16, 'cast'), H(420, 'n', 16, 'cast'), H(420, 'n', 16, 'cast')], 1000),
+      atk('Binding Thread', 2, [H(700, 'p', 34, 'grab')], 1200),
       atk('Long Silence', 1, [H(1800, 'n', 32, 'over')], 1000),
     ],
     p3: [
-      atk('Last Light', 3, [H(600, 'n', 18, 'side'), H(450, 'n', 18, 'rise'), H(450, 'n', 18, 'side'), H(900, 'p', 40, 'burst')], 1200),
+      atk('Last Pass', 3, [H(600, 'n', 18, 'side'), H(450, 'n', 18, 'rise'), H(450, 'n', 18, 'side'), H(900, 'p', 40, 'burst')], 1200),
       atk('Falling Star', 2, [H(1000, 'p', 40, 'leap'), H(500, 'n', 20, 'cast')], 1100),
-      atk('Requiem of Everything', 2, [H(1400, 'n', 26, 'toll'), H(350, 'n', 20, 'thrust'), H(350, 'p', 30, 'sweep')], 1200),
+      atk('Unweaving', 2, [H(1400, 'n', 26, 'toll'), H(350, 'n', 20, 'thrust'), H(350, 'p', 30, 'sweep')], 1200),
     ],
   },
 };
@@ -643,17 +850,17 @@ const ENEMIES = {
 //  Relics: small passive boons, a few equipped at a time
 // =====================================================================
 const RELICS = {
-  sigil:     { name: 'Ember Sigil',       ds: 'Foes drop 25% more embers.' },
+  sigil:     { name: 'Silver Thimble',    ds: 'Foes drop 25% more thread.' },
   pact:      { name: 'Drowned Pact',      ds: 'Take 15% less damage.' },
   heart:     { name: 'Marsh Heart',       ds: 'Stamina returns 30% faster.' },
   oil:       { name: 'Lantern Oil',       ds: 'Flasks heal an extra 15% of max health.' },
   steady:    { name: 'Steady Hand',       ds: 'Parry window 25 ms longer.' },
-  crown:     { name: 'Hollow Crown',      ds: 'Deal 25% more posture damage.' },
+  crown:     { name: 'Paper Crown',       ds: 'Deal 25% more posture damage.' },
   edge:      { name: 'Glass Edge',        ds: 'Ripostes deal 50% more damage.' },
   shard:     { name: 'Mirror Shard',      ds: 'Every evade restores 15 stamina.' },
   bellshard: { name: 'Bell Fragment',     ds: 'Perfect parries heal 4% of max health.' },
-  eternal:   { name: 'Eternal Ember',     ds: 'Deal 15% more damage.' },
-  drowned:   { name: 'Heart of the Flood', ds: '+30 max health.' },
+  eternal:   { name: 'Thread of Echoes',  ds: 'Deal 15% more damage.' },
+  drowned:   { name: 'Heartwool',         ds: '+30 max health.' },
 };
 const RELIC_ORDER = Object.keys(RELICS);
 
@@ -692,114 +899,107 @@ const foeDef = f => typeof f === 'string' ? ENEMIES[f] : f;
 const REGIONS = [
   {
     id: 'gate', name: 'The Sunken Gate', sub: 'Where the old road drowns', ch: 'I',
-    lore: 'The road to the Hearth begins at a drowned gate. Its Sentinel fights for Order: he believes the world survives only if nothing moves, and he has not let anyone pass in a hundred years.',
-    sky: ['#1d1424', '#6b3140', '#d27a4a', '#f2b56c'], sun: '#ffe0aa', sunY: 0.42, ruins: '#2a1b26', rim: '#d29a4a',
+    lore: 'The road to the Loom begins at a drowned gate, where the sun has been rising for a hundred years and has never got any higher. Its Sentinel fights for Order: the world holds together only if nothing moves, and he has let no one through.',
     nodes: [
-      { t: 'shrine', name: 'Gatehouse Shrine', shop: ['axe'] },
+      { t: 'shrine', name: 'Gatehouse Waystone', shop: ['axe'] },
       { t: 'fight', name: 'Flooded Steps', foes: ['thrall'] },
       { t: 'fight', name: 'Kennel Yard', foes: ['hound'] },
       { t: 'fight', name: 'Sodden Square', foes: ['thrall', 'thrall'] },
       { t: 'chest', name: 'Toppled Cart', loot: { weapon: 'dagger', embers: 80 } },
-      { t: 'fight', name: 'Gate Barracks', foes: ['pikeman'] },
-      { t: 'fight', name: 'Rampart Walk', foes: ['hound', 'pikeman'] },
+      { t: 'fight', name: 'Gate Barracks', foes: ['pikeman', 'hound'] },
+      { t: 'fight', name: 'The Lockhouse', foes: ['lockwarden'] },
       { t: 'shrine', name: "Warden's Rest", shop: ['axe'] },
       { t: 'boss', name: 'The Gate Itself', foes: ['sentinel'], loot: { weapon: 'greatsword', flask: 1 } },
     ],
   },
   {
-    id: 'court', name: 'The Ashen Court', sub: 'A palace that never stopped burning', ch: 'II',
-    lore: 'Past the gate, a palace burns and is never consumed. Ysolde, its last duelist, fights for Glory: a life is worth only as much as it shines, and she would set the whole world dancing in that fire.',
-    sky: ['#0b0f1e', '#1d2848', '#4b5a85', '#a7b3cf'], sun: '#eef2ff', sunY: 0.36, ruins: '#151a2c', rim: '#8fb4e8',
+    id: 'court', name: 'The Gilded Court', sub: 'A ball that never ended', ch: 'II',
+    lore: "Past the gate, a ball has gone on all night for a hundred years, and the moon stays up to watch. Ysolde, the court's last duelist, fights for Glory: a life is worth only as much as it shines, and she would set the whole world dancing.",
     nodes: [
-      { t: 'shrine', name: 'Cinder Courtyard', shop: ['axe', 'maul'] },
+      { t: 'shrine', name: 'Moonlit Courtyard', shop: ['axe', 'maul'] },
       { t: 'fight', name: 'Hall of Masks', foes: ['courtier'] },
-      { t: 'fight', name: 'Scorched Chapel', foes: ['acolyte'] },
+      { t: 'fight', name: 'The Choir Loft', foes: ['acolyte'] },
       { t: 'fight', name: 'Shield Gallery', foes: ['shieldbearer'] },
       { t: 'chest', name: 'Gilded Reliquary', loot: { embers: 500, relic: 'sigil' } },
-      { t: 'fight', name: 'Ember Choir', foes: ['courtier', 'acolyte'] },
-      { t: 'fight', name: 'The Throne Steps', foes: ['shieldbearer', 'courtier'] },
-      { t: 'shrine', name: 'Burned Antechamber', shop: ['axe', 'maul'] },
+      { t: 'fight', name: 'The Dance Floor', foes: ['waltzer', 'waltzer'] },
+      { t: 'fight', name: 'The Throne Steps', foes: ['acolyte', 'shieldbearer'] },
+      { t: 'shrine', name: 'The Cloakroom', shop: ['axe', 'maul'] },
       { t: 'boss', name: 'The Ballroom', foes: ['duelist'], loot: { weapon: 'rapier', flask: 1 } },
     ],
   },
   {
     id: 'belfry', name: 'The Drowned Belfry', sub: 'It rings beneath the water', ch: 'III',
-    lore: 'The bell under the water tolls for everyone the flood took. The Bellwarden fights for Memory: nothing should ever be forgotten, even if remembering drowns the living.',
-    sky: ['#120a10', '#3a1220', '#7a2a2c', '#c4583c'], sun: '#ffb38a', sunY: 0.5, ruins: '#24101a', rim: '#c9524a',
+    lore: 'The bell under the water tolls for everyone the flood took, and it rains here for each of them. The Bellwarden fights for Memory: nothing should ever be forgotten, even if remembering drowns the living.',
     nodes: [
       { t: 'shrine', name: 'Drowned Nave', shop: ['axe', 'maul'] },
       { t: 'fight', name: 'Flooded Aisle', foes: ['bellhound'] },
+      { t: 'fight', name: 'The Mourning Pews', foes: ['mourner'] },
       { t: 'fight', name: 'Rope Hall', foes: ['brute'] },
-      { t: 'fight', name: 'The Pack', foes: ['bellhound', 'bellhound'] },
       { t: 'fight', name: "Knight's Landing", foes: ['tollknight'] },
       { t: 'chest', name: 'Sunken Coffer', loot: { embers: 900, relic: 'pact' } },
-      { t: 'fight', name: 'The Long Stair', foes: ['brute', 'tollknight'] },
+      { t: 'fight', name: 'The Long Stair', foes: ['mourner', 'bellhound', 'tollknight'] },
       { t: 'shrine', name: 'Belfry Stair', shop: ['axe', 'maul'] },
       { t: 'boss', name: 'The Great Bell', foes: ['bell'], loot: { flask: 1 } },
     ],
   },
   {
     id: 'marsh', name: 'The Lantern Marsh', sub: 'Lights that move when you look away', ch: 'IV',
-    lore: 'Beyond the belfry the road sinks into marsh. Morrow hunts by lantern light and fights for Strength: the only law worth keeping is that the strong survive. He has picked up your trail.',
-    sky: ['#0d1410', '#1f3326', '#4a6a3a', '#d8b060'], sun: '#ffd890', sunY: 0.46, ruins: '#122018', rim: '#ffb84a',
+    lore: "Beyond the belfry the road sinks into marsh. The lights out on the water are lanterns, and the lanterns are hunters. Morrow leads them and fights for Strength: whatever you can't hold onto was never yours. He wants the Shuttle.",
     nodes: [
-      { t: 'shrine', name: 'Reed Shrine', shop: ['axe', 'maul'] },
-      { t: 'fight', name: 'Mire Path', foes: [scaledFoe('hound', 2)] },
-      { t: 'fight', name: 'Sunken Chapel', foes: [scaledFoe('acolyte', 2)] },
-      { t: 'fight', name: 'Hunting Blind', foes: [scaledFoe('pikeman', 2), scaledFoe('hound', 2)] },
+      { t: 'shrine', name: 'Reed Waystone', shop: ['axe', 'maul'] },
+      { t: 'fight', name: 'Mire Path', foes: [scaledFoe('stalker', 2)] },
+      { t: 'fight', name: 'Will-o-Wisp Bank', foes: [scaledFoe('wispcaller', 2)] },
+      { t: 'fight', name: 'Hunting Blind', foes: [scaledFoe('trapper', 2)] },
       { t: 'chest', name: 'Rotted Skiff', loot: { embers: 1200, relic: 'heart' } },
-      { t: 'fight', name: 'Will-o-Wisp Bank', foes: [scaledFoe('acolyte', 2), scaledFoe('pikeman', 2)] },
-      { t: 'fight', name: 'The Drowned Fair', foes: [scaledFoe('bellhound', 2), scaledFoe('courtier', 2)] },
+      { t: 'fight', name: 'The Deep Mire', foes: [scaledFoe('lurker', 2)] },
+      { t: 'fight', name: 'The Hunting Party', foes: [scaledFoe('wispcaller', 2), scaledFoe('stalker', 2), scaledFoe('trapper', 2)] },
       { t: 'shrine', name: 'Lantern Hut', shop: ['axe', 'maul'] },
       { t: 'boss', name: "The Hunter's Light", foes: [scaledFoe('lantern', 2)], loot: { relic: 'oil', flask: 1 } },
     ],
   },
   {
-    id: 'keep', name: 'The Hollow Keep', sub: 'A throne room with no throne', ch: 'V',
-    lore: 'An empty throne guards the middle of the road. The Hollow King fights for Rule: someone must reign, and it may as well be the one who wants it most. He wants your ember for his crown.',
-    sky: ['#07060c', '#1a1030', '#3a2050', '#7a5a9a'], sun: '#e0d4ff', sunY: 0.38, ruins: '#120c1c', rim: '#b08aff',
+    id: 'keep', name: 'The Crownless Keep', sub: 'A throne room with no throne', ch: 'V',
+    lore: 'An empty throne room guards the middle of the road, and everyone in it is a claimant. The Pretender fights for Rule: someone must reign, and it may as well be the one who wants it most. He means to weave a crown into the world.',
     nodes: [
       { t: 'shrine', name: 'Outer Bailey', shop: ['axe', 'maul'] },
-      { t: 'fight', name: 'Shield Wall', foes: [scaledFoe('shieldbearer', 3)] },
-      { t: 'fight', name: 'The Toll Gate', foes: [scaledFoe('tollknight', 3)] },
-      { t: 'fight', name: 'Mess Hall', foes: [scaledFoe('brute', 3), scaledFoe('thrall', 3)] },
+      { t: 'fight', name: "The Pretenders' Hall", foes: [scaledFoe('claimant', 3)] },
+      { t: 'fight', name: 'Shield Wall', foes: [{ ...scaledFoe('shieldbearer', 3), name: 'Keep Shieldbearer', pal: { body: '#160e26', rim: '#c8a0ff', eye: '#efe0ff' } }] },
+      { t: 'fight', name: 'Royal Guard', foes: [scaledFoe('halberdier', 3)] },
       { t: 'chest', name: 'Armory Rack', loot: { embers: 1800, relic: 'steady' } },
-      { t: 'fight', name: 'Royal Guard', foes: [scaledFoe('shieldbearer', 3), scaledFoe('tollknight', 3)] },
-      { t: 'fight', name: 'Crypt of Heirs', foes: [scaledFoe('brute', 3), scaledFoe('acolyte', 3)] },
+      { t: 'fight', name: 'The Scaffold', foes: [scaledFoe('headsman', 3)] },
+      { t: 'fight', name: 'Line of Succession', foes: [scaledFoe('claimant', 3), scaledFoe('claimant', 3), scaledFoe('halberdier', 3)] },
       { t: 'shrine', name: 'Empty Chapel', shop: ['axe', 'maul'] },
       { t: 'boss', name: 'The Faceless Throne', foes: [scaledFoe('hollowking', 3)], loot: { relic: 'crown' } },
     ],
   },
   {
     id: 'stair', name: 'The Glass Stair', sub: 'Every step looks back at you', ch: 'VI',
-    lore: 'The glass stair reflects whoever climbs it. At the top waits the one champion with no ideal of their own. It wears your face, and it wants to know what you are fighting for.',
-    sky: ['#0a0e14', '#1c2a3a', '#4a6a8a', '#c8dcf0'], sun: '#f4faff', sunY: 0.34, ruins: '#101a24', rim: '#c0d4ff',
+    lore: 'The glass stair reflects whoever climbs it. At the top waits the one champion with no ideal of their own, and so no thread. It wears your face, and it wants to know what you are fighting for.',
     nodes: [
       { t: 'shrine', name: 'Foot of the Stair', shop: ['axe', 'maul'] },
-      { t: 'fight', name: 'First Landing', foes: [scaledFoe('courtier', 4)] },
-      { t: 'fight', name: 'Twin Reflections', foes: [scaledFoe('courtier', 4), scaledFoe('courtier', 4)] },
-      { t: 'fight', name: 'Cracked Gallery', foes: [scaledFoe('tollknight', 4), scaledFoe('acolyte', 4)] },
+      { t: 'fight', name: 'First Landing', foes: [scaledFoe('reflection', 4)] },
+      { t: 'fight', name: 'The Pack Reflected', foes: [scaledFoe('glasshound', 4), scaledFoe('glasshound', 4)] },
+      { t: 'fight', name: 'Cracked Gallery', foes: [scaledFoe('doubt', 4)] },
       { t: 'chest', name: 'Shattered Pane', loot: { embers: 2600, relic: 'edge' } },
-      { t: 'fight', name: 'Hall of Faces', foes: [scaledFoe('shieldbearer', 4), scaledFoe('courtier', 4)] },
-      { t: 'fight', name: 'The Pack Reflected', foes: [scaledFoe('bellhound', 4), scaledFoe('bellhound', 4), scaledFoe('brute', 4)] },
+      { t: 'fight', name: 'Hall of Faces', foes: [scaledFoe('paneknight', 4), scaledFoe('doubt', 4)] },
+      { t: 'fight', name: 'Twin Reflections', foes: [scaledFoe('reflection', 4), scaledFoe('reflection', 4)] },
       { t: 'shrine', name: 'Upper Landing', shop: ['axe', 'maul'] },
       { t: 'boss', name: 'The Top Step', foes: [scaledFoe('mirror', 4)], loot: { relic: 'shard', slot: 1, flask: 1 } },
     ],
   },
   {
-    id: 'hearth', name: 'The Unlit Hearth', sub: 'Where the first flame went out', ch: 'VII',
-    lore: 'The road ends here. The first flame has gone dark, and beside it waits the Unlit, who fights for Rest: the kindest world is one with no ideals left to fight over. The champions you defeated are not quite gone.',
-    sky: ['#030305', '#100c10', '#2a2020', '#7a6a5a'], sun: '#fff6e0', sunY: 0.52, ruins: '#0a0808', rim: '#f0e6c8',
+    id: 'loom', name: 'The World Loom', sub: 'Where every thread ends', ch: 'VII',
+    lore: 'The road ends here. The threads of every ideal climb into the sky and meet at the Loom, which has stood idle since the old weave began to fray. Beside it waits the Last Weaver, who wove this age and now fights for Rest: unweave it all, and there will be nothing left to fight over. The champions you defeated are not quite gone.',
     nodes: [
-      { t: 'shrine', name: 'Cold Ashes', shop: ['axe', 'maul'] },
-      { t: 'fight', name: 'Hearthguard', foes: [scaledFoe('tollknight', 5), scaledFoe('brute', 5)] },
-      { t: 'fight', name: 'The Last Court', foes: [scaledFoe('courtier', 5), scaledFoe('shieldbearer', 5), scaledFoe('acolyte', 5)] },
-      { t: 'chest', name: 'Cracked Bell', loot: { embers: 3500, relic: 'bellshard' } },
-      { t: 'fight', name: 'The Final Pack', foes: [scaledFoe('bellhound', 5), scaledFoe('brute', 5), scaledFoe('tollknight', 5)] },
+      { t: 'shrine', name: 'The Last Mile', shop: ['axe', 'maul'] },
+      { t: 'fight', name: 'The Warp Bridge', foes: [scaledFoe('loomguard', 5), scaledFoe('spinner', 5)] },
+      { t: 'fight', name: 'The Spinning Room', foes: [scaledFoe('spinner', 5), scaledFoe('unravelled', 5), scaledFoe('unravelled', 5)] },
+      { t: 'chest', name: 'Basket of Offcuts', loot: { embers: 3500, relic: 'bellshard' } },
+      { t: 'fight', name: 'Loose Ends', foes: [scaledFoe('unravelled', 5), scaledFoe('unravelled', 5), scaledFoe('loomguard', 5)] },
       { t: 'boss', name: 'Hall of Echoes', foes: [scaledFoe('sentinel', 3, 1), scaledFoe('duelist', 3, 1), scaledFoe('bell', 3, 1)], loot: { relic: 'eternal' } },
-      { t: 'chest', name: 'Drowned Altar', loot: { embers: 4000, relic: 'drowned' } },
-      { t: 'shrine', name: 'The Last Shrine', shop: ['axe', 'maul'] },
-      { t: 'boss', name: 'The Hearth', foes: ['unlit'], loot: { final: true } },
+      { t: 'chest', name: "The Weaver's Basket", loot: { embers: 4000, relic: 'drowned' } },
+      { t: 'shrine', name: 'The Last Waystone', shop: ['axe', 'maul'] },
+      { t: 'boss', name: 'The Loom', foes: ['weaver'], loot: { final: true } },
     ],
   },
 ];
@@ -808,7 +1008,7 @@ const MOODS = {
   gate:   { sky: ['#2a1a5e', '#a23a7c', '#ff7a52', '#ffd48a'], sun: '#fff3c8', sunY: 0.7, sunR: 0.2, ruinsFar: '#7a3a72', ruins: '#2e1440', rim: '#ffb070', light: '#ffb070',
             clouds: ['#c24a7a', '#ffc28a'], cloudN: 7, stars: 0, horizon: '#ffb060', ground: ['#4a2240', '#140a1e'], water: true, rays: true, fx: ['petals'] },
   court:  { sky: ['#050a26', '#0f1f5c', '#2848a8', '#5a7ad0'], sun: '#f2f6ff', sunY: 0.3, sunR: 0.15, moon: true, ruinsFar: '#1c2c6a', ruins: '#0a1030', rim: '#a8c4ff', light: '#9fbfff',
-            clouds: ['#1a2a6a', '#8aa8f0'], cloudN: 4, stars: 140, horizon: '#ff6a30', ground: ['#1a1e48', '#060714'], fx: ['embers'] },
+            clouds: ['#1a2a6a', '#8aa8f0'], cloudN: 4, stars: 140, horizon: '#ffb050', ground: ['#1a1e48', '#060714'], fx: ['gold'] },
   belfry: { sky: ['#14051a', '#4a0c30', '#a8203a', '#ff6a4a'], sun: '#ffc0b0', sunY: 0.42, sunR: 0.22, moon: true, ruinsFar: '#5a1030', ruins: '#200818', rim: '#ff7a6a', light: '#ff6a5a',
             clouds: ['#3a0a26', '#ff8a7a'], cloudN: 5, stars: 40, horizon: '#ff4a3a', ground: ['#3a0c22', '#0e0410'], water: true, fx: ['rain'] },
   marsh:  { sky: ['#081a30', '#164a66', '#2e8a86', '#f2c46a'], sun: '#fff0b0', sunY: 0.66, sunR: 0.16, ruinsFar: '#1e5a5a', ruins: '#0a2622', rim: '#ffd070', light: '#ffd070',
@@ -817,25 +1017,26 @@ const MOODS = {
             clouds: ['#2a1260', '#e0b0ff'], cloudN: 8, stars: 60, horizon: '#ff6ad0', ground: ['#2a1450', '#08041a'], fx: ['lightning', 'motes'] },
   stair:  { sky: ['#3a5ad8', '#7aa8f8', '#ffb8d8', '#fff2e6'], sun: '#ffffff', sunY: 0.56, sunR: 0.18, ruinsFar: '#8a9ae0', ruins: '#3a3a8a', rim: '#ffffff', light: '#ffe6f4',
             clouds: ['#9ab0f0', '#ffffff'], cloudN: 6, stars: 0, horizon: '#ffe0c0', ground: ['#6a7ad0', '#1a1a48'], water: true, rays: true, fx: ['sparkle', 'petalsW'] },
-  hearth: { sky: ['#02020c', '#0a0c30', '#24124a', '#5a2a5a'], sun: '#fff6e0', sunY: 0.48, sunR: 0.13, ruinsFar: '#2a1a40', ruins: '#08060e', rim: '#ffe0a0', light: '#ffd890',
+  loom:   { sky: ['#02020c', '#0a0c30', '#24124a', '#5a2a5a'], sun: '#fff6e0', sunY: 0.48, sunR: 0.13, ruinsFar: '#2a1a40', ruins: '#08060e', rim: '#ffe0a0', light: '#ffd890', warp: true,
             clouds: null, stars: 260, aurora: true, horizon: '#ff9a40', ground: ['#1a1024', '#040208'], fx: ['starfall', 'gold'] },
   void:   { sky: ['#06041a', '#1a0c40', '#46208a', '#ff6ab0'], sun: '#ffe0f4', sunY: 0.42, sunR: 0.16, moon: true, ruinsFar: '#3a1a6a', ruins: '#100822', rim: '#ff9ad8', light: '#ff9ad8',
             clouds: ['#2a1260', '#ff9ad8'], cloudN: 5, stars: 180, aurora: true, horizon: '#ff6ab0', ground: ['#24104a', '#06040e'], fx: ['motes', 'starfall'] },
 };
 REGIONS.forEach(r => Object.assign(r, MOODS[r.id]));
 // ---------- the story ----------
-// Every champion on the road to the Hearth fights for an ideal. Boss nodes speak before the
-// first fight (pre) and as they fall (post).
+// The world is a weave, and it is fraying. Every champion on the road to the Loom fights for an
+// ideal that wants to be the next age's thread. Boss nodes speak before the first fight (pre)
+// and as they fall (post).
 const YOU = 'You';
 const TALK = {
   '0:8': { who: 'The Rusted Sentinel', ideal: 'Order', pre: [
-      ['The Rusted Sentinel', 'Turn back. Every traveller who passed this gate carried something that set the world on fire.'],
-      [YOU, 'I carry an ember. It is all I have.'],
-      ['The Rusted Sentinel', 'Then it is one ember too many. A world that does not move cannot fall.']],
+      ['The Rusted Sentinel', 'Turn back. Every traveller who passed this gate carried something that set the world moving.'],
+      [YOU, 'I carry the Shuttle. That is all.'],
+      ['The Rusted Sentinel', 'Then you carry the next war. A world that does not move cannot fall.']],
     post: 'Go, then. But close the gate behind you. Someone should keep the world still.' },
-  '1:8': { who: 'Ysolde, the Ashen Duelist', ideal: 'Glory', pre: [
-      ['Ysolde', 'Another pilgrim for the Hearth! Will you dance? A world should burn bright, even if only for a moment.'],
-      [YOU, 'And when it burns out?'],
+  '1:8': { who: 'Ysolde, the Gilded Duelist', ideal: 'Glory', pre: [
+      ['Ysolde', 'Another hopeful for the Loom! Will you dance? A world should shine, even if only for a moment.'],
+      [YOU, 'And when the music stops?'],
       ['Ysolde', 'Then it was beautiful. Draw.']],
     post: 'You fight without a single flourish. How dull. How honest.' },
   '2:8': { who: 'The Bellwarden', ideal: 'Memory', pre: [
@@ -844,29 +1045,29 @@ const TALK = {
       ['The Bellwarden', 'Better drowned than forgotten.']],
     post: 'The bell is quiet. Will anyone remember them now? Will you?' },
   '3:8': { who: 'Morrow, the Lantern Hunter', ideal: 'Strength', pre: [
-      ['Morrow', 'I followed your ember across the whole marsh. Lights draw hunters, pilgrim. That is the only law out here.'],
+      ['Morrow', "I've tracked that Shuttle across the whole marsh. Anything worth carrying is worth taking. That is the only law out here."],
       [YOU, 'There are other laws.'],
       ['Morrow', 'Not ones that last the night.']],
     post: 'Strong enough, then. Take the road. It will take you too, in the end.' },
-  '4:8': { who: 'The Hollow King', ideal: 'Rule', pre: [
-      ['The Hollow King', 'Kneel, and give the crown its ember. A world without a ruler is a world at war.'],
+  '4:8': { who: 'The Pretender', ideal: 'Rule', pre: [
+      ['The Pretender', 'Kneel, and hand me the Shuttle. A world without a ruler is a world at war.'],
       [YOU, 'You are the war.'],
-      ['The Hollow King', 'I am the end of it. Every war ends with someone on a throne.']],
+      ['The Pretender', 'I am the end of it. Every war ends with someone on a throne.']],
     post: 'The crown was always empty. I only wanted something to fill it.' },
   '5:8': { who: 'The Mirror Wanderer', ideal: '?', pre: [
       ['The Mirror Wanderer', 'You have broken Order, Glory, Memory, Strength and Rule. What is left?'],
       [YOU, '...'],
-      ['The Mirror Wanderer', 'Exactly. You do not know what you are fighting for. Neither do I. Let us find out.']],
-    post: 'Then carry it, whatever it is. Do not let anyone tell you it was nothing.' },
+      ['The Mirror Wanderer', "Exactly. You carry everyone's thread but your own. So do I. Let us find out what we are."]],
+    post: 'Look: a thread of your own, as red as your scarf. Carry it. Do not let anyone tell you it was nothing.' },
   '6:5': { who: 'Echoes', ideal: 'All of them', pre: [
       ['The Rusted Sentinel', 'An ideal does not die with its champion.'],
-      ['Ysolde', 'We linger in whoever carries the flame.'],
+      ['Ysolde', 'We linger in every thread you carry.'],
       ['The Bellwarden', 'Prove that yours is worth more than ours.']],
-    post: 'The echoes fade. The Hearth is very close now.' },
-  '6:8': { who: 'The Unlit', ideal: 'Rest', pre: [
-      ['The Unlit', 'You came all this way to light a world. Every flame I have known began a war over what it should burn for.'],
-      [YOU, 'Then let it burn for everyone.'],
-      ['The Unlit', 'That is an ideal too. Show me it is worth the fire.']],
+    post: 'The echoes fade. The Loom is very close now.' },
+  '6:8': { who: 'The Last Weaver', ideal: 'Rest', pre: [
+      ['The Last Weaver', 'I wove this age. Every pattern I have ever woven began a war over its colours.'],
+      [YOU, "Then weave the next one from everyone's."],
+      ['The Last Weaver', 'That is an ideal too. Show me it is worth the weaving.']],
     post: '' },
 };
 const CAMPAIGN = 7;   // regions 0..6 are the story; REGIONS[7] is the post-game
@@ -984,12 +1185,13 @@ const reinfCost = id => Math.round(200 * Math.pow(1.45, reinf(id)));
 const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1) + 'k' : String(Math.round(n));
 
 // =====================================================================
-//  Beyond the Unlit (procedural post-game floors, after the ending)
+//  The Frayed Edge (procedural post-game floors, after the ending)
 // =====================================================================
 const BEYOND = 7;
-const LESSER = ['thrall', 'hound', 'pikeman', 'courtier', 'shieldbearer', 'acolyte', 'bellhound', 'brute', 'tollknight'];
+const LESSER = ['thrall', 'hound', 'pikeman', 'lockwarden', 'courtier', 'shieldbearer', 'acolyte', 'waltzer', 'bellhound', 'brute', 'tollknight', 'mourner',
+  'stalker', 'lurker', 'wispcaller', 'trapper', 'claimant', 'halberdier', 'headsman', 'reflection', 'glasshound', 'paneknight', 'doubt', 'loomguard', 'spinner', 'unravelled'];
 const BOSS_ROTA = ['sentinel', 'lantern', 'duelist', 'hollowking', 'bell', 'mirror'];
-const PLACE_A = ['Hollow', 'Silent', 'Drowned', 'Ashen', 'Weeping', 'Sunless', 'Shattered', 'Forgotten', 'Gilded', 'Bleeding'];
+const PLACE_A = ['Frayed', 'Silent', 'Drowned', 'Tangled', 'Weeping', 'Sunless', 'Shattered', 'Forgotten', 'Gilded', 'Unspun'];
 const PLACE_B = ['Vault', 'Stair', 'Gallery', 'Ossuary', 'Cistern', 'Cloister', 'Bridge', 'Crypt', 'Nave', 'Well'];
 function buildBeyond() {
   const d = save.depth || 1, s = d + 4;                 // depth 1 is already tougher than Chapter VII
@@ -1002,17 +1204,17 @@ function buildBeyond() {
   const bossIds = d % 5 === 0 ? [b1, BOSS_ROTA[d % BOSS_ROTA.length]] : [b1];
   const pal = [MOODS.void, MOODS.marsh, MOODS.stair, MOODS.keep][(d - 1) % 4];
   REGIONS[BEYOND] = {
-    id: 'beyond' + ((d - 1) % 4), name: 'Beyond the Unlit',
+    id: 'beyond' + ((d - 1) % 4), name: 'The Frayed Edge',
     sub: `Depth ${d}` + (save.bestDepth ? ` · deepest cleared ${save.bestDepth}` : ''),
-    ...pal, beyond: true,
+    ...pal, beyond: true, frayed: true,
     nodes: [
-      { t: 'shrine', name: `Depth ${d} Shrine`, shop: ['axe', 'maul'] },
+      { t: 'shrine', name: `Depth ${d} Waystone`, shop: ['axe', 'maul'] },
       { t: 'fight', name: place(), foes: [pick()] },
       { t: 'fight', name: place(), foes: [pick()] },
       { t: 'fight', name: place(), foes: [pick(), pick()] },
       { t: 'chest', name: 'Forgotten Cache', loot: { embers: Math.round(2000 * Math.pow(1.2, d - 1)) } },
       { t: 'fight', name: place(), foes: [pick(), pick()] },
-      { t: 'shrine', name: 'Last Light', shop: ['axe', 'maul'] },
+      { t: 'shrine', name: 'The Last Knot', shop: ['axe', 'maul'] },
       { t: 'boss', name: d % 5 === 0 ? 'The Gauntlet' : 'The Deep Throne', foes: bossIds.map(boss), loot: { descend: true } },
     ],
   };
@@ -1030,7 +1232,7 @@ function grantLoot(l, lines) {
   }
   if (l.slot) { save.extraSlots = (save.extraSlots || 0) + l.slot; lines.push('A new relic slot: <b>' + relicSlots() + ' slots</b>'); }
   if (l.flask && save.maxFlasks < 8) { save.maxFlasks += l.flask; save.flasks += l.flask; lines.push('Another flask: <b>+1 flask</b>'); }
-  if (l.embers) { save.embers += l.embers; lines.push(`<b>+${fmt(l.embers)}</b> embers`); }
+  if (l.embers) { save.embers += l.embers; lines.push(`<b>+${fmt(l.embers)}</b> thread`); }
 }
 
 // =====================================================================
@@ -1172,7 +1374,8 @@ function sfx(name, o = {}) {
       case 'hurt': noise(0.2, 0.45, 'lowpass', 1400, 150); tone('sawtooth', 110, 50, 0.25, 0.12); break;
       case 'swing': whoosh(0.14, 0.22, 900, 2600); break;
       case 'heavyswing': whoosh(0.3, 0.26, 400, 1400); break;
-      case 'block': metal(900, 0.2, 0.05, 0, 0.15); noise(0.06, 0.2, 'bandpass', 1800, 1200); break;
+      case 'block': tone('sine', 170, 90, 0.12, 0.14); metal(900, 0.22, 0.06, 0, 0.15); noise(0.07, 0.22, 'bandpass', 1800, 1100); break;
+      case 'guard': noise(0.05, 0.06, 'bandpass', 1200, 700); metal(1500, 0.07, 0.012, 0.02); break;
       case 'glint': tone('sine', 2600, 2600, 0.09, 0.05); break;
       case 'peril': tone('sawtooth', 220, 180, 0.35, 0.07); tone('sawtooth', 233, 190, 0.35, 0.05); break;
       case 'heal': tone('sine', 520, 780, 0.4, 0.06, 0, 0.2); tone('sine', 780, 1040, 0.5, 0.04, 0.12, 0.2); break;
@@ -1315,6 +1518,42 @@ function buildBackground() {
       }
     }
     c.globalAlpha = 1;
+  }
+  // the Loom: a frame across the sky; the old weave hangs from its beam and frays into loose threads
+  if (reg.warp) {
+    const x0 = W * 0.1, x1 = W * 0.9, top = ground * 0.1, woven = ground * 0.27, n = 46, colsN = 12, rows = 6;
+    const cw = (x1 - x0) / colsN, rh = (woven - top) / rows;
+    c.save();
+    for (let i = 0; i < colsN; i++) for (let j = 0; j < rows; j++) {          // a patchwork of every colour
+      c.globalAlpha = 0.42 - j * 0.035; c.fillStyle = THREAD_COLS[(i * 3 + j * 2) % THREAD_COLS.length];
+      c.fillRect(x0 + i * cw, top + j * rh, cw + 0.6, rh + 0.6);
+    }
+    c.globalAlpha = 0.25; c.strokeStyle = '#000'; c.lineWidth = 1;          // the grain of the weave
+    for (let y = top + 2; y < woven; y += 3) { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); }
+    c.lineCap = 'round';
+    for (let i = 0; i < n; i++) {                                              // loose warp, fraying downward
+      const x = x0 + (i + 0.5) * (x1 - x0) / n, len = (ground - woven) * (0.45 + R() * 0.55), sway = (R() - 0.5) * 14;
+      c.strokeStyle = THREAD_COLS[Math.floor(i / n * colsN) * 3 % THREAD_COLS.length];
+      c.globalAlpha = 0.3 + R() * 0.35; c.lineWidth = 0.9 + R() * 1.1;
+      c.beginPath(); c.moveTo(x, woven); c.quadraticCurveTo(x + sway * 0.3, woven + len * 0.6, x + sway, woven + len); c.stroke();
+    }
+    c.globalAlpha = 0.95; c.fillStyle = reg.ruinsFar;                         // the frame
+    c.fillRect(x0 - 14, top - 9, x1 - x0 + 28, 9);
+    c.fillRect(x0 - 14, top - 9, 7, ground - top + 9); c.fillRect(x1 + 7, top - 9, 7, ground - top + 9);
+    c.fillRect(x0 - 20, top - 14, 18, 6); c.fillRect(x1 + 2, top - 14, 18, 6);
+    c.restore();
+  }
+  // past the Loom the weave frays: threads hang loose from the sky and end in tangles
+  if (reg.frayed) {
+    c.save(); c.lineCap = 'round';
+    for (let i = 0; i < 22; i++) {
+      const x0 = R() * W, len = ground * (0.25 + R() * 0.45), drift = (R() - 0.5) * W * 0.12;
+      c.strokeStyle = THREAD_COLS[Math.floor(R() * THREAD_COLS.length)]; c.globalAlpha = 0.25 + R() * 0.3; c.lineWidth = 0.8 + R() * 1.2;
+      c.beginPath(); c.moveTo(x0, 0); c.quadraticCurveTo(x0 + drift, len * 0.6, x0 + drift * 1.4, len);
+      for (let t = 0; t < 10; t++) { const a = t * 0.9; c.lineTo(x0 + drift * 1.4 + Math.cos(a) * (6 - t * 0.5), len + Math.sin(a) * (6 - t * 0.5) + t * 1.5); }
+      c.stroke();
+    }
+    c.restore();
   }
   // ruins: a hazy far layer and a darker near one, both tinted by the sky
   const layer = (col, baseH, varH, alpha, step) => {
@@ -1482,7 +1721,7 @@ function startFight(r, n) {
     bars: 0, barsHold: 0, dim: 0, dimTo: 0, dimHold: 0, chain: 0, chainT: -9999 });
   P.after = []; P.kb = 0; P.afterT = 0;
   Object.assign(G, { running: true, paused: false, over: false, time: 0, hitstop: 0, timeScale: 1, shake: 0, flash: 0,
-    buffer: null, particles: [], texts: [], waves: [], endTimer: 0, outcome: null, lowStFlash: 0, foeIdx: 0, nextFoe: 0, earned: 0 });
+    buffer: null, particles: [], texts: [], waves: [], endTimer: 0, outcome: null, lowStFlash: 0, foeIdx: 0, nextFoe: 0, earned: 0, tip: null });
   G.stats = { parries: 0, perfect: 0, dodges: 0, ripostes: 0, taken: 0, staggers: 0, kills: 0 };
   P.w = wpn(); P.rf = reinf(save.weapon); P.rel = new Set(save.relicsOn || []); P.maxHp = maxHp(); P.maxSt = maxSt();
   Object.assign(P, { hp: curHp(), st: P.maxSt, stWait: 0, state: 'idle', t: 0, combo: 0, hitDone: false, flasks: save.flasks, flash: 0 });
@@ -1501,7 +1740,7 @@ function setFoe(i) {
   Object.assign(B, { hp: d.hp, dispHp: d.hp, posture: 0, postWait: 0, state: 'intro', t: 0, phase: 1, phasePending: false,
     speed: 1, atk: null, hi: 0, struck: false, strikeT: 0, fromAng: 30, fromOff: 0, lastAtk: null, repeat: 0,
     blockStreak: 0, counterNext: false, idleDur: 0, flash: 0, trail: null, glinted: false, glintT: 0, alpha: 0, peril: 0,
-    introDur: d.boss ? 1700 : 1000, recDur: 0, kb: 0, postFlash: 0 });
+    introDur: d.boss ? 1700 : 1000, recDur: 0, kb: 0, postFlash: 0, guard: false, guardK: 0, guardPop: 0, blockT: 0, poseWa: 30 });
   G.banner = d.boss ? { big: d.name, small: d.title, t: 0, dur: 2400 }
     : { big: d.name, small: G.queue.length > 1 ? `Foe ${i + 1} of ${G.queue.length}` : '', t: 0, dur: 1500 };
 }
@@ -1658,24 +1897,25 @@ function playerStrike(a) {
       break;
     }
     case 'idle': {
-      const chance = d.block + B.blockStreak * 0.22;
-      if (Math.random() < chance) {
+      if (guardHolds()) {            // on guard (the shield over its head): the blow is blocked
         B.blockStreak++;
-        sparks(cp.x - 10 * L.S, cp.y, heavy ? 18 : 10, '#fff1c4');
-        sfx('block'); G.hitstop = heavy ? 80 : 50;
-        floatText(heavy ? 'Guard crushed' : 'Blocked', L.bx, L.ground - 160 * L.S, '#cfc4b0', 15);
+        B.blockT = 240; B.guardPop = 320; B.kb = Math.max(B.kb || 0, heavy ? 16 : 9);
+        sparks(cp.x - 10 * L.S, cp.y, heavy ? 18 : 10, '#e8eeff');
+        sfx('block'); G.hitstop = heavy ? 80 : 55; G.shake = Math.max(G.shake, heavy ? 5 : 3);
+        floatText(heavy ? 'Guard crushed' : 'Blocked', L.bx, L.ground - 160 * L.S, '#d8e2ff', 16);
         addPosture(post * (heavy ? 1.0 : 0.6));
         if (B.state === 'stagger') break;
         setP('recoil');
         if (B.blockStreak >= 2 || Math.random() < 0.35) { B.counterNext = true; B.idleDur = Math.min(B.idleDur, B.t + 140); }
-      } else {
+      } else {                       // open: the blow lands, and a foe that can guard may raise it now
         damageBoss(dmg, cp, false, heavy); addPosture(post); tryFlinch(post);
+        if (B.state === 'idle' && !B.guard && d.block > 0 && Math.random() < 0.2 + d.block * 0.5) guardUp(true);
       }
       break;
     }
     case 'attack': damageBoss(dmg, cp, false, heavy); addPosture(post * 0.6); tryFlinch(post); break;
     case 'recover': case 'flinch': damageBoss(dmg, cp, false, heavy); addPosture(post * 1.3); break;
-    case 'roar': sparks(cp.x, cp.y, 6, '#fff1c4'); sfx('block'); setP('recoil'); break;
+    case 'roar': sparks(cp.x, cp.y, 6, '#e8eeff'); sfx('block'); B.guardPop = 320; setP('recoil'); break;
     default: break;
   }
 }
@@ -1753,19 +1993,31 @@ function pickAttack() {
 function bossIdle(short) {
   if (B.phasePending) {
     B.phasePending = false; B.state = 'roar'; B.t = 0; sfx('roar'); G.shake = 10;
-    G.banner = { big: (B.phase >= 2 ? G.def.roar3 : G.def.roar2) || (B.phase >= 2 ? 'The foe burns brighter' : 'The foe grows fierce'), small: '', t: 0, dur: 1800 };
+    G.banner = { big: (B.phase >= 2 ? G.def.roar3 : G.def.roar2) || (B.phase >= 2 ? 'The foe will not yield' : 'The foe grows fierce'), small: '', t: 0, dur: 1800 };
     G.waves.push({ x: L.bx, y: L.ground, r: 10, life: 700, max: 700, col: G.def.pal.rim });
     return;
   }
   B.state = 'idle'; B.t = 0;
+  // Each pause, a foe either raises its guard (and blocks every blow until it attacks) or stays open.
+  B.guard = false;
+  if (Math.random() < G.def.block) guardUp(false);
   const [a, b] = G.def.idle;
   B.idleDur = rnd(a, b) * (B.phase >= 3 ? 0.6 : B.phase === 2 ? 0.7 : 1) * (short ? 0.5 : 1);
 }
 
+// The guard: shown as a shield over the foe's head while it holds.
+function guardUp(reactive) {
+  B.guard = true;
+  if (reactive) B.guardPop = 200;
+  sfx('guard');
+  if (!save.tipGuard) { save.tipGuard = true; G.tip = { t: 0, dur: 5200 }; }
+}
+const guardHolds = () => B.state === 'idle' && B.guard && B.guardK > 0.35;
+
 function startAttack(a) {
   if (a === B.lastAtk) B.repeat++; else B.repeat = 0;
   B.lastAtk = a; B.atk = a; B.hi = 0; B.struck = false; B.strikeT = 0; B.t = 0; B.state = 'attack';
-  B.glinted = false; B.blockStreak = 0; B.fromAng = 30; B.fromOff = 0;
+  B.glinted = false; B.blockStreak = 0; B.guard = false; B.fromAng = B.poseWa ?? 30; B.fromOff = 0;
   if (a.hits[0].t === 'p') perilMark();
 }
 function perilMark() { B.peril = 650; sfx('peril'); }
@@ -1775,6 +2027,10 @@ function updateBoss(dt) {
   B.t += dt;
   B.flash = Math.max(0, B.flash - dt);
   if (B.peril) B.peril = Math.max(0, B.peril - dt);
+  const guardOn = (B.state === 'idle' && B.guard) || B.state === 'roar';
+  B.guardK = guardOn ? Math.min(1, B.guardK + dt / 200) : B.state === 'attack' ? 0 : Math.max(0, B.guardK - dt / 140);
+  if (B.guardPop > 0) B.guardPop = Math.max(0, B.guardPop - dt);
+  if (B.blockT > 0) B.blockT = Math.max(0, B.blockT - dt);
   B.dispHp = lerp(B.dispHp, B.hp, Math.min(1, dt / 400));
   if (B.postWait > 0) B.postWait -= dt;
   else if (B.state !== 'stagger' && B.posture > 0) B.posture = Math.max(0, B.posture - (6 + 12 * B.hp / G.def.hp) * (G.def.posture / 100) * dt / 1000);
@@ -1822,7 +2078,7 @@ function resolveBossHit(h) {
     const wx = L.bx - 50 * L.S * d.scale;
     G.waves.push({ x: wx, y: L.ground, r: 10, life: 450, max: 450, col: d.pal.rim });
     G.shake = Math.max(G.shake, 8);
-    for (let i = 0; i < 14; i++) particle(wx + rnd(-30, 30), L.ground, rnd(-120, 60), rnd(-200, -60), 600, h.anim === 'burst' ? '#ff8a4a' : '#6a5a50', 3, 500, 'dot');
+    for (let i = 0; i < 14; i++) particle(wx + rnd(-30, 30), L.ground, rnd(-120, 60), rnd(-200, -60), 600, h.anim === 'burst' ? projOf(d).glow : '#6a5a50', 3, 500, 'dot');
   }
   if (an.jump) G.shake = Math.max(G.shake, 10);
   const dmg = Math.round(h.dmg * G.mode.dmg * (B.phase >= 3 ? 1.2 : B.phase === 2 ? 1.1 : 1) * (rel('pact') ? 0.85 : 1));
@@ -1850,7 +2106,7 @@ function resolveBossHit(h) {
     return;
   }
   if (P.state === 'heal') floatText('Interrupted', L.px, L.ground - 170 * L.S, '#aaa', 14);
-  if (an.proj) for (let i = 0; i < 14; i++) particle(cp.x, cp.y, rnd(-120, 60), rnd(-120, 40), 500, i % 2 ? '#ff8a4a' : '#ffd070', 3, 100, 'dot');
+  if (an.proj) for (let i = 0; i < 14; i++) particle(cp.x, cp.y, rnd(-120, 60), rnd(-120, 40), 500, i % 2 ? projOf(d).col : projOf(d).glow, 3, 100, 'dot');
   playerHit(dmg, h.t === 'p');
 }
 
@@ -1859,7 +2115,7 @@ function foeDie() {
   B.state = 'dead'; B.t = 0; B.atk = null; B.peril = 0;
   const emb = Math.round(d.embers * (rel('sigil') ? 1.25 : 1));
   G.earned += emb; G.stats.kills++;
-  floatText('+' + fmt(emb) + ' embers', L.bx, L.ground - 220 * L.S, '#e8b65a', 18);
+  floatText('+' + fmt(emb) + ' thread', L.bx, L.ground - 220 * L.S, '#e8b65a', 18);
   for (let i = 0; i < (d.boss ? 60 : 30); i++) particle(L.bx, L.ground - 80 * L.S, rnd(-200, 200), rnd(-260, 20), rnd(600, 1500), i % 4 ? d.pal.rim : '#fff', rnd(2, 4), 120, 'dot');
   if (G.foeIdx < G.queue.length - 1) {
     G.hitstop = 160; G.shake = 10; sfx('riposte');
@@ -1983,6 +2239,7 @@ function frame(now) {
     G.flash = Math.max(0, G.flash - real);
     G.lowStFlash = Math.max(0, G.lowStFlash - real);
     if (G.banner) { G.banner.t += real; if (G.banner.t > G.banner.dur) G.banner = null; }
+    if (G.tip) { G.tip.t += real; if (G.tip.t > G.tip.dur) G.tip = null; }
     let dt;
     if (G.hitstop > 0) { G.hitstop -= real; dt = 0; }
     else dt = real * G.timeScale * (G.slow > 0 ? G.slowK : 1);
@@ -2007,14 +2264,23 @@ function frame(now) {
 // =====================================================================
 //  Poses
 // =====================================================================
-const REST_B = 30, GUARD_P = -38;
+const REST_B = 30, GUARD_P = -38, GUARD_B = -32;
 
 function bossPose() {
   const pose = { wa: REST_B, offX: 0, offY: 0, crouch: 0, lean: 0, arm: 0, alpha: B.alpha ?? 1, trail: null, jaw: 0 };
   const tt = G.time / 1000;
   switch (B.state) {
     case 'intro': pose.wa = REST_B + Math.sin(tt * 2) * 3; pose.offX = -(1 - B.alpha) * 40; break;
-    case 'idle': pose.wa = REST_B + Math.sin(tt * 2.2) * 4; pose.crouch = 0.05 + Math.sin(tt * 2.2) * 0.04; break;
+    case 'idle': {
+      const gk = easeOut(B.guardK || 0), sw = Math.sin(tt * 2.2);
+      pose.wa = lerp(REST_B + sw * 4, GUARD_B + sw * 1.5, gk);      // on guard: weapon up, braced
+      pose.crouch = 0.05 + sw * 0.04 + 0.1 * gk; pose.arm = 5 * gk; pose.lean = -4 * gk; pose.guard = gk;
+      if (B.blockT > 0) {                                           // a blocked blow jars it back
+        const k = B.blockT / 240;
+        pose.wa -= 30 * k; pose.lean -= 8 * k; pose.offX -= 6 * k;
+      }
+      break;
+    }
     case 'attack': {
       const h = B.atk.hits[B.hi], an = ANIMS[h.anim];
       if (!B.struck) {
@@ -2061,6 +2327,7 @@ function bossPose() {
   if (B.trail) pose.trail = { a0: B.trail.a0, a1: B.trail.a1, alpha: B.trail.life / 220 };
   pose.offX -= B.kb || 0;
   pose.flash = B.flash > 0;
+  B.poseWa = pose.wa;            // attacks wind up from wherever the weapon is now
   return pose;
 }
 
@@ -2143,6 +2410,20 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
     c.lineTo(-4, -10); c.lineTo(tw - 4, shY + 4); c.closePath(); c.fill();
   }
 
+  const gear = opt.gear || NO_GEAR;
+  if (gear.includes('threads')) {      // loose threads of every colour, trailing behind
+    c.save(); c.lineWidth = 1.6; c.lineCap = 'round'; c.globalAlpha = pose.alpha * 0.9;
+    const nT = giant ? 7 : 4;
+    for (let i = 0; i < nT; i++) {
+      const ph = G.time / 420 + i * 1.7, y0 = shY + 4 + i * 3;
+      c.strokeStyle = THREAD_COLS[(i + (giant ? 0 : 2)) % THREAD_COLS.length];
+      c.beginPath(); c.moveTo(-tw * 0.4, y0);
+      c.bezierCurveTo(-tw - 14, y0 + 8 + Math.sin(ph) * 6, -tw - 26, hipY + Math.sin(ph + 1) * 8, -tw - 34 - i * 5 + Math.sin(ph + 2) * 6, hipY + 26 + i * 5);
+      c.stroke();
+    }
+    c.restore();
+  }
+
   c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
   if (robed) {
     c.fillStyle = col;
@@ -2165,6 +2446,19 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   }
   c.strokeStyle = pal.rim; c.globalAlpha = pose.alpha * 0.85; c.lineWidth = 2;
   c.beginPath(); c.moveTo(tw * 0.75, hipY + 2); c.lineTo(tw, shY); c.lineTo(-tw, shY); c.stroke();
+  if (gear.includes('glass')) {        // glass bodies catch the light
+    c.strokeStyle = '#ffffff'; c.globalAlpha = pose.alpha * 0.6; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(-tw * 0.7, shY + 12); c.lineTo(tw * 0.1, shY + 3); c.moveTo(-tw * 0.6, shY + 24); c.lineTo(tw * 0.55, shY + 11); c.stroke();
+  }
+  if (gear.includes('lantern')) {      // a hunter's lantern at the hip
+    const lx = tw * 0.15, ly = hipY + 10 + Math.sin(G.time / 260) * 1.5;
+    c.globalAlpha = pose.alpha;
+    const gl = c.createRadialGradient(lx, ly, 0, lx, ly, 18); gl.addColorStop(0, pal.rim + '70'); gl.addColorStop(1, pal.rim + '00');
+    c.fillStyle = gl; c.fillRect(lx - 18, ly - 18, 36, 36);
+    c.strokeStyle = '#3a2a1a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(lx, hipY - 1); c.lineTo(lx, ly - 6); c.stroke();
+    c.fillStyle = '#2a2018'; c.fillRect(lx - 4.5, ly - 6, 9, 12);
+    c.fillStyle = pose.flash ? '#fff' : '#fff2b8'; c.fillRect(lx - 3, ly - 4, 6, 8);
+  }
   if (build === 'player') {      // a bright scarf at the collar
     c.fillStyle = pose.flash ? '#fff' : pal === P_PAL ? P_PAL.cloak : pal.rim; c.globalAlpha = pose.alpha;
     c.beginPath(); c.ellipse(0, shY + 1, tw + 2, 4.5, 0, 0, Math.PI * 2); c.fill();
@@ -2195,9 +2489,40 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   } else {
     c.beginPath(); c.arc(1, headY + 2, hr, 0, Math.PI * 2); c.fill();
   }
+  if (gear.includes('hood')) {         // an executioner's hood
+    c.fillStyle = pose.flash ? '#fff' : '#140a12';
+    c.beginPath(); c.moveTo(-hr - 5, headY + hr + 4); c.quadraticCurveTo(-hr - 7, headY - hr - 9, -hr * 0.2, headY - hr - 8);
+    c.quadraticCurveTo(hr + 7, headY - hr - 8, hr + 5, headY + hr + 4); c.closePath(); c.fill();
+  }
   c.fillStyle = pal.eye; c.globalAlpha = pose.alpha * (pose.flash ? 0 : 1);
   c.fillRect(hr * 0.25, headY - 1.5 + (thrall ? 2 : 0), hr * 0.6, 2.2);
   c.globalAlpha = pose.alpha;
+  if (gear.includes('mask')) {         // a masquerade half-mask with a feather
+    c.fillStyle = pose.flash ? '#fff' : '#f6ecd4'; c.strokeStyle = '#d8a840'; c.lineWidth = 1.2;
+    c.beginPath(); c.ellipse(hr * 0.42, headY - 0.5, hr * 0.78, hr * 0.42, -0.08, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#1a1020'; c.beginPath(); c.ellipse(hr * 0.62, headY - 0.8, hr * 0.26, hr * 0.13, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = pal.rim;
+    c.beginPath(); c.moveTo(-hr * 0.2, headY - hr * 0.3); c.quadraticCurveTo(-hr * 0.6, headY - hr * 1.6, -hr * 1.4, headY - hr * 1.9);
+    c.quadraticCurveTo(-hr * 0.5, headY - hr * 1.1, -hr * 0.1, headY - hr * 0.2); c.fill();
+  }
+  if (gear.includes('veil')) {         // a mourner's veil, eyes showing through
+    c.fillStyle = 'rgba(34,10,26,0.62)';
+    c.beginPath(); c.moveTo(-hr - 3, headY - hr - 5); c.quadraticCurveTo(hr + 9, headY - hr - 3, hr + 8, headY + hr + 13); c.lineTo(-hr - 5, headY + hr + 9); c.closePath(); c.fill();
+    c.strokeStyle = pal.rim; c.globalAlpha = pose.alpha * 0.55; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(hr + 8, headY + hr + 13); c.lineTo(-hr - 5, headY + hr + 9); c.stroke(); c.globalAlpha = pose.alpha;
+  }
+  if (gear.includes('hat')) {          // a wide straw hat
+    const hy0 = headY - hr * 0.55;
+    c.fillStyle = pose.flash ? '#fff' : '#cfae62';
+    c.beginPath(); c.ellipse(1, hy0, hr * 2.2, 3.4, -0.06, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(-hr * 0.85, hy0); c.quadraticCurveTo(0, hy0 - hr * 1.6, hr * 0.95, hy0); c.closePath(); c.fill();
+    c.fillStyle = '#7a5428'; c.fillRect(-hr * 0.8, hy0 - 3, hr * 1.7, 2.2);
+  }
+  if (gear.includes('crown')) {        // claimants wear paper crowns; the Pretender's is gold
+    const cy0 = headY - hr - (build === 'player' ? 5 : 1), cw = hr * 0.95;
+    c.fillStyle = pose.flash ? '#fff' : (opt.crown || '#ffd24a');
+    c.beginPath(); c.moveTo(-cw, cy0 + 3); c.lineTo(-cw, cy0 - 5); c.lineTo(-cw * 0.5, cy0 - 1); c.lineTo(0, cy0 - 8); c.lineTo(cw * 0.5, cy0 - 1); c.lineTo(cw, cy0 - 5); c.lineTo(cw, cy0 + 3); c.closePath(); c.fill();
+  }
 
   const a = rad(pose.wa);
   const shx = tw * 0.4, shy = shY + 5;
@@ -2214,14 +2539,31 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   }
 
   if (opt.shield) {
-    const sx2 = tw + 2 + (pose.arm || 0) * 0.8, sy2 = shY + 6;
-    c.fillStyle = pose.flash ? '#fff' : '#20283a'; c.strokeStyle = pal.rim; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(sx2, sy2); c.lineTo(sx2 + 10, sy2 + 2); c.lineTo(sx2 + 10, sy2 + 30); c.lineTo(sx2 + 3, sy2 + 42); c.lineTo(sx2 - 3, sy2 + 30); c.closePath(); c.fill(); c.stroke();
+    const gk = pose.guard || 0;          // on guard, the shield comes up and forward
+    const sx2 = tw + 2 + (pose.arm || 0) * 0.8 + gk * 3, sy2 = shY + 6 - gk * 9;
+    c.lineWidth = 2; c.strokeStyle = pal.rim;
+    if (opt.shield === 'door') {         // the Lockwarden carries a door
+      c.fillStyle = pose.flash ? '#fff' : '#5a3a24'; c.fillRect(sx2 - 3, sy2 - 8, 15, 54); c.strokeRect(sx2 - 3, sy2 - 8, 15, 54);
+      c.strokeStyle = '#2a1a10'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(sx2 + 2, sy2 - 7); c.lineTo(sx2 + 2, sy2 + 45); c.moveTo(sx2 + 7, sy2 - 7); c.lineTo(sx2 + 7, sy2 + 45); c.stroke();
+      c.fillStyle = '#3a3a44'; c.fillRect(sx2 - 3, sy2 + 2, 15, 3); c.fillRect(sx2 - 3, sy2 + 34, 15, 3);
+      c.fillStyle = pal.rim; c.beginPath(); c.arc(sx2 + 9, sy2 + 20, 1.8, 0, Math.PI * 2); c.fill();
+    } else if (opt.shield === 'pane') {  // a pane of glass, edged in light
+      c.fillStyle = pose.flash ? 'rgba(255,255,255,.9)' : 'rgba(200,225,255,.35)';
+      c.beginPath(); c.moveTo(sx2 - 2, sy2 - 4); c.lineTo(sx2 + 12, sy2 - 2); c.lineTo(sx2 + 12, sy2 + 40); c.lineTo(sx2 - 2, sy2 + 44); c.closePath(); c.fill();
+      c.strokeStyle = '#ffffff'; c.stroke();
+      c.globalAlpha = pose.alpha * 0.7;
+      c.beginPath(); c.moveTo(sx2 + 1, sy2 + 14); c.lineTo(sx2 + 9, sy2 + 4); c.moveTo(sx2 + 1, sy2 + 24); c.lineTo(sx2 + 10, sy2 + 13); c.stroke();
+      c.globalAlpha = pose.alpha;
+    } else {
+      c.fillStyle = pose.flash ? '#fff' : '#20283a';
+      c.beginPath(); c.moveTo(sx2, sy2); c.lineTo(sx2 + 10, sy2 + 2); c.lineTo(sx2 + 10, sy2 + 30); c.lineTo(sx2 + 3, sy2 + 42); c.lineTo(sx2 - 3, sy2 + 30); c.closePath(); c.fill(); c.stroke();
+    }
   }
 
   c.strokeStyle = col; c.lineWidth = heavy || giant ? 9 : slim ? 5 : 6.5;
   c.beginPath(); c.moveTo(shx, shy); c.lineTo(hx, hy); c.stroke();
-  const twoHand = !opt.shield && weapon !== 'rapier' && weapon !== 'dagger' && weapon !== 'staff';
+  const twoHand = !opt.shield && weapon && !ONE_HAND.includes(weapon);
   if (twoHand) { c.lineWidth *= 0.85; c.beginPath(); c.moveTo(-shx, shy + 2); c.lineTo(hx - Math.cos(a) * 5, hy - Math.sin(a) * 5); c.stroke(); }
 
   if (pose.flask) {
@@ -2236,7 +2578,7 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
 }
 
 // Four-legged beast (hounds).
-function drawBeast(c, x, facing, scale, pose, pal, capture) {
+function drawBeast(c, x, facing, scale, pose, pal, capture, gear = NO_GEAR) {
   const sc = L.S * scale;
   c.save();
   c.globalAlpha = pose.alpha;
@@ -2258,6 +2600,10 @@ function drawBeast(c, x, facing, scale, pose, pal, capture) {
   c.lineWidth = 4; c.beginPath(); c.moveTo(-28, by - 2); c.quadraticCurveTo(-40, by - 6, -46, by - 16 + Math.sin(G.time / 200) * 3); c.stroke();
   c.strokeStyle = pal.rim; c.globalAlpha = pose.alpha * 0.5; c.lineWidth = 1.5;
   c.beginPath(); c.ellipse(0, by, 30, 11, rad(-4), rad(200), rad(330)); c.stroke(); c.globalAlpha = pose.alpha;
+  if (gear.includes('glass')) {
+    c.strokeStyle = '#ffffff'; c.globalAlpha = pose.alpha * 0.6; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(-16, by + 4); c.lineTo(-4, by - 7); c.moveTo(-2, by + 6); c.lineTo(12, by - 6); c.stroke(); c.globalAlpha = pose.alpha;
+  }
   c.save(); c.translate(26, by - 6); c.rotate(rad(pose.lean * 0.8 - 6));
   c.fillStyle = col;
   c.beginPath(); c.ellipse(6, -4, 11, 8, 0, 0, Math.PI * 2); c.fill();
@@ -2274,7 +2620,8 @@ function drawBeast(c, x, facing, scale, pose, pal, capture) {
 }
 
 function weaponLen(w) {
-  return { great: 88, rapier: 76, hammer: 78, sword: 60, dagger: 28, club: 50, spear: 96, axe: 68, staff: 78, maul: 76 }[w] || 60;
+  return { great: 88, rapier: 76, hammer: 78, sword: 60, dagger: 28, club: 50, spear: 96, axe: 68, staff: 78, maul: 76,
+    key: 58, bellstaff: 80, halberd: 100, spindle: 82, shears: 34 }[w] || 60;
 }
 
 function drawWeapon(c, hx, hy, a, w, pal, capture) {
@@ -2308,6 +2655,35 @@ function drawWeapon(c, hx, hy, a, w, pal, capture) {
     c.strokeStyle = '#3a2a22'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(-26, 0); c.lineTo(len, 0); c.stroke();
     c.fillStyle = pal.rim; c.shadowColor = pal.rim; c.shadowBlur = 12;
     c.beginPath(); c.arc(len + 4, 0, 5 + Math.sin(G.time / 120), 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+  } else if (w === 'key') {            // the Lockwarden's great key
+    c.strokeStyle = '#c9a85a'; c.lineWidth = 4; c.beginPath(); c.moveTo(-4, 0); c.lineTo(len, 0); c.stroke();
+    c.lineWidth = 3; c.beginPath(); c.arc(-10, 0, 6, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#c9a85a'; c.fillRect(len - 15, 2, 5, 9); c.fillRect(len - 7, 2, 5, 13);
+  } else if (w === 'bellstaff') {      // a mourner's staff with a hand-bell hanging from it
+    c.strokeStyle = '#3a2a22'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(-24, 0); c.lineTo(len, 0); c.stroke();
+    c.save(); c.translate(len + 2, 0); c.rotate(-a + Math.sin(G.time / 180) * 0.25);
+    c.fillStyle = '#b08a4a'; c.strokeStyle = '#ffd890'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(-5, 2); c.quadraticCurveTo(-6, 12, -9, 15); c.lineTo(9, 15); c.quadraticCurveTo(6, 12, 5, 2); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, 16.5, 2, 0, Math.PI * 2); c.fill();
+    c.restore();
+  } else if (w === 'halberd') {
+    c.strokeStyle = wood; c.lineWidth = 4; c.beginPath(); c.moveTo(-34, 0); c.lineTo(len - 8, 0); c.stroke();
+    c.fillStyle = '#d8dce4'; c.beginPath(); c.moveTo(len - 10, -3); c.lineTo(len + 10, 0); c.lineTo(len - 10, 3); c.closePath(); c.fill();
+    const g = c.createLinearGradient(0, 0, 0, 20); g.addColorStop(0, '#eef0f4'); g.addColorStop(1, '#8c93a0');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(len - 25, 1); c.lineTo(len - 8, 1); c.quadraticCurveTo(len - 6, 14, len - 14, 21); c.quadraticCurveTo(len - 20, 11, len - 25, 6); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(len - 21, -1); c.lineTo(len - 14, -1); c.lineTo(len - 19, -11); c.closePath(); c.fill();
+  } else if (w === 'spindle') {        // a spindle wound with every colour
+    c.strokeStyle = '#4a3428'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(-26, 0); c.lineTo(len, 0); c.stroke();
+    for (let i = 0; i < 5; i++) { c.fillStyle = THREAD_COLS[i]; c.beginPath(); c.ellipse(len * 0.55 + i * 5 - 10, 0, 4, 7 - Math.abs(i - 2) * 1.4, 0, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = '#c9a85a'; c.beginPath(); c.ellipse(len * 0.2, 0, 2.5, 9, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff6e0'; c.beginPath(); c.arc(len + 2, 0, 2.5, 0, Math.PI * 2); c.fill();
+  } else if (w === 'shears') {
+    c.strokeStyle = '#2a2020'; c.lineWidth = 2;
+    c.beginPath(); c.arc(-6, -3.5, 3.5, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(-6, 3.5, 3.5, 0, Math.PI * 2); c.stroke();
+    const open = 0.12 + 0.1 * Math.sin(G.time / 150);
+    c.fillStyle = '#c8ccd4';
+    for (const s of [1, -1]) { c.save(); c.rotate(s * open); c.beginPath(); c.moveTo(0, -1.6); c.lineTo(len, 0); c.lineTo(0, 1.6); c.closePath(); c.fill(); c.restore(); }
   } else {
     const bw = w === 'great' ? 5 : w === 'rapier' ? 1.4 : w === 'dagger' ? 2.6 : 3;
     const grip = w === 'great' ? 16 : w === 'dagger' ? 6 : 10;
@@ -2328,8 +2704,56 @@ function drawFoe(c, pose) {
   const d = G.def;
   let pal = brightPal.get(d.pal);
   if (!pal) { pal = { ...d.pal, body: mixHex(d.pal.body, d.pal.rim, 0.3) }; brightPal.set(d.pal, pal); }
-  if (d.build === 'beast') drawBeast(c, L.bx, -1, d.scale, pose, pal, true);
-  else drawFigure(c, L.bx, -1, d.scale, pose, pal, d.build, d.weapon, { shield: d.shield, capture: true });
+  const gear = d.gear || NO_GEAR;
+  if (gear.includes('glass')) pose.alpha *= 0.86;     // glass foes are a little see-through
+  if (d.build === 'beast') drawBeast(c, L.bx, -1, d.scale, pose, pal, true, gear);
+  else drawFigure(c, L.bx, -1, d.scale, pose, pal, d.build, d.weapon, { shield: d.shield, capture: true, gear, crown: d.crown });
+}
+
+// What a foe throws: a gilded note, a ring of sound, a marsh wisp, a glass shard, a needle on its thread.
+const projOf = d => d.proj || { col: d.pal.rim, glow: d.pal.rim, shape: 'orb' };
+function drawProj(c, x, y, r, ps, ang) {
+  c.save(); c.translate(x, y);
+  c.fillStyle = ps.col; c.strokeStyle = ps.col; c.shadowColor = ps.glow; c.shadowBlur = 16;
+  switch (ps.shape) {
+    case 'note': {
+      c.rotate(Math.sin(G.time / 120) * 0.25);
+      c.beginPath(); c.ellipse(0, 0, r * 0.8, r * 0.58, -0.45, 0, Math.PI * 2); c.fill();
+      c.lineWidth = Math.max(1.5, r * 0.22);
+      c.beginPath(); c.moveTo(r * 0.68, -r * 0.2); c.lineTo(r * 0.68, -r * 2.3); c.quadraticCurveTo(r * 1.5, -r * 1.9, r * 1.4, -r * 1.1); c.stroke();
+      break;
+    }
+    case 'ring': {
+      const k = 1 + 0.15 * Math.sin(G.time / 60);
+      c.lineWidth = Math.max(2, r * 0.3); c.beginPath(); c.arc(0, 0, r * 1.2 * k, 0, Math.PI * 2); c.stroke();
+      c.globalAlpha = 0.5; c.lineWidth = Math.max(1, r * 0.15); c.beginPath(); c.arc(0, 0, r * 0.6 * k, 0, Math.PI * 2); c.stroke();
+      break;
+    }
+    case 'wisp': {
+      c.rotate(ang);
+      for (let i = 3; i >= 1; i--) { c.globalAlpha = 0.18 * (4 - i); c.beginPath(); c.arc(-i * r * 0.9, Math.sin(G.time / 70 + i) * r * 0.3, r * (1 - i * 0.2), 0, Math.PI * 2); c.fill(); }
+      c.globalAlpha = 1; c.beginPath(); c.arc(0, 0, r * (0.85 + 0.15 * Math.sin(G.time / 40)), 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, r * 0.4, 0, Math.PI * 2); c.fill();
+      break;
+    }
+    case 'shard': {
+      c.rotate(G.time / 90);
+      c.beginPath(); c.moveTo(r * 1.4, 0); c.lineTo(-r * 0.7, r * 0.8); c.lineTo(-r * 0.5, -r * 0.9); c.closePath(); c.fill();
+      c.shadowBlur = 0; c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.stroke();
+      break;
+    }
+    case 'needle': {
+      c.rotate(ang); c.lineCap = 'round';
+      c.lineWidth = Math.max(1.5, r * 0.25); c.beginPath(); c.moveTo(-r * 1.8, 0); c.lineTo(r * 1.8, 0); c.stroke();
+      c.shadowBlur = 0; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(r * 1.8, 0, Math.max(1, r * 0.18), 0, Math.PI * 2); c.fill();
+      break;
+    }
+    default: {
+      c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0; c.fillStyle = '#fff3d0'; c.beginPath(); c.arc(0, 0, r * 0.45, 0, Math.PI * 2); c.fill();
+    }
+  }
+  c.restore();
 }
 
 // =====================================================================
@@ -2455,9 +2879,12 @@ function render() {
       const k = easeIn(clamp((B.t - (wind - fly)) / fly, 0, 1));
       ox = lerp(TIP.x, L.px + 14 * L.S, k); oy = lerp(TIP.y, L.ground - 74 * L.S, k); r = 9 * L.S;
     }
-    c.save(); c.fillStyle = '#ffb060'; c.shadowColor = '#ff7a2a'; c.shadowBlur = 24;
-    c.beginPath(); c.arc(ox, oy, r, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#fff3d0'; c.beginPath(); c.arc(ox, oy, r * 0.45, 0, Math.PI * 2); c.fill(); c.restore();
+    const ps = projOf(d), tx = L.px + 14 * L.S, ty = L.ground - 74 * L.S;
+    if (ps.shape === 'needle' && (ox !== TIP.x || oy !== TIP.y)) {     // a needle trails its thread back to the spindle
+      c.save(); c.strokeStyle = ps.glow; c.globalAlpha = 0.5; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(TIP.x, TIP.y); c.quadraticCurveTo((TIP.x + ox) / 2, Math.max(TIP.y, oy) + 18 * L.S, ox, oy); c.stroke(); c.restore();
+    }
+    drawProj(c, ox, oy, r, ps, Math.atan2(ty - TIP.y, tx - TIP.x));
   }
 
   // glint (white = parry, red = dodge)
@@ -2486,6 +2913,18 @@ function render() {
     c.save(); c.translate(L.bx, L.ground - (headH - 4) * L.S); c.scale(s, s); c.rotate(Math.PI / 4);
     c.strokeStyle = '#ffd27a'; c.lineWidth = 3; c.shadowColor = '#ffd27a'; c.shadowBlur = 18;
     c.strokeRect(-12, -12, 24, 24); c.fillStyle = '#ffd27a'; c.fillRect(-5, -5, 10, 10); c.restore();
+  }
+  // the guard: a shield over a foe that will block; it pops and flashes when it does
+  if (B.guardK > 0.02 && B.state !== 'dead' && B.state !== 'attack') {
+    const pk = B.guardPop > 0 ? Math.sin(Math.PI * clamp(B.guardPop / 320, 0, 1)) : 0;
+    const s = L.S * (0.86 + 0.3 * easeOut(B.guardK)) * (1 + 0.45 * pk);
+    c.save(); c.globalAlpha = B.guardK;
+    c.translate(L.bx + (pk > 0 ? rnd(-2, 2) : 0), L.ground - (headH - 6) * L.S); c.scale(s, s);
+    c.beginPath(); c.moveTo(0, -16); c.lineTo(13, -11); c.lineTo(12, 2); c.quadraticCurveTo(9, 12, 0, 17); c.quadraticCurveTo(-9, 12, -12, 2); c.lineTo(-13, -11); c.closePath();
+    c.fillStyle = pk > 0.3 ? '#ffffff' : '#2c3a6c'; c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#e8eeff'; c.stroke();
+    c.fillStyle = pk > 0.3 ? '#2c3a6c' : '#e8eeff'; c.fillRect(-1.5, -9, 3, 19); c.fillRect(-7, -3, 14, 3);
+    c.restore();
   }
 
   for (const p of G.particles) {
@@ -2546,6 +2985,17 @@ function render() {
     if (b.small) { c.fillStyle = '#b5a88f'; c.font = 'italic 14px Georgia, serif'; c.fillText(b.small, L.W / 2, y + 24); }
     c.globalAlpha = 1;
   }
+  if (G.tip) {
+    const k = G.tip.t / G.tip.dur, a = k < 0.08 ? k / 0.08 : k > 0.85 ? (1 - k) / 0.15 : 1;
+    const y = safeTop() + (L.wide ? 96 : 132);
+    c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = 'rgba(8,10,24,.72)'; c.fillRect(0, y - 27, L.W, 58);
+    c.fillStyle = '#e8eeff'; c.font = `${Math.round(Math.min(17, L.W / 23))}px Georgia, serif`;
+    c.fillText('A shield over a foe means it will block.', L.W / 2, y - 9);
+    c.fillStyle = '#b8c4e8'; c.font = `italic ${Math.round(Math.min(14, L.W / 27))}px Georgia, serif`;
+    c.fillText('Answer its attack, then strike while it recovers.', L.W / 2, y + 14);
+    c.globalAlpha = 1;
+  }
   if (G.over) { c.fillStyle = `rgba(0,0,0,${0.55 * clamp(G.endTimer / 1600, 0, 1)})`; c.fillRect(0, 0, L.W, L.H); }
 }
 
@@ -2570,8 +3020,8 @@ function endFight() {
     save.embers += G.earned;
     const firstClear = !isDone(r, n);
     save.done[key(r, n)] = true;
-    const loot = [`<b>+${fmt(G.earned)}</b> embers`];
-    if (save.drop && save.drop.r === r && save.drop.n === n) { save.embers += save.drop.amount; loot.push(`Recovered <b>${save.drop.amount}</b> lost embers`); save.drop = null; }
+    const loot = [`<b>+${fmt(G.earned)}</b> thread`];
+    if (save.drop && save.drop.r === r && save.drop.n === n) { save.embers += save.drop.amount; loot.push(`Recovered <b>${fmt(save.drop.amount)}</b> lost thread`); save.drop = null; }
     if (firstClear && node.loot) grantLoot(node.loot, loot);
     const boss = node.t === 'boss';
     if (boss && node.loot && node.loot.descend) { descendFrom(r, loot, statLine); return; }
@@ -2579,8 +3029,7 @@ function endFight() {
     let sub = boss ? `${esc(G.def.name)} falls.` : 'The path ahead is clear.';
     const tk = TALK[key(r, n)];
     if (boss && firstClear && tk && tk.post) sub = `<i>“${esc(tk.post)}”</i><br><br>` + (n === REGIONS[r].nodes.length - 1 ? `The champion of ${esc(tk.ideal === '?' ? 'nothing' : tk.ideal)} falls.` : sub);
-    if (boss && node.loot && node.loot.final) sub = 'The Unlit is ash once more. Beyond it, the dark still goes on.';
-    else if (boss && n === REGIONS[r].nodes.length - 1 && firstClear && r < CAMPAIGN - 1) { sub += ` Chapter ${REGIONS[r + 1].ch}, ${esc(REGIONS[r + 1].name)}, opens.`; save.region = r + 1; }
+    if (boss && n === REGIONS[r].nodes.length - 1 && firstClear && r < CAMPAIGN - 1) { sub += ` Chapter ${REGIONS[r + 1].ch}, ${esc(REGIONS[r + 1].name)}, opens.`; save.region = r + 1; }
     persist();
     showDialog({ title: boss ? 'VANQUISHED' : 'VICTORY', cls: 'win', sub, loot, stats: boss ? statLine : '',
       primary: ['Continue', showMap] });
@@ -2588,9 +3037,9 @@ function endFight() {
     save.deaths++;
     const loot = [];
     if (save.embers > 0) {
-      if (save.drop) loot.push(`The embers you lost earlier (<b>${save.drop.amount}</b>) fade away.`);
+      if (save.drop) loot.push(`The thread you lost earlier (<b>${fmt(save.drop.amount)}</b>) is gone for good.`);
       save.drop = { r, n, amount: save.embers };
-      loot.push(`Your <b>${save.embers}</b> embers remain at <b>${esc(node.name)}</b>. Win there to take them back.`);
+      loot.push(`Your <b>${fmt(save.embers)}</b> thread stays at <b>${esc(node.name)}</b>. Win there to take it back.`);
       save.embers = 0;
     }
     const sh = REGIONS[save.shrine.r].nodes[save.shrine.n];
@@ -2614,21 +3063,20 @@ function descendFrom(r, loot, statLine) {
 }
 
 const ENDINGS = {
-  shared: { label: 'Kindle it for everyone', title: 'THE SHARED FLAME',
-    text: `You set your ember down and let the Hearth take it. The flame that rises is small, and it belongs to no one.<br><br>
-      Far above, the drowned gate, the burning court, the silent bell, the marsh, the empty throne and the glass stair are all lit by the same fire.
-      People will still argue over what it is for.<br><br>That, you think, is the point.` },
-  crown: { label: 'Keep it for yourself', title: 'THE NEW CHAMPION',
-    text: `You keep the ember and build the fire around it. It burns in your colours now, for the ideal you found somewhere on the road.<br><br>
-      Behind you, pilgrims are already setting out, each of them carrying an ideal of their own.<br><br>One day, one of them will reach the Hearth, and the war will begin again.` },
-  rest: { label: 'Let it go out', title: 'THE LONG QUIET',
-    text: `You close your hand around the ember until it goes out. No new world is lit, and no one will ever fight over what it should have been.<br><br>
-      In the dark, for the first time since the beginning, nothing is burning.<br><br>It is very quiet. It might even be peace.` },
+  shared: { label: 'Weave them all', title: 'THE PATCHWORK',
+    text: `You pass every thread through the Loom: the Sentinel's rust, Ysolde's gold, the Bellwarden's rose, Morrow's green, the Pretender's violet, and your own red running through all of them.<br><br>
+      The cloth that comes off the Loom is a patchwork. Nothing in it matches, and it holds.<br><br>People will argue about the pattern forever. That, you think, is the point.` },
+  crown: { label: 'Weave your own', title: 'THE RED AGE',
+    text: `You pass only your own thread through the Loom. The world comes off it in one perfect red, and nobody is at war any more, because there is nothing left to disagree with.<br><br>
+      Behind you, travellers are already setting out, each with a thread of their own.<br><br>One day one of them will reach the Loom, and the war will begin again.` },
+  rest: { label: 'Cut it loose', title: 'THE LOOSE THREADS',
+    text: `You cut the warp and step back. The Loom falls still, and no one will ever weave the whole world again.<br><br>
+      All along the road, people pick up the loose ends and start tying small knots of their own: a house, a friendship, a song.<br><br>It isn't a pattern. Maybe it never needed to be.` },
 };
 function showEnding(statLine, first) {
-  showDialog({ title: 'THE HEARTH', cls: 'win',
-    sub: `The Unlit gutters and goes out. Before you, the Hearth is cold and waiting, and your ember is the last light in the world.<br><br>
-      Every champion on the road told you what it should burn for. Now it is your turn.`,
+  showDialog({ title: 'THE LOOM', cls: 'win',
+    sub: `The Last Weaver lets go of the threads. The Loom stands empty and waiting, and the Shuttle in your hand carries every colour you brought down the road.<br><br>
+      Every champion told you what the world should be woven from. Now it is your turn.`,
     choices: Object.entries(ENDINGS).map(([id, e]) => [e.label, () => endingScreen(id, statLine, first)]) });
 }
 function endingScreen(id, statLine, first) {
@@ -2640,10 +3088,10 @@ function endingScreen(id, statLine, first) {
     loot: [`Campaign complete at level <b>${save.level}</b>`, `Time in battle <b>${fmtTime(T.time)}</b> · Foes felled <b>${T.kills}</b>`,
       `Parries <b>${T.parries}</b> · Ripostes <b>${T.ripostes}</b> · Deaths <b>${save.deaths}</b>`,
       `Relics found <b>${save.relics.length}/${RELIC_ORDER.length}</b> · Endings seen <b>${save.endings.length}/3</b>`,
-      first ? '<span style="color:var(--gold)">Beyond the Unlit is open:</span> endless floors of stronger foes, and old champions with new techniques.'
-            : 'Beat the Unlit again to choose a different ending.'],
+      first ? '<span style="color:var(--gold)">The Frayed Edge is open:</span> endless floors of stronger foes, and old champions with new techniques.'
+            : 'Beat the Last Weaver again to choose a different ending.'],
     stats: statLine,
-    primary: first ? ['Go beyond', () => { save.region = BEYOND; persist(); showMap(); }] : ['Continue', showMap], secondary: first ? ['Rest for now', showMap] : null });
+    primary: first ? ['Go on', () => { save.region = BEYOND; persist(); showMap(); }] : ['Continue', showMap], secondary: first ? ['Rest for now', showMap] : null });
 }
 
 function restAt(r, n, silent) {
@@ -2731,18 +3179,17 @@ function newGame(i) {
   buildBeyond();
   restAt(0, 0, true);
   showDialog({ title: 'PROLOGUE', cls: 'win',
-    sub: `The last flame in the world is going out. It sits at the end of a long road, in a place called the Hearth,
-      and whoever reaches it will decide what it lights next.<br><br>
-      Seven champions stand on that road, each fighting for an ideal they would burn the world for.<br><br>
-      You carry a single ember, and no ideal at all. Not yet.`,
-    primary: ['Set out', () => { showMap(); toast('Rest at shrines to heal, level up and buy weapons.'); }] });
+    sub: `The world is a weave, and it is fraying. At the end of a long road stands the Loom, where the next age will be woven, and every ideal wants to be its thread.<br><br>
+      Each land on that road wears the colour of the ideal that holds it, and a champion stands in each one.<br><br>
+      You carry the Shuttle, the one thing that can pass a new thread through the Loom. You have no thread of your own. Not yet.`,
+    primary: ['Set out', () => { showMap(); toast('Rest at waystones to heal, level up and buy weapons.'); }] });
 }
 document.querySelectorAll('#modeSeg button').forEach(bt => bt.addEventListener('click', () => { meta.mode = save.mode = bt.dataset.mode; saveMeta(); showTitle(); }));
 $('#soundBtn').addEventListener('click', () => { meta.sound = save.sound = !meta.sound; saveMeta(); initAudio(); showTitle(); });
 
 // ---------- map ----------
 const ICONS = {
-  shrine: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3-1-3 0-5 0-7z"/></svg>',
+  shrine: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 21h11L16 8.5 12.5 3h-1L8 8.5z"/><path d="M7.2 13.6c3 1.7 6.6 1.7 9.6 0M7.6 17c2.8 1.4 6 1.4 8.8 0" fill="none" stroke="#2a1630" stroke-width="1.5"/></svg>',
   fight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l11 11M4 4h4M4 4v4M20 4L9 15M20 4h-4M20 4v4M7 15l-3 3 2 2 3-3M17 15l3 3-2 2-3-3"/></svg>',
   pack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l11 11M4 4h4M4 4v4M20 4L9 15M20 4h-4M20 4v4M7 15l-3 3 2 2 3-3M17 15l3 3-2 2-3-3"/><circle cx="12" cy="21" r="1.4" fill="currentColor"/></svg>',
   chest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10h18v10H3zM3 10a9 6 0 0 1 18 0M10 13h4v3h-4z"/></svg>',
@@ -2764,7 +3211,7 @@ function showMap() {
   show('#map');
 }
 const chapterNow = () => { let r = 0; while (r < CAMPAIGN - 1 && regionOpen(r + 1)) r++; return r; };
-const roadLeft = () => { const k = CAMPAIGN - 1 - chapterNow(); return k === 0 ? 'At the Hearth' : `${k} stop${k > 1 ? 's' : ''} to the Hearth`; };
+const roadLeft = () => { const k = CAMPAIGN - 1 - chapterNow(); return k === 0 ? 'At the Loom' : `${k} stop${k > 1 ? 's' : ''} to the Loom`; };
 const bossesDown = () => { let n = 0, t = 0; for (let r = 0; r < CAMPAIGN; r++) REGIONS[r].nodes.forEach((nd, i) => { if (nd.t === 'boss') { t++; if (isDone(r, i)) n++; } }); return [n, t]; };
 function renderMap() {
   const reg = REGIONS[mapRegion];
@@ -2776,7 +3223,7 @@ function renderMap() {
   const hp = curHp(), W = wpn();
   $('#status').innerHTML = `<div class="bar"><i style="width:${(hp / maxHp() * 100).toFixed(1)}%"></i></div><span><b>${hp}</b> / ${maxHp()} HP</span>
     <span>Level <b>${save.level}</b> · Flasks <b>${save.flasks}/${save.maxFlasks}</b> · ${esc(W.name)}</span><span class="emb">✦ ${fmt(save.embers)}</span>
-    <span class="prog"><span class="route">${REGIONS.slice(0, CAMPAIGN).map((rg, i) => `<i class="${i < chapterNow() || save.finished ? 'on' : i === chapterNow() ? 'cur' : ''}${i === CAMPAIGN - 1 ? ' end' : ''}"></i>`).join('')}</span>${save.finished ? 'The Hearth is reached' : roadLeft()}<br>Bosses <b>${bossesDown().join('/')}</b> · Relics <b>${save.relics.length}/${RELIC_ORDER.length}</b></span>`;
+    <span class="prog"><span class="route">${REGIONS.slice(0, CAMPAIGN).map((rg, i) => `<i class="${i < chapterNow() || save.finished ? 'on' : i === chapterNow() ? 'cur' : ''}${i === CAMPAIGN - 1 ? ' end' : ''}"></i>`).join('')}</span>${save.finished ? 'The Loom is reached' : roadLeft()}<br>Bosses <b>${bossesDown().join('/')}</b> · Relics <b>${save.relics.length}/${RELIC_ORDER.length}</b></span>`;
   $('#nodes').innerHTML = reg.nodes.map((nd, i) => {
     const done = isDone(mapRegion, i), can = reachable(mapRegion, i);
     const here = save.here && save.here.r === mapRegion && save.here.n === i ? ' here' : '';
@@ -2789,7 +3236,7 @@ function renderMap() {
       ds = nd.foes.map(f => foeDef(f).name).join(', then ');
       tag = (done ? 'Cleared' : nd.t === 'boss' ? 'Boss' : 'Fight') + `<br>✦ ${fmt(emb)}`;
     }
-    const drop = save.drop && save.drop.r === mapRegion && save.drop.n === i ? `<div class="ds drop">Lost embers here: ✦ ${fmt(save.drop.amount)}</div>` : '';
+    const drop = save.drop && save.drop.r === mapRegion && save.drop.n === i ? `<div class="ds drop">Lost thread here: ✦ ${fmt(save.drop.amount)}</div>` : '';
     return `<button class="node ${nd.t}${done ? ' done' : ''}${can && !done ? ' next' : ''}${can ? '' : ' locked'}${here}" data-n="${i}" ${can ? '' : 'disabled'}>
       <span class="ic">${ICONS[kind]}</span><span><div class="nm">${esc(nd.name)}</div><div class="ds">${esc(ds)}</div>${drop}</span><span class="tag">${tag}</span></button>`;
   }).join('');
@@ -2858,7 +3305,7 @@ function renderChar() {
   const atShrine = !!charShrine;
   $('#charTitle').textContent = atShrine ? charShrine.name : 'Character';
   $('#charSub').innerHTML = `Level ${save.level} · <span style="color:var(--gold)">✦ ${fmt(save.embers)}</span>` +
-    (atShrine ? '' : '<br>Level up and buy weapons when you rest at a shrine.');
+    (atShrine ? '' : '<br>Level up and buy weapons when you rest at a waystone.');
   const cost = levelCost();
   let html = `<div class="sec">Attributes${atShrine ? ` · next level costs ✦ ${fmt(cost)}` : ''}</div>`;
   html += STATS.map(s => `<div class="stat"><span class="lv">${save[s.k]}</span><span><div class="nm">${s.nm}</div><div class="ds">${s.ds()}</div></span>
