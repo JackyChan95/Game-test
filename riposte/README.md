@@ -1,8 +1,8 @@
 # Riposte
 
-A pocket action RPG about parrying and dodging, built for phones. Fight through a seven-chapter
-campaign of lesser foes and bosses, rest at shrines, level up, choose your weapon and relics, and
-reach the ending. The whole game is one HTML file (`index.html`): no build step, no dependencies, no assets.
+A pocket action RPG about parrying and dodging, built for phones. Walk the road to the last flame
+in the world through seven chapters of lesser foes and champions, rest at shrines, level up, choose
+your weapon and relics, and decide what the flame lights next. The whole game is one HTML file (`index.html`): no build step, no dependencies, no assets.
 
 ## Play
 
@@ -38,11 +38,34 @@ each slot wins. A save from an older version (`riposte.v2`) moves into Journey 1
 
 Esc or P pauses. From the pause menu you can flee back to the map.
 
+## The story
+
+The last flame in the world is going out. It sits at the end of a long road, in a place called the
+Hearth, and whoever reaches it decides what it lights next. Seven champions stand on that road,
+each fighting for an ideal: a war over what the new world should be. You carry a single ember and,
+at the start, no ideal at all.
+
+The chapters are the places in between, each held by one champion:
+
+| Chapter | Champion | Ideal |
+|---|---|---|
+| I | The Rusted Sentinel | Order: a world that does not move cannot fall |
+| II | Ysolde, the Ashen Duelist | Glory: a life is worth only as much as it shines |
+| III | The Bellwarden | Memory: nothing should be forgotten, even if remembering drowns the living |
+| IV | Morrow, the Lantern Hunter | Strength: the only law is that the strong survive |
+| V | The Hollow King | Rule: someone must reign, so it may as well be the one who wants it most |
+| VI | The Mirror Wanderer | None: it wears your face and asks what you are fighting for |
+| VII | The Unlit | Rest: the kindest world has no ideals left to fight over |
+
+- A **prologue** opens a new game, and each chapter opens with a card about its place and champion.
+- Before the first fight with each champion there is a short exchange. As each champion falls,
+  they speak their last words.
+- The map shows the **road**: a pip for each chapter, ending at the Hearth, and how many stops are
+  left.
+
 ## The campaign
 
-The story runs over seven chapters. Each one opens with a short card that sets up its region and
-boss. The map header shows the current chapter, how many bosses are down and how many relics you
-have found.
+The map header also shows how many bosses are down and how many relics you have found.
 
 | Chapter | Region | Foes | Boss | Boss reward |
 |---|---|---|---|---|
@@ -97,8 +120,16 @@ Chapter VII ends with two boss nodes:
 - **The Unlit**: the final boss, with three phases. It gets a new set of attacks at half health
   and again at a quarter, and hits harder and faster each time.
 
-Beating the Unlit ends the campaign with an ending screen and your totals (level, time in battle,
-foes felled, parries, ripostes, deaths and relics found).
+Beating the Unlit brings you to the cold Hearth with the last ember in the world, and you choose
+what to do with it. There are three endings:
+
+- **The Shared Flame**: kindle it for everyone, and let people keep arguing over what it is for.
+- **The New Champion**: keep it for your own ideal, and know someone will one day come to take it.
+- **The Long Quiet**: let it go out, and end the war over what it should burn for.
+
+Each ending shows your totals (level, time in battle, foes felled, parries, ripostes, deaths, relics
+found and endings seen). Beat the Unlit again to choose a different one. The title screen shows how
+many endings each save has seen.
 
 ### Beyond the Unlit (post-game)
 
@@ -117,9 +148,27 @@ After the ending, an eighth map region opens: endless procedural floors.
 Each chapter has its own mood: a golden-hour sunset with drifting petals (I), a moonlit night
 with embers rising from the burning palace (II), a crimson moon in the rain (III), a firefly dusk
 over the marsh (IV), a violet lightning storm (V), a bright crystal dawn (VI) and a starfield with
-aurora and shooting stars (VII). Figures are backlit in the chapter's light, the hero wears a
-crimson cloak, perfect parries and ripostes draw a magic circle, and boss phases shift the colour
+aurora and shooting stars (VII). The hero wears a crimson cloak, and boss phases shift the colour
 of the scene (red in phase two, gold in the final boss's last phase). The moods live in `MOODS`.
+
+## Feel
+
+The three core moves each have their own sound and impact, all synthesized (no audio files):
+
+- **Parry**: an edge scrape, a ring of struck steel and a thump, with sparks spraying from the
+  blades, a hit-pause, a camera punch and both fighters pushed apart. Parries chained within about
+  1.5 s climb a pentatonic scale (shown as "Parry ×3"). A **perfect** parry rings brighter and
+  longer, with a fifth above like a bell, shoves the foe instead of you, and slows time for a moment.
+- **Dodge**: a whoosh with cloth and footsteps, dust as you push off and land, and afterimages
+  while you can't be hit. A **close** dodge (started within 200 ms of the blow) plays the blade
+  passing, slows time briefly and muffles the world.
+- **Riposte**: the swing draws letterbox bars in and darkens the scene. The cut lands with a
+  hit-pause, a deep boom, steel dragging through, a long ring-out, a clean cut line, a spray thrown
+  away from you, slow motion and a big camera kick.
+- **Posture break**: the guard shatters into pieces with a crack, a low gong and ringing shards,
+  and the posture bar flashes as it fills.
+
+Phones also vibrate on each of these where the browser supports it.
 
 ## Weapons
 
@@ -148,8 +197,19 @@ they deal big damage and posture damage:
 - **Posture**: parries fill it a lot, perfect parries (the first half of the window) fill it more,
   and landed or blocked hits fill it a little. It drains when you let up. A full bar staggers the
   foe for 2.6 s.
-- **Openings**: hits during a foe's recovery always land. Swing at a foe that's on guard and it may
-  block, knock you back and counter-attack.
+- **Openings and guarding**: what your hit does depends on what the foe is doing when it lands.
+  - *Recovering* after a combo (or flinching): the hit always lands, with 130% posture damage.
+  - *Winding up* an attack: the hit lands with 60% posture damage.
+  - A hit that lands on a lesser foe that is winding up or on guard knocks it out of its swing if
+    the hit's posture damage reaches the foe's poise. Bosses can't be knocked out this way.
+  - *On guard* (standing between attacks): it may block. The chance is the foe's `block` value
+    (0 for hounds up to 65% for the Court Shieldbearer), plus 22% for every hit it has already
+    blocked in that guard, so mashing gets blocked more and more. The streak resets when it attacks.
+    A block does no damage and knocks you back, but still deals 60% posture damage (100% with a heavy
+    weapon: "Guard crushed"). After two blocks in a row, or 35% of the time, it answers with a quick
+    counter.
+  - *Roaring* into a new phase: hits bounce off.
+  - *Staggered*: your next hit is a riposte.
 - **Phase two**: at half health each boss gets faster and adds new attacks. The final boss has a
   third phase at a quarter.
 

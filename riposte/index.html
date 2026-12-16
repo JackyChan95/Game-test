@@ -100,6 +100,21 @@
   .resTitle.win { color:var(--gold); }
   .stats { color:var(--dim); margin:10px 0 18px; line-height:1.7; font-size:15px; }
   .stats b { color:var(--ink); font-weight:400; }
+  #result .panel { background:rgba(8,6,14,.62); border:1px solid rgba(239,230,212,.1); border-radius:14px; padding:20px 16px;
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+  #resSub { color:#e4dac8; line-height:1.5; }
+  .resTitle.talkT { font-size:min(30px, 7.5vw); }
+  .talk { text-align:left; margin:4px auto 16px; max-width:420px; }
+  .talk p { margin:0 0 12px; line-height:1.5; font-style:normal; color:var(--ink); }
+  .talk p b { display:block; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:400; margin-bottom:2px; }
+  .talk p.you b { color:#9fd0ff; }
+  .talk .ideal { text-align:center; color:var(--dim); font-style:italic; margin-bottom:14px; }
+  .choice { text-transform:none; letter-spacing:.04em; font-size:16px; }
+  .route { display:inline-flex; gap:5px; align-items:center; vertical-align:middle; margin-right:6px; }
+  .route i { width:9px; height:9px; border-radius:50%; border:1px solid var(--gold); display:inline-block; }
+  .route i.on { background:var(--gold); }
+  .route i.cur { box-shadow:0 0 0 2px rgba(232,182,90,.35); background:rgba(232,182,90,.5); }
+  .route i.end { border-radius:2px; transform:rotate(45deg); }
   .loot { margin:6px auto 14px; padding:10px 14px; border:1px solid rgba(232,182,90,.35); border-radius:10px; color:var(--ink); background:rgba(232,182,90,.07); line-height:1.6; }
 
   /* ---------- map ---------- */
@@ -184,7 +199,7 @@
 <div id="title" class="overlay">
   <div class="panel">
     <h1>RIPOSTE</h1>
-    <p class="sub">a pocket journey of steel, timing and nerve</p>
+    <p class="sub">seven ideals stand between you and the last flame</p>
     <div id="slots"></div>
     <div class="note" id="saveNote"></div>
     <div class="row">
@@ -239,6 +254,7 @@
     <div class="sub" id="resSub"></div>
     <div id="resLoot"></div>
     <div class="stats" id="resStats"></div>
+    <div id="resChoices"></div>
     <button class="big" id="resPrimary">Continue</button>
     <button class="big ghost" id="resSecondary">Map</button>
   </div>
@@ -676,7 +692,7 @@ const foeDef = f => typeof f === 'string' ? ENEMIES[f] : f;
 const REGIONS = [
   {
     id: 'gate', name: 'The Sunken Gate', sub: 'Where the old road drowns', ch: 'I',
-    lore: 'The road to the belfry drowned long ago. Only the gate still stands, and its warden has never let anyone through.',
+    lore: 'The road to the Hearth begins at a drowned gate. Its Sentinel fights for Order: he believes the world survives only if nothing moves, and he has not let anyone pass in a hundred years.',
     sky: ['#1d1424', '#6b3140', '#d27a4a', '#f2b56c'], sun: '#ffe0aa', sunY: 0.42, ruins: '#2a1b26', rim: '#d29a4a',
     nodes: [
       { t: 'shrine', name: 'Gatehouse Shrine', shop: ['axe'] },
@@ -692,7 +708,7 @@ const REGIONS = [
   },
   {
     id: 'court', name: 'The Ashen Court', sub: 'A palace that never stopped burning', ch: 'II',
-    lore: 'Beyond the gate, a palace burns without being consumed. Its last duelist still dances in the ballroom, waiting for a partner.',
+    lore: 'Past the gate, a palace burns and is never consumed. Ysolde, its last duelist, fights for Glory: a life is worth only as much as it shines, and she would set the whole world dancing in that fire.',
     sky: ['#0b0f1e', '#1d2848', '#4b5a85', '#a7b3cf'], sun: '#eef2ff', sunY: 0.36, ruins: '#151a2c', rim: '#8fb4e8',
     nodes: [
       { t: 'shrine', name: 'Cinder Courtyard', shop: ['axe', 'maul'] },
@@ -708,7 +724,7 @@ const REGIONS = [
   },
   {
     id: 'belfry', name: 'The Drowned Belfry', sub: 'It rings beneath the water', ch: 'III',
-    lore: 'The bell beneath the water tolls for everyone the flood took. Silence it, and the drowned might finally rest.',
+    lore: 'The bell under the water tolls for everyone the flood took. The Bellwarden fights for Memory: nothing should ever be forgotten, even if remembering drowns the living.',
     sky: ['#120a10', '#3a1220', '#7a2a2c', '#c4583c'], sun: '#ffb38a', sunY: 0.5, ruins: '#24101a', rim: '#c9524a',
     nodes: [
       { t: 'shrine', name: 'Drowned Nave', shop: ['axe', 'maul'] },
@@ -724,7 +740,7 @@ const REGIONS = [
   },
   {
     id: 'marsh', name: 'The Lantern Marsh', sub: 'Lights that move when you look away', ch: 'IV',
-    lore: 'The bell is silent, but the marsh is full of lights. Someone is hunting by them, and the trail leads to you.',
+    lore: 'Beyond the belfry the road sinks into marsh. Morrow hunts by lantern light and fights for Strength: the only law worth keeping is that the strong survive. He has picked up your trail.',
     sky: ['#0d1410', '#1f3326', '#4a6a3a', '#d8b060'], sun: '#ffd890', sunY: 0.46, ruins: '#122018', rim: '#ffb84a',
     nodes: [
       { t: 'shrine', name: 'Reed Shrine', shop: ['axe', 'maul'] },
@@ -740,7 +756,7 @@ const REGIONS = [
   },
   {
     id: 'keep', name: 'The Hollow Keep', sub: 'A throne room with no throne', ch: 'V',
-    lore: 'A king with no kingdom and no face holds the keep. His crown is empty, and he wants yours.',
+    lore: 'An empty throne guards the middle of the road. The Hollow King fights for Rule: someone must reign, and it may as well be the one who wants it most. He wants your ember for his crown.',
     sky: ['#07060c', '#1a1030', '#3a2050', '#7a5a9a'], sun: '#e0d4ff', sunY: 0.38, ruins: '#120c1c', rim: '#b08aff',
     nodes: [
       { t: 'shrine', name: 'Outer Bailey', shop: ['axe', 'maul'] },
@@ -756,7 +772,7 @@ const REGIONS = [
   },
   {
     id: 'stair', name: 'The Glass Stair', sub: 'Every step looks back at you', ch: 'VI',
-    lore: 'Every step of the stair reflects the one who climbs it. At the top, your reflection has learned all your tricks.',
+    lore: 'The glass stair reflects whoever climbs it. At the top waits the one champion with no ideal of their own. It wears your face, and it wants to know what you are fighting for.',
     sky: ['#0a0e14', '#1c2a3a', '#4a6a8a', '#c8dcf0'], sun: '#f4faff', sunY: 0.34, ruins: '#101a24', rim: '#c0d4ff',
     nodes: [
       { t: 'shrine', name: 'Foot of the Stair', shop: ['axe', 'maul'] },
@@ -772,7 +788,7 @@ const REGIONS = [
   },
   {
     id: 'hearth', name: 'The Unlit Hearth', sub: 'Where the first flame went out', ch: 'VII',
-    lore: 'At the bottom of everything burns the first flame, the one that lit the bell. It has gone dark, and it is hungry.',
+    lore: 'The road ends here. The first flame has gone dark, and beside it waits the Unlit, who fights for Rest: the kindest world is one with no ideals left to fight over. The champions you defeated are not quite gone.',
     sky: ['#030305', '#100c10', '#2a2020', '#7a6a5a'], sun: '#fff6e0', sunY: 0.52, ruins: '#0a0808', rim: '#f0e6c8',
     nodes: [
       { t: 'shrine', name: 'Cold Ashes', shop: ['axe', 'maul'] },
@@ -807,6 +823,52 @@ const MOODS = {
             clouds: ['#2a1260', '#ff9ad8'], cloudN: 5, stars: 180, aurora: true, horizon: '#ff6ab0', ground: ['#24104a', '#06040e'], fx: ['motes', 'starfall'] },
 };
 REGIONS.forEach(r => Object.assign(r, MOODS[r.id]));
+// ---------- the story ----------
+// Every champion on the road to the Hearth fights for an ideal. Boss nodes speak before the
+// first fight (pre) and as they fall (post).
+const YOU = 'You';
+const TALK = {
+  '0:8': { who: 'The Rusted Sentinel', ideal: 'Order', pre: [
+      ['The Rusted Sentinel', 'Turn back. Every traveller who passed this gate carried something that set the world on fire.'],
+      [YOU, 'I carry an ember. It is all I have.'],
+      ['The Rusted Sentinel', 'Then it is one ember too many. A world that does not move cannot fall.']],
+    post: 'Go, then. But close the gate behind you. Someone should keep the world still.' },
+  '1:8': { who: 'Ysolde, the Ashen Duelist', ideal: 'Glory', pre: [
+      ['Ysolde', 'Another pilgrim for the Hearth! Will you dance? A world should burn bright, even if only for a moment.'],
+      [YOU, 'And when it burns out?'],
+      ['Ysolde', 'Then it was beautiful. Draw.']],
+    post: 'You fight without a single flourish. How dull. How honest.' },
+  '2:8': { who: 'The Bellwarden', ideal: 'Memory', pre: [
+      ['The Bellwarden', 'Every toll is a name. If I stop ringing, they are forgotten.'],
+      [YOU, 'The living are drowning under your bell.'],
+      ['The Bellwarden', 'Better drowned than forgotten.']],
+    post: 'The bell is quiet. Will anyone remember them now? Will you?' },
+  '3:8': { who: 'Morrow, the Lantern Hunter', ideal: 'Strength', pre: [
+      ['Morrow', 'I followed your ember across the whole marsh. Lights draw hunters, pilgrim. That is the only law out here.'],
+      [YOU, 'There are other laws.'],
+      ['Morrow', 'Not ones that last the night.']],
+    post: 'Strong enough, then. Take the road. It will take you too, in the end.' },
+  '4:8': { who: 'The Hollow King', ideal: 'Rule', pre: [
+      ['The Hollow King', 'Kneel, and give the crown its ember. A world without a ruler is a world at war.'],
+      [YOU, 'You are the war.'],
+      ['The Hollow King', 'I am the end of it. Every war ends with someone on a throne.']],
+    post: 'The crown was always empty. I only wanted something to fill it.' },
+  '5:8': { who: 'The Mirror Wanderer', ideal: '?', pre: [
+      ['The Mirror Wanderer', 'You have broken Order, Glory, Memory, Strength and Rule. What is left?'],
+      [YOU, '...'],
+      ['The Mirror Wanderer', 'Exactly. You do not know what you are fighting for. Neither do I. Let us find out.']],
+    post: 'Then carry it, whatever it is. Do not let anyone tell you it was nothing.' },
+  '6:5': { who: 'Echoes', ideal: 'All of them', pre: [
+      ['The Rusted Sentinel', 'An ideal does not die with its champion.'],
+      ['Ysolde', 'We linger in whoever carries the flame.'],
+      ['The Bellwarden', 'Prove that yours is worth more than ours.']],
+    post: 'The echoes fade. The Hearth is very close now.' },
+  '6:8': { who: 'The Unlit', ideal: 'Rest', pre: [
+      ['The Unlit', 'You came all this way to light a world. Every flame I have known began a war over what it should burn for.'],
+      [YOU, 'Then let it burn for everyone.'],
+      ['The Unlit', 'That is an ideal too. Show me it is worth the fire.']],
+    post: '' },
+};
 const CAMPAIGN = 7;   // regions 0..6 are the story; REGIONS[7] is the post-game
 
 // =====================================================================
@@ -974,57 +1036,156 @@ function grantLoot(l, lines) {
 // =====================================================================
 //  Audio (tiny synth, no assets)
 // =====================================================================
-let ac = null, noiseBuf = null;
+let ac = null, noiseBuf = null, bus = null, focusBus = null, route = null, verbIn = null, lowpass = null;
 function initAudio() {
   try {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ac = new AC();
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // Mix: world sounds pass a lowpass (muffled during slow motion); the sound of your own
+    // perfect moments skips it and stays crisp. Both meet in a gentle compressor.
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
+    comp.connect(ac.destination);
+    lowpass = ac.createBiquadFilter(); lowpass.type = 'lowpass'; lowpass.frequency.value = 20000; lowpass.Q.value = 0.7;
+    lowpass.connect(comp);
+    bus = ac.createGain(); bus.gain.value = 0.9; bus.connect(lowpass);
+    focusBus = ac.createGain(); focusBus.gain.value = 0.9; focusBus.connect(comp);
+    route = bus;
+    // A small stone hall (generated impulse response) so ringing steel has a tail.
+    const len = Math.floor(ac.sampleRate * 1.8), ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const b = ir.getChannelData(ch); for (let i = 0; i < len; i++) b[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    const verb = ac.createConvolver(); verb.buffer = ir;
+    const vg = ac.createGain(); vg.gain.value = 0.3;
+    verbIn = ac.createGain(); verbIn.connect(verb).connect(vg).connect(comp);
   } catch (e) { ac = null; }
 }
-function tone(type, f0, f1, dur, vol, delay = 0) {
+// Send a voice to the mix, with an optional stereo position and reverb send.
+function out(node, pan = 0, wet = 0) {
+  let n = node;
+  if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; }
+  n.connect(route || ac.destination);
+  if (wet && verbIn) { const sg = ac.createGain(); sg.gain.value = wet; n.connect(sg).connect(verbIn); }
+}
+function tone(type, f0, f1, dur, vol, delay = 0, wet = 0, pan = 0) {
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); out(g, pan, wet); o.start(t); o.stop(t + dur + 0.02);
 }
-function noise(dur, vol, ftype, f0, f1) {
-  const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = noiseBuf; f.type = ftype; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + dur);
+function noise(dur, vol, ftype, f0, f1, delay = 0, wet = 0, pan = 0, q = 1) {
+  const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; s.loop = true; f.type = ftype; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g); out(g, pan, wet); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
 }
-function sfx(name) {
+// Air moving: band-passed noise that swells and fades, optionally sweeping across the stereo field.
+function whoosh(dur, vol, f0, f1, delay = 0, pan0 = 0, pan1 = 0, q = 1.4) {
+  const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g);
+  let n = g;
+  if ((pan0 || pan1) && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.setValueAtTime(pan0, t); p.pan.linearRampToValueAtTime(pan1, t + dur); g.connect(p); n = p; }
+  n.connect(route || ac.destination);
+  s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+}
+// Struck steel: the inharmonic partials of a bar or blade, each doubled and detuned so it shimmers.
+function metal(f, dur, vol, delay = 0, wet = 0.3, pan = 0) {
+  for (const [r, a, d] of [[1, 1, 1], [2.76, 0.55, 0.7], [5.4, 0.32, 0.45], [8.93, 0.18, 0.3]]) {
+    if (f * r > 16000) continue;
+    for (const det of [-5, 5]) {
+      const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f * r; o.detune.value = det;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * a * 0.5, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur * d);
+      o.connect(g); out(g, pan, wet); o.start(t); o.stop(t + dur * d + 0.02);
+    }
+  }
+}
+// Muffle the world for a moment (slow motion), then open back up.
+function muffle(ms, to = 800) {
+  if (!ac || !lowpass || !save.sound) return;
+  const t = ac.currentTime, f = lowpass.frequency;
+  f.cancelScheduledValues(t); f.setValueAtTime(Math.max(to, f.value), t);
+  f.setTargetAtTime(to, t, 0.015); f.setTargetAtTime(20000, t + ms / 1000, 0.08);
+}
+const FOCUS = { perfect: 1, evade: 1, ripostedraw: 1, riposte: 1, break: 1 };
+function sfx(name, o = {}) {
   if (!ac || !save.sound) return;
+  route = FOCUS[name] ? focusBus : bus;
   try {
     switch (name) {
-      case 'parry': tone('square', 2100, 1500, 0.22, 0.07); tone('triangle', 3100, 2400, 0.3, 0.06); noise(0.08, 0.25, 'highpass', 3000, 6000); break;
-      case 'perfect': tone('square', 2500, 1800, 0.3, 0.07); tone('triangle', 3700, 2900, 0.4, 0.06); tone('sine', 1250, 1200, 0.5, 0.08); noise(0.1, 0.3, 'highpass', 3000, 7000); break;
+      case 'parry': {           // a clean deflection: edge scrape, a ring, the weight of the blow
+        const p = o.pitch || 1;
+        noise(0.035, 0.32, 'highpass', 5000, 9000, 0, 0.1);
+        noise(0.09, 0.2, 'bandpass', 2600, 1400, 0, 0.15, 0, 2);
+        metal(1500 * p, 0.55, 0.11, 0, 0.3);
+        tone('sine', 240, 110, 0.09, 0.28);
+        break;
+      }
+      case 'perfect': {         // brighter and longer, a fifth above like a bell, a deep thump under it
+        const p = o.pitch || 1;
+        noise(0.03, 0.38, 'highpass', 6000, 11000, 0, 0.1);
+        noise(0.12, 0.22, 'bandpass', 3200, 1600, 0, 0.2, 0, 2.5);
+        metal(1800 * p, 1.15, 0.13, 0, 0.45);
+        metal(1800 * p * 1.5, 0.75, 0.05, 0.004, 0.45);
+        tone('sine', 190, 55, 0.24, 0.42);
+        tone('sine', 5200 * p, 5200 * p, 0.05, 0.025, 0.01);
+        break;
+      }
+      case 'dodge':             // body through air, cloth snapping, feet landing
+        whoosh(0.24, 0.3, 500, 2400, 0, 0, -0.35);
+        noise(0.05, 0.12, 'lowpass', 1300, 500);
+        noise(0.05, 0.1, 'lowpass', 1000, 400, 0.07);
+        noise(0.08, 0.13, 'lowpass', 500, 180, 0.2);
+        break;
+      case 'evade':             // the blade passes where you were
+        whoosh(0.2, 0.45, 3800, 500, 0, 0.6, -0.6, 2);
+        if (o.close) { metal(3400, 0.2, 0.025, 0.02, 0.25); tone('sine', 120, 45, 0.4, 0.26); }
+        break;
+      case 'ripostedraw':       // you see the opening and step in
+        whoosh(0.22, 0.3, 300, 3200, 0, -0.2, 0.3, 1.2);
+        metal(2600, 0.3, 0.03, 0.12, 0.25);
+        break;
+      case 'riposte':           // boom, give, steel dragging through, a long ring-out in the hall
+        tone('sine', 150, 32, 0.75, 0.6, 0, 0.35);
+        noise(0.4, 0.6, 'lowpass', 2800, 120, 0, 0.3);
+        noise(0.28, 0.25, 'bandpass', 3500, 900, 0.02, 0.25, 0.2, 3);
+        metal(700, 1.7, 0.06, 0.03, 0.6, 0.2);
+        tone('triangle', 65, 40, 0.5, 0.2, 0.06);
+        break;
+      case 'break':             // the guard shatters: a crack, a low gong, shards ringing out
+        noise(0.06, 0.5, 'highpass', 3000, 7000, 0, 0.2);
+        metal(220, 1.4, 0.09, 0, 0.5, 0.25);
+        for (let i = 0; i < 6; i++) metal(rnd(2600, 5200), 0.25, 0.018, 0.03 + i * 0.035, 0.3, rnd(-0.3, 0.5));
+        tone('sine', 90, 40, 0.9, 0.35);
+        break;
       case 'hit': noise(0.12, 0.4, 'lowpass', 2200, 300); tone('sine', 160, 60, 0.15, 0.25); break;
       case 'heavyhit': noise(0.2, 0.5, 'lowpass', 1600, 120); tone('sine', 110, 40, 0.25, 0.35); break;
       case 'hurt': noise(0.2, 0.45, 'lowpass', 1400, 150); tone('sawtooth', 110, 50, 0.25, 0.12); break;
-      case 'swing': noise(0.14, 0.18, 'bandpass', 900, 2600); break;
-      case 'heavyswing': noise(0.3, 0.22, 'bandpass', 400, 1400); break;
-      case 'dodge': noise(0.2, 0.14, 'bandpass', 500, 1400); break;
-      case 'block': tone('square', 900, 700, 0.12, 0.05); noise(0.06, 0.2, 'bandpass', 1800, 1200); break;
+      case 'swing': whoosh(0.14, 0.22, 900, 2600); break;
+      case 'heavyswing': whoosh(0.3, 0.26, 400, 1400); break;
+      case 'block': metal(900, 0.2, 0.05, 0, 0.15); noise(0.06, 0.2, 'bandpass', 1800, 1200); break;
       case 'glint': tone('sine', 2600, 2600, 0.09, 0.05); break;
       case 'peril': tone('sawtooth', 220, 180, 0.35, 0.07); tone('sawtooth', 233, 190, 0.35, 0.05); break;
-      case 'break': tone('sine', 90, 45, 1.0, 0.35); tone('square', 1600, 900, 0.35, 0.06); noise(0.3, 0.3, 'lowpass', 3000, 200); break;
-      case 'riposte': noise(0.3, 0.5, 'lowpass', 3000, 120); tone('sine', 120, 40, 0.5, 0.35); break;
-      case 'heal': tone('sine', 520, 780, 0.4, 0.06); tone('sine', 780, 1040, 0.5, 0.04, 0.12); break;
-      case 'roar': tone('sawtooth', 70, 40, 1.2, 0.18); noise(1.0, 0.25, 'lowpass', 600, 100); break;
+      case 'heal': tone('sine', 520, 780, 0.4, 0.06, 0, 0.2); tone('sine', 780, 1040, 0.5, 0.04, 0.12, 0.2); break;
+      case 'roar': tone('sawtooth', 70, 40, 1.2, 0.18, 0, 0.3); noise(1.0, 0.25, 'lowpass', 600, 100, 0, 0.3); break;
       case 'fire': noise(0.35, 0.25, 'bandpass', 600, 2000); break;
-      case 'win': [0, .14, .28].forEach((d, i) => tone('triangle', [392, 523, 659][i], [392, 523, 659][i], 0.9, 0.06, d)); break;
-      case 'small': tone('triangle', 523, 523, 0.25, 0.05); tone('triangle', 784, 784, 0.4, 0.05, 0.1); break;
-      case 'lose': tone('sine', 220, 110, 1.4, 0.15); break;
-      case 'level': tone('sine', 660, 990, 0.3, 0.06); break;
-      case 'rest': tone('sine', 330, 330, 0.8, 0.06); tone('sine', 495, 495, 0.9, 0.04, 0.2); break;
+      case 'win': [0, .14, .28].forEach((d, i) => tone('triangle', [392, 523, 659][i], [392, 523, 659][i], 0.9, 0.06, d, 0.3)); break;
+      case 'small': tone('triangle', 523, 523, 0.25, 0.05, 0, 0.2); tone('triangle', 784, 784, 0.4, 0.05, 0.1, 0.2); break;
+      case 'lose': tone('sine', 220, 110, 1.4, 0.15, 0, 0.3); break;
+      case 'level': tone('sine', 660, 990, 0.3, 0.06, 0, 0.2); break;
+      case 'rest': tone('sine', 330, 330, 0.8, 0.06, 0, 0.3); tone('sine', 495, 495, 0.9, 0.04, 0.2, 0.3); break;
     }
-  } catch (e) {}
+  } catch (e) { if (window.__sfxDebug) { route = bus; throw e; } }
+  route = bus;
 }
 const buzz = ms => { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
 
@@ -1035,6 +1196,7 @@ const cv = $('#c'), cx = cv.getContext('2d');
 const controls = $('#controls');
 const L = { W: 0, H: 0, dpr: 1, ground: 0, S: 1, px: 0, bx: 0, wide: false };
 let bgCanvas = null, bgFor = null;
+const BG_PAD = 48;      // the backdrop extends past the screen so camera kicks never reveal its edge
 
 const G = {
   running: false, paused: false, over: false, def: null, regionIdx: 0, nodeIdx: 0, node: null, mode: MODES.guided,
@@ -1199,6 +1361,15 @@ function buildBackground() {
   const vg = c.createRadialGradient(W / 2, Ht * 0.45, Math.min(W, Ht) * 0.35, W / 2, Ht * 0.45, Math.max(W, Ht) * 0.8);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,0.45)');
   c.fillStyle = vg; c.fillRect(0, 0, W, Ht);
+  const Mp = Math.round(BG_PAD * L.dpr), w = cv.width, h = cv.height, src = bgCanvas;
+  const pc = document.createElement('canvas'); pc.width = w + 2 * Mp; pc.height = h + 2 * Mp;
+  const q = pc.getContext('2d');
+  q.drawImage(src, Mp, Mp);
+  q.drawImage(src, 0, 0, 1, h, 0, Mp, Mp, h); q.drawImage(src, w - 1, 0, 1, h, Mp + w, Mp, Mp, h);
+  q.drawImage(src, 0, 0, w, 1, Mp, 0, w, Mp); q.drawImage(src, 0, h - 1, w, 1, Mp, Mp + h, w, Mp);
+  q.drawImage(src, 0, 0, 1, 1, 0, 0, Mp, Mp); q.drawImage(src, w - 1, 0, 1, 1, Mp + w, 0, Mp, Mp);
+  q.drawImage(src, 0, h - 1, 1, 1, 0, Mp + h, Mp, Mp); q.drawImage(src, w - 1, h - 1, 1, 1, Mp + w, Mp + h, Mp, Mp);
+  bgCanvas = pc;
 }
 
 // ---------- ambient weather: petals, embers, rain, fireflies, sparkles, lightning, shooting stars ----------
@@ -1307,6 +1478,9 @@ function startFight(r, n) {
   G.regionIdx = r; G.nodeIdx = n; G.node = node; G.mode = MODES[save.mode];
   G.queue = node.foes.map(foeDef);
   save.here = { r, n }; save.region = r; persist();
+  Object.assign(G, { slow: 0, slowK: 1, zoom: 0, zoomTo: 0, zoomHold: 0, zx: 0, zy: 0, kAmpX: 0, kAmpY: 0, kT: 9999,
+    bars: 0, barsHold: 0, dim: 0, dimTo: 0, dimHold: 0, chain: 0, chainT: -9999 });
+  P.after = []; P.kb = 0; P.afterT = 0;
   Object.assign(G, { running: true, paused: false, over: false, time: 0, hitstop: 0, timeScale: 1, shake: 0, flash: 0,
     buffer: null, particles: [], texts: [], waves: [], endTimer: 0, outcome: null, lowStFlash: 0, foeIdx: 0, nextFoe: 0, earned: 0 });
   G.stats = { parries: 0, perfect: 0, dodges: 0, ripostes: 0, taken: 0, staggers: 0, kills: 0 };
@@ -1327,7 +1501,7 @@ function setFoe(i) {
   Object.assign(B, { hp: d.hp, dispHp: d.hp, posture: 0, postWait: 0, state: 'intro', t: 0, phase: 1, phasePending: false,
     speed: 1, atk: null, hi: 0, struck: false, strikeT: 0, fromAng: 30, fromOff: 0, lastAtk: null, repeat: 0,
     blockStreak: 0, counterNext: false, idleDur: 0, flash: 0, trail: null, glinted: false, glintT: 0, alpha: 0, peril: 0,
-    introDur: d.boss ? 1700 : 1000, recDur: 0 });
+    introDur: d.boss ? 1700 : 1000, recDur: 0, kb: 0, postFlash: 0 });
   G.banner = d.boss ? { big: d.name, small: d.title, t: 0, dur: 2400 }
     : { big: d.name, small: G.queue.length > 1 ? `Foe ${i + 1} of ${G.queue.length}` : '', t: 0, dur: 1500 };
 }
@@ -1394,14 +1568,15 @@ function tryAction(act) {
       if (!free && !chain) return false;
       if (!spend(W.cost)) return true;
       P.combo = chain ? P.combo + 1 : 0;
-      setP('attack'); sfx(W.cost >= 20 ? 'heavyswing' : 'swing');
+      setP('attack');
+      if (B.state === 'stagger' && !chain) riposteWindup(); else sfx(W.cost >= 20 ? 'heavyswing' : 'swing');
       return true;
     }
     case 'dodge': {
       const ok = free || (s === 'attack' && P.hitDone) || (s === 'recoil' && t > 100) || (s === 'parry' && t > parryWin());
       if (!ok) return false;
       if (!spend(W.dodge)) return true;
-      setP('dodge'); sfx('dodge');
+      setP('dodge'); sfx('dodge'); dust(L.px, 7, 1);
       return true;
     }
     case 'parry': {
@@ -1437,7 +1612,13 @@ function updatePlayer(dt) {
     }
     case 'parry':   if (P.t >= PLAYER.parryT) setP('idle'); break;
     case 'parryOk': if (P.t >= PLAYER.parryOkT) setP('idle'); break;
-    case 'dodge':   if (P.t >= PLAYER.dodgeT) setP('idle'); break;
+    case 'dodge':
+      if (P.t <= G.mode.iframe + 40 && G.time - P.afterT > 28) {
+        P.afterT = G.time; const ps = playerPose(); ps.trail = null; P.after.push({ pose: ps, life: 220 });
+      }
+      if (!P.hitDone && P.t >= PLAYER.dodgeT * 0.5) { P.hitDone = true; dust(L.px - 78 * L.S, 5, -1); }
+      if (P.t >= PLAYER.dodgeT) setP('idle');
+      break;
     case 'hurt':    if (P.t >= PLAYER.hurtT) setP('idle'); break;
     case 'down':    if (P.t >= PLAYER.downT) setP('idle'); break;
     case 'recoil':  if (P.t >= PLAYER.recoilT) setP('idle'); break;
@@ -1471,10 +1652,9 @@ function playerStrike(a) {
       B.posture = 0;
       damageBoss(rdmg, cp, true);
       if (B.state !== 'dead') { B.state = 'recover'; B.t = 0; B.recDur = 700; B.fromAng = 110; B.fromOff = -10; }
-      G.hitstop = Math.max(G.hitstop, 200); G.shake = 16; G.flash = 120; G.flashCol = '#ffd27a';
+      G.hitstop = Math.max(G.hitstop, 230); G.shake = 4; G.flash = 110; G.flashCol = '#ffffff';
       floatText('RIPOSTE', L.bx, L.ground - 190 * L.S, '#ffd27a', 30);
-      G.waves.push({ kind: 'circle', x: L.bx, y: L.ground - 4 * L.S, r0: 110 * L.S, life: 900, max: 900, col: '#ff6a9a' });
-      sfx('riposte'); buzz(60);
+      riposteFx(cp);
       break;
     }
     case 'idle': {
@@ -1526,13 +1706,16 @@ function damageBoss(dmg, at, big, heavy) {
 function addPosture(n) {
   if (B.state === 'stagger' || B.state === 'dead') return;
   B.posture = Math.min(G.def.posture, B.posture + n * (rel('crown') ? 1.25 : 1));
-  B.postWait = 1600;
+  B.postWait = 1600; B.postFlash = 180;
   if (B.posture >= G.def.posture) breakPosture();
 }
 
 function breakPosture() {
   B.state = 'stagger'; B.t = 0; B.atk = null; B.peril = 0;
-  G.hitstop = 140; G.shake = 12; G.flash = 90; G.flashCol = '#ffe2a0';
+  G.hitstop = 140; G.shake = 5; G.flash = 90; G.flashCol = '#ffe2a0';
+  const bxp = L.bx, byp = L.ground - 90 * L.S * Math.min(G.def.scale, 1.3);
+  for (let i = 0; i < 18; i++) { const a = rnd(-Math.PI, 0.2), sp = rnd(150, 520); particle(bxp, byp, Math.cos(a) * sp, Math.sin(a) * sp, rnd(500, 1000), i % 3 ? '#fff3c8' : '#e8b65a', rnd(3, 6), 1100, 'shard'); }
+  kick(12, 4); punch(0.04, bxp, byp); B.kb = 20;
   floatText('POSTURE BROKEN', L.bx, L.ground - 210 * L.S, '#ffd27a', 22);
   sfx('break'); buzz([30, 40, 30]);
 }
@@ -1649,22 +1832,20 @@ function resolveBossHit(h) {
     if (rel('shard')) P.st = Math.min(P.maxSt, P.st + 15);
     floatText('Evaded', L.px - 30 * L.S, L.ground - 150 * L.S, '#cfe4ff', 15);
     if (an.proj) sparks(L.px - 40 * L.S, cp.y, 8, d.pal.rim);
-    sfx('swing');
+    evadeFx(P.t < 200);
     return;
   }
   if (P.state === 'parry' && P.t <= parryWin()) {
     if (h.t === 'p') { floatText("Can't parry!", L.px, L.ground - 170 * L.S, '#ff6a5a', 16); playerHit(dmg, true); return; }
     const perfect = P.t <= parryWin() * 0.45;
     G.stats.parries++; if (perfect) G.stats.perfect++;
-    if (perfect) G.waves.push({ kind: 'circle', x: cp.x, y: L.ground - 4 * L.S, r0: 62 * L.S, life: 650, max: 650, col: '#ffe48a' });
     if (perfect && rel('bellshard') && P.hp < P.maxHp) { const hb = Math.max(1, Math.round(P.maxHp * 0.04)); P.hp = Math.min(P.maxHp, P.hp + hb); floatText('+' + hb, L.px, L.ground - 150 * L.S, '#9fe39a', 15); }
     setP('parryOk');
     P.st = Math.min(P.maxSt, P.st + 6);
-    sparks(cp.x, cp.y, perfect ? 34 : 22, perfect ? '#fff6d0' : '#ffd27a');
-    G.hitstop = perfect ? 110 : 80; G.shake = Math.max(G.shake, perfect ? 7 : 5);
-    G.flash = perfect ? 70 : 40; G.flashCol = '#fff3c8';
-    floatText(perfect ? 'PERFECT' : 'Parry', cp.x, cp.y - 50 * L.S, perfect ? '#fff6d0' : '#ffd27a', perfect ? 22 : 17);
-    sfx(perfect ? 'perfect' : 'parry'); buzz(perfect ? 25 : 15);
+    const chain = parryFx(cp, perfect);
+    G.hitstop = perfect ? 120 : 75; G.shake = Math.max(G.shake, perfect ? 3 : 2);
+    G.flash = perfect ? 60 : 30; G.flashCol = '#fff3c8';
+    floatText((perfect ? 'PERFECT' : 'Parry') + (chain > 1 ? ` ×${chain}` : ''), cp.x, cp.y - 50 * L.S, perfect ? '#fff6d0' : '#ffd27a', perfect ? 22 : 17);
     addPosture(d.parryPost * P.w.parryPost * (perfect ? 1.2 : 1));
     return;
   }
@@ -1711,13 +1892,83 @@ function sparks(x, y, n, col) {
 }
 function floatText(text, x, y, col, size) { G.texts.push({ text, x, y, col, size, life: 900, max: 900 }); }
 
+// ---------- impact feel: slow motion, camera punch and kick, letterbox, dust and sparks ----------
+function slowmo(ms, k) { if (G.slow <= 0 || k <= G.slowK) G.slowK = k; G.slow = Math.max(G.slow, ms); }
+function punch(z, x, y, hold = 0) { if (z >= G.zoomTo) { G.zoomTo = z; G.zx = x; G.zy = y; } G.zoomHold = Math.max(G.zoomHold, hold); }
+function kick(x, y = 0) { if (Math.abs(x) + Math.abs(y) >= (Math.abs(G.kAmpX) + Math.abs(G.kAmpY)) * Math.exp(-G.kT / 90)) { G.kAmpX = x; G.kAmpY = y; G.kT = 0; } }
+function cinema(ms, dim) { G.barsHold = Math.max(G.barsHold, ms); G.dimHold = Math.max(G.dimHold, ms); G.dimTo = Math.max(G.dimTo, dim); }
+function camUpdate(real) {
+  if (G.zoomHold > 0) G.zoomHold -= real; else G.zoomTo *= Math.exp(-real / 170);
+  G.zoom += (G.zoomTo - G.zoom) * (1 - Math.exp(-real / 40));
+  G.kT += real;
+  if (G.barsHold > 0) G.barsHold -= real;
+  G.bars += ((G.barsHold > 0 ? 1 : 0) - G.bars) * (1 - Math.exp(-real / 70));
+  if (G.dimHold > 0) G.dimHold -= real; else G.dimTo *= Math.exp(-real / 120);
+  G.dim += (G.dimTo - G.dim) * (1 - Math.exp(-real / 60));
+  if (G.slow > 0) G.slow -= real;
+}
+function dust(x, n, dir) {
+  for (let i = 0; i < n; i++) particle(x + rnd(-12, 12) * L.S, L.ground - rnd(0, 5) * L.S, dir * rnd(30, 170), -rnd(10, 70), rnd(380, 650), '#d9cbbd', rnd(3, 6), 0, 'puff');
+}
+const LADDER = [0, 2, 4, 7, 9, 12];      // chained parries climb a pentatonic scale
+function parryFx(cp, perfect) {
+  G.chain = G.time - G.chainT < 1500 ? G.chain + 1 : 1; G.chainT = G.time;
+  sfx(perfect ? 'perfect' : 'parry', { pitch: Math.pow(2, LADDER[Math.min(G.chain, LADDER.length) - 1] / 12) });
+  for (let i = 0; i < (perfect ? 34 : 20); i++) {           // sparks fly up and out from the meeting blades
+    const a = rnd(-Math.PI * 0.95, -Math.PI * 0.05), sp = rnd(220, perfect ? 820 : 620);
+    particle(cp.x, cp.y, Math.cos(a) * sp, Math.sin(a) * sp, rnd(160, 420), i % 4 === 0 ? '#ffffff' : i % 3 ? '#ffe39a' : '#ffad4a', rnd(1.4, 2.4), 1100, 'spark');
+  }
+  for (let i = 0; i < (perfect ? 8 : 4); i++) particle(cp.x, cp.y, rnd(-160, 160), rnd(-260, -60), rnd(600, 1100), '#ffb347', rnd(1.2, 2), 900, 'dot');
+  particle(cp.x, cp.y, 0, 0, perfect ? 150 : 100, '#ffffff', perfect ? 46 : 30, 0, 'flare');
+  G.waves.push({ kind: 'ring', x: cp.x, y: cp.y, r: 6 * L.S, life: perfect ? 220 : 160, max: perfect ? 220 : 160, col: '#fff6dc' });
+  P.kb = perfect ? 5 : 10; B.kb = Math.max(B.kb, perfect ? 16 : 8);   // a perfect parry shoves them, not you
+  kick(perfect ? 8 : 5);
+  punch(perfect ? 0.04 : 0.016, cp.x, cp.y);
+  if (perfect) slowmo(170, 0.3);
+  buzz(perfect ? [14, 30, 22] : 18);
+  return G.chain;
+}
+function evadeFx(close) {
+  sfx('evade', { close });
+  for (let i = 0; i < 6; i++) particle(L.px + rnd(-10, 50) * L.S, L.ground - rnd(30, 125) * L.S, -rnd(900, 1400), 0, rnd(110, 180), '#eef4ff', rnd(1, 1.8), 0, 'spark');
+  if (close) { slowmo(220, 0.32); muffle(260); punch(0.022, L.px - 40 * L.S, L.ground - 70 * L.S); }
+  buzz(10);
+}
+function riposteWindup() {
+  sfx('ripostedraw');
+  const t = P.w.hits[0].hit;
+  cinema(t + 650, 0.4);
+  punch(0.05, (L.px + L.bx) / 2, L.ground - 80 * L.S, t);
+}
+function riposteFx(cp) {
+  sfx('riposte'); muffle(420, 1400);
+  slowmo(420, 0.3); kick(20, 7); punch(0.085, cp.x, cp.y, 140); cinema(650, 0.5);
+  B.kb = 46;
+  particle(cp.x, cp.y, 0, 0, 320, '#ffffff', 150, 0, 'slash');        // the cut
+  for (let i = 0; i < 40; i++) {                                        // thrown away from you
+    const a = rnd(-0.9, 0.35), sp = rnd(200, 760);
+    particle(cp.x, cp.y, Math.cos(a) * sp, Math.sin(a) * sp - 120, rnd(400, 1000), i % 5 ? '#c4202e' : '#ff5a4a', rnd(2, 4.2), 1000, 'dot');
+  }
+  for (let i = 0; i < 14; i++) { const a = rnd(-Math.PI, 0), sp = rnd(300, 900); particle(cp.x, cp.y, Math.cos(a) * sp, Math.sin(a) * sp, rnd(150, 350), i % 2 ? '#ffffff' : '#ffe39a', rnd(1.4, 2.2), 900, 'spark'); }
+  buzz([50, 40, 90]);
+}
+
 function updateFx(dt) {
   const s = dt / 1000;
-  for (const p of G.particles) { p.life -= dt; p.vy += p.grav * s; p.x += p.vx * s; p.y += p.vy * s; if (p.y > L.ground + 4 && p.kind === 'dot') { p.y = L.ground + 4; p.vy *= -0.2; p.vx *= 0.6; } }
+  const drag = Math.exp(-dt / 220);
+  for (const p of G.particles) {
+    p.life -= dt; p.vy += p.grav * s; p.x += p.vx * s; p.y += p.vy * s;
+    if (p.kind === 'puff') { p.vx *= drag; p.vy *= drag; }
+    if (p.y > L.ground + 4 && (p.kind === 'dot' || p.kind === 'shard')) { p.y = L.ground + 4; p.vy *= -0.25; p.vx *= 0.6; }
+  }
+  for (const a of P.after) a.life -= dt;
+  if (P.after.length) P.after = P.after.filter(a => a.life > 0);
+  P.kb *= Math.exp(-dt / 110); B.kb *= Math.exp(-dt / 170);
+  if (B.postFlash > 0) B.postFlash -= dt;
   G.particles = G.particles.filter(p => p.life > 0);
   for (const t of G.texts) { t.life -= dt; t.y -= 28 * s; }
   G.texts = G.texts.filter(t => t.life > 0);
-  for (const w of G.waves) { w.life -= dt; if (w.kind !== 'circle') w.r += 520 * L.S * s; }
+  for (const w of G.waves) { w.life -= dt; w.r += 520 * L.S * s; }
   G.waves = G.waves.filter(w => w.life > 0);
   if (B.trail) { B.trail.life -= dt; if (B.trail.life <= 0) B.trail = null; }
 }
@@ -1734,7 +1985,8 @@ function frame(now) {
     if (G.banner) { G.banner.t += real; if (G.banner.t > G.banner.dur) G.banner = null; }
     let dt;
     if (G.hitstop > 0) { G.hitstop -= real; dt = 0; }
-    else dt = real * G.timeScale;
+    else dt = real * G.timeScale * (G.slow > 0 ? G.slowK : 1);
+    camUpdate(real);
     if (dt > 0) {
       G.time += dt;
       updatePlayer(dt);
@@ -1807,6 +2059,7 @@ function bossPose() {
     }
   }
   if (B.trail) pose.trail = { a0: B.trail.a0, a1: B.trail.a1, alpha: B.trail.life / 220 };
+  pose.offX -= B.kb || 0;
   pose.flash = B.flash > 0;
   return pose;
 }
@@ -1845,6 +2098,7 @@ function playerPose() {
     case 'heal': { pose.wa = 75; pose.lean = 4; pose.crouch = 0.12; pose.flask = true; pose.flaskK = clamp(t / PLAYER.healAt, 0, 1); break; }
     case 'dead': { const k = clamp(t / 1200, 0, 1); pose.wa = 110; pose.crouch = 0.6 + 0.4 * k; pose.lean = -25 - 45 * k; pose.alpha = 1 - 0.7 * k; break; }
   }
+  pose.offX -= P.kb || 0;
   pose.flash = P.flash > 0;
   return pose;
 }
@@ -1852,6 +2106,7 @@ function playerPose() {
 // =====================================================================
 //  Figure drawing
 // =====================================================================
+const AFTER_PAL = { body: '#6a88d8', rim: '#dfe8ff', eye: '#dfe8ff' };
 const P_PAL = { body: '#22305e', rim: '#fff0d0', eye: '#7fe6ff', cloak: '#d02a44', cloakIn: '#7a1030' };
 // Mix two #rrggbb colours.
 const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
@@ -1877,9 +2132,6 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
 
   c.save(); c.globalAlpha = pose.alpha * 0.45; c.fillStyle = '#000';
   c.beginPath(); c.ellipse(0, 1, 26 + (heavy || giant ? 10 : 0), 4, 0, 0, Math.PI * 2); c.fill(); c.restore();
-  // backlight: a soft glow in the chapter's light colour around the whole figure
-  const reg = REGIONS[G.regionIdx] || REGIONS[0];
-  c.shadowColor = (reg.light || pal.rim) + 'cc'; c.shadowBlur = 12 * L.dpr * Math.min(1.4, L.S);
 
   if (build === 'player' || slim) {
     const sway = Math.sin(G.time / 300) * 3 + (pose.offX < 0 ? 6 : 0);
@@ -1944,9 +2196,7 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
     c.beginPath(); c.arc(1, headY + 2, hr, 0, Math.PI * 2); c.fill();
   }
   c.fillStyle = pal.eye; c.globalAlpha = pose.alpha * (pose.flash ? 0 : 1);
-  c.shadowColor = pal.eye; c.shadowBlur = 8 * L.dpr;
   c.fillRect(hr * 0.25, headY - 1.5 + (thrall ? 2 : 0), hr * 0.6, 2.2);
-  c.shadowColor = (reg.light || pal.rim) + 'cc'; c.shadowBlur = 12 * L.dpr * Math.min(1.4, L.S);
   c.globalAlpha = pose.alpha;
 
   const a = rad(pose.wa);
@@ -1957,11 +2207,8 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   if (pose.trail && pose.trail.alpha > 0) {
     const r = weaponLen(weapon) * 0.9 + armLen * 0.7;
     const a0 = rad(pose.trail.a0), a1 = rad(pose.trail.a1);
-    const tc = build === 'player' ? '#7fe6ff' : pal.rim, wide = weapon === 'hammer' || weapon === 'maul' ? 22 : 13;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.shadowBlur = 0;
-    c.globalAlpha = pose.alpha * 0.45 * pose.trail.alpha; c.strokeStyle = tc; c.lineWidth = wide;
-    c.beginPath(); c.arc(shx, shy, r, Math.min(a0, a1), Math.max(a0, a1)); c.stroke();
-    c.globalAlpha = pose.alpha * 0.9 * pose.trail.alpha; c.strokeStyle = '#ffffff'; c.lineWidth = wide * 0.25;
+    c.save(); c.globalAlpha = pose.alpha * 0.5 * pose.trail.alpha;
+    c.strokeStyle = build === 'player' ? '#f4f0e8' : pal.rim; c.lineWidth = weapon === 'hammer' || weapon === 'maul' ? 18 : 10; c.lineCap = 'round';
     c.beginPath(); c.arc(shx, shy, r, Math.min(a0, a1), Math.max(a0, a1)); c.stroke();
     c.restore();
   }
@@ -1983,7 +2230,6 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
     c.beginPath(); c.arc(fx, fy, 4.5, 0, Math.PI * 2); c.fill(); c.globalAlpha = pose.alpha;
   }
 
-  c.shadowBlur = 0;
   if (weapon) drawWeapon(c, hx, hy, a, weapon, pal, opt.capture);
   c.restore();
   c.restore();
@@ -2139,6 +2385,7 @@ function drawHUDInner(c) {
   c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(pcx - pwid / 2, py, pwid, 5);
   c.fillStyle = B.state === 'stagger' ? '#fff3c8' : pfrac > 0.75 ? '#ff9b4a' : '#e8b65a';
   c.fillRect(pcx - pwid / 2 * pfrac, py, pwid * pfrac, 5);
+  if (B.postFlash > 0) { c.fillStyle = `rgba(255,255,255,${(B.postFlash / 180 * 0.85).toFixed(3)})`; c.fillRect(pcx - pwid / 2 * pfrac - 1, py - 1, pwid * pfrac + 2, 7); }
   c.fillStyle = 'rgba(239,230,212,.6)'; c.fillRect(pcx - 0.5, py - 2, 1, 9);
 }
 
@@ -2147,8 +2394,12 @@ function render() {
   c.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
   if (!G.running) { renderBackdrop(c); return; }
   c.save();
+  // camera: a punch-in toward the action, a damped directional kick, and a little shake
+  if (G.zoom > 0.0005) { const z = 1 + G.zoom; c.translate(G.zx, G.zy); c.scale(z, z); c.translate(-G.zx, -G.zy); }
+  const kd = Math.exp(-G.kT / 90);
+  c.translate(G.kAmpX * kd * Math.cos(G.kT / 16), G.kAmpY * kd * Math.cos(G.kT / 13));
   if (G.shake > 0) c.translate(rnd(-G.shake, G.shake) * 0.5, rnd(-G.shake, G.shake) * 0.5);
-  if (bgCanvas) c.drawImage(bgCanvas, 0, 0, L.W, L.H);
+  if (bgCanvas) c.drawImage(bgCanvas, -BG_PAD, -BG_PAD, L.W + 2 * BG_PAD, L.H + 2 * BG_PAD);
   ambient(c);
   const d = G.def;
   // boss phases change the mood: phase two burns red, the final phase breaks into gold
@@ -2161,20 +2412,12 @@ function render() {
     c.fillStyle = pg; c.fillRect(0, 0, L.W, L.ground); c.restore();
   }
 
+  if (G.dim > 0.01) { c.fillStyle = '#05030a'; c.globalAlpha = G.dim; c.fillRect(-BG_PAD, -BG_PAD, L.W + 2 * BG_PAD, L.H + 2 * BG_PAD); c.globalAlpha = 1; }
   for (const w of G.waves) {
     const k = w.life / w.max;
-    if (w.kind === 'circle') {                 // a magic circle for perfect parries and ripostes
-      const r = w.r0 * (1.25 - 0.25 * k);
-      c.save(); c.globalCompositeOperation = 'lighter'; c.translate(w.x, w.y); c.scale(1, 0.42); c.rotate((1 - k) * 1.6);
-      c.globalAlpha = Math.min(1, k * 2); c.strokeStyle = w.col; c.lineWidth = 2.5; c.shadowColor = w.col; c.shadowBlur = 16;
-      c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
-      c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, r * 0.78, 0, Math.PI * 2); c.stroke();
-      c.beginPath();
-      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.moveTo(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78); c.lineTo(Math.cos(a + 2.094) * r * 0.78, Math.sin(a + 2.094) * r * 0.78); }
-      c.stroke();
-      for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; c.fillStyle = w.col; c.fillRect(Math.cos(a) * r * 0.89 - 1.5, Math.sin(a) * r * 0.89 - 1.5, 3, 3); }
-      c.restore();
-      continue;
+    if (w.kind === 'ring') {               // a thin shockwave of air from the clash
+      c.strokeStyle = w.col; c.globalAlpha = k * 0.7; c.lineWidth = 2.5 * k + 0.5;
+      c.beginPath(); c.arc(w.x, w.y, w.r, 0, Math.PI * 2); c.stroke(); continue;
     }
     c.strokeStyle = w.col; c.globalAlpha = k * 0.8; c.lineWidth = 3;
     c.beginPath(); c.ellipse(w.x, w.y, w.r, w.r * 0.18, 0, 0, Math.PI * 2); c.stroke();
@@ -2200,7 +2443,7 @@ function render() {
   }
 
   drawFoe(c, bp);
-  if (pp.ghost) drawFigure(c, L.px, 1, 1, Object.assign({}, pp, { offX: pp.offX * 0.5, alpha: 0.18 }), P_PAL, 'player', P.w.vis);
+  for (const a of P.after) drawFigure(c, L.px, 1, 1, Object.assign({}, a.pose, { alpha: 0.3 * a.life / 220, flash: false }), AFTER_PAL, 'player', P.w.vis);
   drawFigure(c, L.px, 1, 1, pp, P_PAL, 'player', P.w.vis);
 
   // projectiles: charge at the staff, then fly to arrive exactly as the hit lands
@@ -2247,15 +2490,34 @@ function render() {
 
   for (const p of G.particles) {
     c.globalAlpha = clamp(p.life / p.max, 0, 1); c.strokeStyle = c.fillStyle = p.col;
+    const k = clamp(p.life / p.max, 0, 1);
     if (p.kind === 'spark') { c.lineWidth = p.size; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); c.stroke(); }
+    else if (p.kind === 'puff') { c.globalAlpha = 0.3 * k; c.beginPath(); c.arc(p.x, p.y, p.size * L.S * (1 + (1 - k) * 2.2), 0, Math.PI * 2); c.fill(); }
+    else if (p.kind === 'flare') {           // the instant of contact: a hard white cross
+      const r = p.size * L.S * (0.7 + 0.3 * (1 - k));
+      c.lineWidth = 2.4 * k + 0.4; c.beginPath(); c.moveTo(p.x - r, p.y); c.lineTo(p.x + r, p.y); c.moveTo(p.x, p.y - r * 0.5); c.lineTo(p.x, p.y + r * 0.5); c.stroke();
+      c.beginPath(); c.arc(p.x, p.y, r * 0.2 * k, 0, Math.PI * 2); c.fill();
+    }
+    else if (p.kind === 'slash') {           // a clean cut line that snaps across, then thins away
+      const e = 1 - k, len = p.size * L.S * Math.min(1, e * 7), ca = Math.cos(-0.45), sa = Math.sin(-0.45);
+      c.globalAlpha = Math.min(1, k * 1.4); c.lineCap = 'round';
+      c.lineWidth = 7 * k + 0.5; c.beginPath(); c.moveTo(p.x - ca * len / 2, p.y - sa * len / 2); c.lineTo(p.x + ca * len / 2, p.y + sa * len / 2); c.stroke();
+    }
+    else if (p.kind === 'shard') {           // pieces of a broken guard
+      const a = (p.max - p.life) / 70 + p.size, r = p.size * L.S;
+      c.beginPath(); c.moveTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); c.lineTo(p.x + Math.cos(a + 2.4) * r * 0.6, p.y + Math.sin(a + 2.4) * r * 0.6);
+      c.lineTo(p.x + Math.cos(a + 3.9) * r * 0.8, p.y + Math.sin(a + 3.9) * r * 0.8); c.closePath(); c.fill();
+    }
     else { c.beginPath(); c.arc(p.x, p.y, p.size * L.S, 0, Math.PI * 2); c.fill(); }
   }
   c.globalAlpha = 1;
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const t of G.texts) {
-    c.globalAlpha = clamp(t.life / t.max * 1.6, 0, 1); c.font = `${Math.round(t.size * Math.max(0.85, L.S))}px Georgia, serif`;
-    c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(t.text, t.x, t.y);
-    c.fillStyle = t.col; c.fillText(t.text, t.x, t.y);
+    const pop = 1 + 0.55 * Math.max(0, 1 - (t.max - t.life) / 140);
+    c.globalAlpha = clamp(t.life / t.max * 1.6, 0, 1); c.font = `${Math.round(t.size * Math.max(0.85, L.S) * pop)}px Georgia, serif`;
+    const half = c.measureText(t.text).width / 2, tx = clamp(t.x, half + 8, Math.max(half + 8, L.W - half - 8));   // stay on screen
+    c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(t.text, tx, t.y);
+    c.fillStyle = t.col; c.fillText(t.text, tx, t.y);
   }
   c.globalAlpha = 1;
   c.restore();
@@ -2267,6 +2529,10 @@ function render() {
     c.fillStyle = vg; c.fillRect(0, 0, L.W, L.H);
   }
   if (G.flash > 0) { c.fillStyle = G.flashCol; c.globalAlpha = Math.min(0.35, G.flash / 300); c.fillRect(0, 0, L.W, L.H); c.globalAlpha = 1; }
+  if (G.bars > 0.01) {                       // letterbox for the riposte
+    const bh = L.H * 0.085 * easeOut(Math.min(1, G.bars));
+    c.fillStyle = '#000'; c.fillRect(0, 0, L.W, bh); c.fillRect(0, L.H - bh, L.W, bh);
+  }
 
   drawHUD(c);
 
@@ -2284,7 +2550,7 @@ function render() {
 }
 
 function renderBackdrop(c) {
-  if (bgCanvas) { c.drawImage(bgCanvas, 0, 0, L.W, L.H); ambient(c); }
+  if (bgCanvas) { c.drawImage(bgCanvas, -BG_PAD, -BG_PAD, L.W + 2 * BG_PAD, L.H + 2 * BG_PAD); ambient(c); }
   else { c.fillStyle = '#0c0a10'; c.fillRect(0, 0, L.W, L.H); }
 }
 
@@ -2309,8 +2575,10 @@ function endFight() {
     if (firstClear && node.loot) grantLoot(node.loot, loot);
     const boss = node.t === 'boss';
     if (boss && node.loot && node.loot.descend) { descendFrom(r, loot, statLine); return; }
-    if (boss && node.loot && node.loot.final && firstClear) { save.finished = true; persist(); showEnding(statLine); return; }
+    if (boss && node.loot && node.loot.final) { const first = !save.finished; save.finished = true; persist(); showEnding(statLine, first); return; }
     let sub = boss ? `${esc(G.def.name)} falls.` : 'The path ahead is clear.';
+    const tk = TALK[key(r, n)];
+    if (boss && firstClear && tk && tk.post) sub = `<i>“${esc(tk.post)}”</i><br><br>` + (n === REGIONS[r].nodes.length - 1 ? `The champion of ${esc(tk.ideal === '?' ? 'nothing' : tk.ideal)} falls.` : sub);
     if (boss && node.loot && node.loot.final) sub = 'The Unlit is ash once more. Beyond it, the dark still goes on.';
     else if (boss && n === REGIONS[r].nodes.length - 1 && firstClear && r < CAMPAIGN - 1) { sub += ` Chapter ${REGIONS[r + 1].ch}, ${esc(REGIONS[r + 1].name)}, opens.`; save.region = r + 1; }
     persist();
@@ -2345,18 +2613,37 @@ function descendFrom(r, loot, statLine) {
     primary: ['Go deeper', showMap] });
 }
 
-function showEnding(statLine) {
-  const T = save.totals;
-  showDialog({ title: 'THE END', cls: 'win',
-    sub: `The Unlit gutters, flares once, and goes out for good. In the dark that follows, something small and warm is left behind: an ember, yours to carry.<br><br>
-      Far above, the bell stays silent. The marsh lights fade, the keep is empty, and the stair shows only the sky.<br><br>
-      The drowned are at rest. Your journey is over.`,
+const ENDINGS = {
+  shared: { label: 'Kindle it for everyone', title: 'THE SHARED FLAME',
+    text: `You set your ember down and let the Hearth take it. The flame that rises is small, and it belongs to no one.<br><br>
+      Far above, the drowned gate, the burning court, the silent bell, the marsh, the empty throne and the glass stair are all lit by the same fire.
+      People will still argue over what it is for.<br><br>That, you think, is the point.` },
+  crown: { label: 'Keep it for yourself', title: 'THE NEW CHAMPION',
+    text: `You keep the ember and build the fire around it. It burns in your colours now, for the ideal you found somewhere on the road.<br><br>
+      Behind you, pilgrims are already setting out, each of them carrying an ideal of their own.<br><br>One day, one of them will reach the Hearth, and the war will begin again.` },
+  rest: { label: 'Let it go out', title: 'THE LONG QUIET',
+    text: `You close your hand around the ember until it goes out. No new world is lit, and no one will ever fight over what it should have been.<br><br>
+      In the dark, for the first time since the beginning, nothing is burning.<br><br>It is very quiet. It might even be peace.` },
+};
+function showEnding(statLine, first) {
+  showDialog({ title: 'THE HEARTH', cls: 'win',
+    sub: `The Unlit gutters and goes out. Before you, the Hearth is cold and waiting, and your ember is the last light in the world.<br><br>
+      Every champion on the road told you what it should burn for. Now it is your turn.`,
+    choices: Object.entries(ENDINGS).map(([id, e]) => [e.label, () => endingScreen(id, statLine, first)]) });
+}
+function endingScreen(id, statLine, first) {
+  const T = save.totals, e = ENDINGS[id];
+  save.endings = save.endings || [];
+  if (!save.endings.includes(id)) save.endings.push(id);
+  persist();
+  showDialog({ title: e.title, cls: 'win', sub: e.text,
     loot: [`Campaign complete at level <b>${save.level}</b>`, `Time in battle <b>${fmtTime(T.time)}</b> · Foes felled <b>${T.kills}</b>`,
       `Parries <b>${T.parries}</b> · Ripostes <b>${T.ripostes}</b> · Deaths <b>${save.deaths}</b>`,
-      `Relics found <b>${save.relics.length}/${RELIC_ORDER.length}</b>`,
-      '<span style="color:var(--gold)">Beyond the Unlit is open:</span> endless floors of stronger foes, and old bosses with new techniques.'],
+      `Relics found <b>${save.relics.length}/${RELIC_ORDER.length}</b> · Endings seen <b>${save.endings.length}/3</b>`,
+      first ? '<span style="color:var(--gold)">Beyond the Unlit is open:</span> endless floors of stronger foes, and old champions with new techniques.'
+            : 'Beat the Unlit again to choose a different ending.'],
     stats: statLine,
-    primary: ['Go beyond', () => { save.region = BEYOND; persist(); showMap(); }], secondary: ['Rest for now', showMap] });
+    primary: first ? ['Go beyond', () => { save.region = BEYOND; persist(); showMap(); }] : ['Continue', showMap], secondary: first ? ['Rest for now', showMap] : null });
 }
 
 function restAt(r, n, silent) {
@@ -2380,7 +2667,14 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
 }
 
-function showDialog({ title, cls, sub, loot, stats, primary, secondary }) {
+function showDialog({ title, cls, sub, loot, stats, primary, secondary, choices }) {
+  $('#resChoices').innerHTML = '';
+  (choices || []).forEach(([label, fn]) => {
+    const b = document.createElement('button'); b.className = 'big choice'; b.textContent = label; b.onclick = fn;
+    $('#resChoices').appendChild(b);
+  });
+  $('#resPrimary').style.display = primary ? '' : 'none';
+  if (!primary) primary = ['', () => {}];
   $('#resTitle').textContent = title;
   $('#resTitle').className = 'resTitle ' + (cls || '');
   $('#resSub').innerHTML = sub || '';
@@ -2398,7 +2692,7 @@ const fmtTime = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s 
 let armErase = -1;
 function slotSummary(d) {
   const T = d.totals || {};
-  const ch = d.finished ? 'Ending reached' + (d.bestDepth ? ` · depth ${d.bestDepth}` : '') : 'Chapter ' + (REGIONS[clamp(d.region || 0, 0, CAMPAIGN - 1)].ch);
+  const ch = d.finished ? `Endings ${(d.endings || []).length || 1}/3` + (d.bestDepth ? ` · depth ${d.bestDepth}` : '') : 'Chapter ' + (REGIONS[clamp(d.region || 0, 0, CAMPAIGN - 1)].ch);
   const when = d.savedAt ? new Date(d.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' +
     new Date(d.savedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
   return `${ch} · Level ${d.level || 1}<br>${fmtTime(T.time || 0)} in battle · ${(d.relics || []).length} relics${when ? ' · saved ' + when : ''}`;
@@ -2436,8 +2730,12 @@ function newGame(i) {
   save = Object.assign(freshSave(), { mode: meta.mode, sound: meta.sound, started: true });
   buildBeyond();
   restAt(0, 0, true);
-  showMap();
-  toast('Rest at shrines to heal, level up and buy weapons.');
+  showDialog({ title: 'PROLOGUE', cls: 'win',
+    sub: `The last flame in the world is going out. It sits at the end of a long road, in a place called the Hearth,
+      and whoever reaches it will decide what it lights next.<br><br>
+      Seven champions stand on that road, each fighting for an ideal they would burn the world for.<br><br>
+      You carry a single ember, and no ideal at all. Not yet.`,
+    primary: ['Set out', () => { showMap(); toast('Rest at shrines to heal, level up and buy weapons.'); }] });
 }
 document.querySelectorAll('#modeSeg button').forEach(bt => bt.addEventListener('click', () => { meta.mode = save.mode = bt.dataset.mode; saveMeta(); showTitle(); }));
 $('#soundBtn').addEventListener('click', () => { meta.sound = save.sound = !meta.sound; saveMeta(); initAudio(); showTitle(); });
@@ -2466,6 +2764,7 @@ function showMap() {
   show('#map');
 }
 const chapterNow = () => { let r = 0; while (r < CAMPAIGN - 1 && regionOpen(r + 1)) r++; return r; };
+const roadLeft = () => { const k = CAMPAIGN - 1 - chapterNow(); return k === 0 ? 'At the Hearth' : `${k} stop${k > 1 ? 's' : ''} to the Hearth`; };
 const bossesDown = () => { let n = 0, t = 0; for (let r = 0; r < CAMPAIGN; r++) REGIONS[r].nodes.forEach((nd, i) => { if (nd.t === 'boss') { t++; if (isDone(r, i)) n++; } }); return [n, t]; };
 function renderMap() {
   const reg = REGIONS[mapRegion];
@@ -2477,7 +2776,7 @@ function renderMap() {
   const hp = curHp(), W = wpn();
   $('#status').innerHTML = `<div class="bar"><i style="width:${(hp / maxHp() * 100).toFixed(1)}%"></i></div><span><b>${hp}</b> / ${maxHp()} HP</span>
     <span>Level <b>${save.level}</b> · Flasks <b>${save.flasks}/${save.maxFlasks}</b> · ${esc(W.name)}</span><span class="emb">✦ ${fmt(save.embers)}</span>
-    <span class="prog">${save.finished ? 'Campaign complete' : `Chapter ${REGIONS[chapterNow()].ch} of VII`} · Bosses <b>${bossesDown().join('/')}</b> · Relics <b>${save.relics.length}/${RELIC_ORDER.length}</b></span>`;
+    <span class="prog"><span class="route">${REGIONS.slice(0, CAMPAIGN).map((rg, i) => `<i class="${i < chapterNow() || save.finished ? 'on' : i === chapterNow() ? 'cur' : ''}${i === CAMPAIGN - 1 ? ' end' : ''}"></i>`).join('')}</span>${save.finished ? 'The Hearth is reached' : roadLeft()}<br>Bosses <b>${bossesDown().join('/')}</b> · Relics <b>${save.relics.length}/${RELIC_ORDER.length}</b></span>`;
   $('#nodes').innerHTML = reg.nodes.map((nd, i) => {
     const done = isDone(mapRegion, i), can = reachable(mapRegion, i);
     const here = save.here && save.here.r === mapRegion && save.here.n === i ? ' here' : '';
@@ -2517,7 +2816,17 @@ function tapNode(r, n) {
       secondary: nd.loot.weapon ? ['Equip it', () => { save.weapon = nd.loot.weapon; persist(); showMap(); toast('Equipped ' + WEAPONS[nd.loot.weapon].name); }] : null });
     return;
   }
+  const tk = TALK[key(r, n)];
+  if (nd.t === 'boss' && tk && tk.pre && !(save.talked || {})[key(r, n)]) {
+    save.talked = save.talked || {}; save.talked[key(r, n)] = true; persist();
+    showDialog({ title: nd.name.toUpperCase(), cls: 'talkT', sub: talkHtml(tk), primary: ['Fight', () => startFight(r, n)], secondary: ['Not yet', showMap] });
+    return;
+  }
   startFight(r, n);
+}
+function talkHtml(tk) {
+  return `<div class="talk"><div class="ideal">${tk.ideal === '?' ? 'The champion of nothing' : `The champion${tk.who === 'Echoes' ? 's' : ''} of ${esc(tk.ideal)}`}</div>` +
+    tk.pre.map(([who, line]) => `<p class="${who === YOU ? 'you' : ''}"><b>${esc(who)}</b>${esc(line)}</p>`).join('') + '</div>';
 }
 
 // ---------- character / shrine ----------
@@ -2640,7 +2949,7 @@ function refreshButtons(force) {
 }
 
 // Debug/test hook (harmless in play).
-window.__riposte = { G, P, B, REGIONS, ENEMIES, WEAPONS, RELICS, press, startFight, showMap, tapNode, getSave: () => save,
+window.__riposte = { G, P, B, REGIONS, ENEMIES, WEAPONS, RELICS, press, startFight, showMap, tapNode, sfx, initAudio, getSave: () => save,
   setSave: s => { save = Object.assign(freshSave(), s); migrate(); buildBeyond(); persist(); }, newGame, useSlot, buildBeyond, curWind: () => B.atk ? curWind() : 0 };
 
 useSlot(slot);
