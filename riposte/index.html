@@ -57,7 +57,7 @@
     overflow-y:auto; touch-action:pan-y; }
   .overlay.see { background:linear-gradient(rgba(8,6,10,.55), rgba(8,6,10,.9) 40%);
     background:linear-gradient(color-mix(in srgb, var(--tint) 18%, transparent), color-mix(in srgb, #08060c 80%, var(--tint)) 42%); }
-  #title { background:linear-gradient(rgba(8,6,12,.15), rgba(8,6,12,.55) 45%, rgba(8,6,12,.88)); }
+  #title { background:linear-gradient(rgba(8,6,12,0) 22%, rgba(8,6,12,.32) 58%, rgba(8,6,12,.84)); }
   .overlay.hidden { display:none; }
   .overlay { text-shadow:0 1px 6px rgba(0,0,12,.75); }
   .panel { width:100%; max-width:460px; margin:auto 0; text-align:center; }
@@ -78,24 +78,43 @@
   .big.ghost { background:none; color:var(--ink); border:1px solid rgba(239,230,212,.3); }
   details { text-align:left; border-top:1px solid rgba(239,230,212,.12); margin-top:14px; padding-top:10px; }
   summary { color:var(--gold); cursor:pointer; letter-spacing:.1em; text-transform:uppercase; font-size:13px; padding:4px 0; }
-  .slot { border:1px solid rgba(239,230,212,.18); border-radius:10px; padding:12px; margin:10px 0; text-align:left; background:rgba(10,6,20,.5); backdrop-filter:blur(3px); }
-  .slot.cur { border-color:var(--gold); }
-  .slot .hd { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
-  .slot .nm { font-size:16px; letter-spacing:.08em; }
-  .slot .ds { font-size:13px; color:var(--dim); margin-top:3px; line-height:1.4; }
-  .slot .bt { display:flex; gap:8px; margin-top:10px; }
-  .slot .bt button { flex:1; min-height:44px; border-radius:8px; font-size:15px; letter-spacing:.08em; border:1px solid var(--gold);
-    background:rgba(232,182,90,.15); color:var(--ink); }
-  .slot .bt button.go { background:var(--gold); color:#1a1208; }
-  .slot .bt button.del { flex:none; min-width:88px; border-color:rgba(239,230,212,.25); background:none; color:var(--dim); }
-  .slot .bt button.del.arm { border-color:#c9524a; color:#ff8a7a; }
+  /* the title: each journey is a small painted scene of where it stands */
+  #title h1 { filter:drop-shadow(0 2px 2px rgba(40,8,40,.6)) drop-shadow(0 0 18px rgba(255,140,120,.55)); }
+  #title .sub { color:#fbeede; text-shadow:0 1px 4px rgba(20,4,24,.9); }
+  .slot { position:relative; height:116px; margin:12px 0; border-radius:16px; overflow:hidden; text-align:left; cursor:pointer;
+    border:2px solid var(--rim, rgba(239,230,212,.4)); background:#120c1c; -webkit-tap-highlight-color:transparent;
+    box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .slot.cur { border-color:var(--gold); box-shadow:0 0 0 3px rgba(232,182,90,.3), 0 8px 22px rgba(0,0,0,.45); }
+  .slot canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .slot.empty canvas { filter:saturate(.4) brightness(.6); }
+  .slot::after { content:''; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(90deg, rgba(8,4,16,.72), rgba(8,4,16,.28) 55%, rgba(8,4,16,0) 78%); }
+  .slot .txt { position:absolute; left:14px; top:11px; right:118px; z-index:1; text-shadow:0 1px 4px rgba(0,0,0,.9); }
+  .slot .nm { font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); }
+  .slot .rg { font-size:19px; line-height:1.2; margin-top:3px; color:#fff; }
+  .slot .ds { font-size:12.5px; line-height:1.4; margin-top:4px; color:#f0e6f2; }
+  .jewel { position:absolute; right:14px; bottom:12px; z-index:1; width:62px; height:62px; border-radius:50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    font:600 10px/1 Georgia, serif; letter-spacing:.12em; text-transform:uppercase; color:#fff8ea;
+    border:2px solid rgba(255,214,120,.85); background:radial-gradient(circle at 50% 35%, rgba(214,150,40,.97), rgba(70,40,10,.97));
+    box-shadow:0 4px 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18); transition:transform .06s; }
+  .jewel svg { width:22px; height:22px; }
+  .jewel.new { border-color:rgba(255,120,150,.75); background:radial-gradient(circle at 50% 35%, rgba(180,44,84,.97), rgba(44,10,30,.97)); }
+  .slot:active .jewel { transform:scale(.92); }
+  .slot .del { position:absolute; right:10px; top:9px; z-index:2; min-width:28px; height:28px; border-radius:14px; padding:0 8px;
+    border:1px solid rgba(239,230,212,.5); background:rgba(12,8,20,.62); color:#efe6d4; font:15px/1 Georgia, serif; }
+  .slot .del.arm { border-color:#ff8a7a; background:rgba(160,30,36,.9); color:#fff; font-size:12px; letter-spacing:.08em; }
+  #title .seg { border:2px solid rgba(255,214,120,.6); background:rgba(14,10,22,.62); }
+  #title .seg button { color:#d8ccbc; }
+  #title .seg button.sel { background:radial-gradient(circle at 50% 30%, rgba(214,150,40,.97), rgba(90,52,14,.97)); color:#fff8ea; }
+  #title .pill { border:2px solid rgba(127,230,255,.55); background:radial-gradient(circle at 50% 30%, rgba(40,90,170,.85), rgba(10,20,50,.92)); }
+  #title details { background:rgba(10,8,18,.58); border:1px solid rgba(239,230,212,.12); border-radius:12px; padding:8px 12px; margin-top:12px; }
   .how p { margin:10px 0; font-size:14px; line-height:1.45; color:#d9cfbd; }
   .how b { color:var(--ink); }
   .chip { display:inline-block; padding:1px 7px; border-radius:4px; font-size:12px; letter-spacing:.06em; }
   .chip.w { background:#efe6d4; color:#111; }
   .chip.r { background:var(--red); color:#fff; }
   .chip.g { background:var(--gold); color:#111; }
-  .chip.s { background:#34447a; color:#eef2ff; box-shadow:inset 0 0 0 1px #c8d4ff; }
   .resTitle { font-size:min(44px, 10vw); letter-spacing:.16em; font-weight:400; margin:0 0 4px; padding-left:.16em; }
   .resTitle.lose { color:var(--red); }
   .resTitle.win { color:var(--gold); }
@@ -216,7 +235,7 @@
       <p><b>Parry</b>: tap just as a strike lands. Strikes that flash a <span class="chip w">white glint</span> can be parried. Parries fill the foe's <span class="chip g">posture</span> bar. Fill it and the foe reels, so hit <b>Attack</b> for a riposte.</p>
       <p><b>Dodge</b>: a quick backstep you can't be hit during. The only answer to strikes marked with a <span class="chip r">red !</span>.</p>
       <p><b>Attack</b>: hit foes while they recover from a combo.</p>
-      <p><b>Guard</b>: a <span class="chip s">shield</span> over a foe means it is on guard and will block your swings, then strike back. It lowers its guard to attack, so answer the attack and hit it while it recovers. Heavy weapons still crush a guard's posture.</p>
+      <p><b>Guard</b>: a foe on guard crouches and holds its weapon upright in front of it, or lifts its shield. It blocks your swings, then strikes back. It drops its guard to attack, so answer the attack and hit it while it recovers. Heavy weapons still crush a guard's posture.</p>
       <p><b>Heal</b>: flasks refill only when you rest at a waystone. Your health carries over between fights.</p>
       <p><b>Weapons</b>: light weapons are quick and cheap on stamina but barely dent posture. Heavy weapons leave you open for longer and cost more stamina to swing and to dodge with. In return they smash posture and stagger lesser foes out of their attacks.</p>
       <p><b>Thread</b>: foes drop it. Spend it at waystones to level up or buy weapons. If you fall, your thread stays where you fell: win that fight to take it back.</p>
@@ -283,6 +302,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const rad = d => d * Math.PI / 180;
 const easeOut = k => 1 - (1 - k) * (1 - k);
 const easeIn = k => k * k;
+const easeOutBack = k => 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
@@ -1442,7 +1462,21 @@ function buildBackground() {
   bgCanvas.width = cv.width; bgCanvas.height = cv.height;
   const c = bgCanvas.getContext('2d');
   c.scale(L.dpr, L.dpr);
-  const { W, H: Ht, ground } = L;
+  paintScene(c, reg, L.W, L.H, L.ground, L.S);
+  const Mp = Math.round(BG_PAD * L.dpr), w = cv.width, h = cv.height, src = bgCanvas;
+  const pc = document.createElement('canvas'); pc.width = w + 2 * Mp; pc.height = h + 2 * Mp;
+  const q = pc.getContext('2d');
+  q.drawImage(src, Mp, Mp);
+  q.drawImage(src, 0, 0, 1, h, 0, Mp, Mp, h); q.drawImage(src, w - 1, 0, 1, h, Mp + w, Mp, Mp, h);
+  q.drawImage(src, 0, 0, w, 1, Mp, 0, w, Mp); q.drawImage(src, 0, h - 1, w, 1, Mp, Mp + h, w, Mp);
+  q.drawImage(src, 0, 0, 1, 1, 0, 0, Mp, Mp); q.drawImage(src, w - 1, 0, 1, 1, Mp + w, 0, Mp, Mp);
+  q.drawImage(src, 0, h - 1, 1, 1, 0, Mp + h, Mp, Mp); q.drawImage(src, w - 1, h - 1, 1, 1, Mp + w, Mp + h, Mp, Mp);
+  bgCanvas = pc;
+}
+
+// Paint a region's scene into a context: sky, sun or moon, clouds, ruins, ground and water. The
+// fight backdrop uses it full size; the save slots use it small. S scales the drawn details.
+function paintScene(c, reg, W, Ht, ground, S) {
   const R = srand(reg.id.length * 977 + reg.id.charCodeAt(0) * 31 + reg.id.charCodeAt(reg.id.length - 1));
   // sky
   const g = c.createLinearGradient(0, 0, 0, ground);
@@ -1532,15 +1566,15 @@ function buildBackground() {
     for (let y = top + 2; y < woven; y += 3) { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); }
     c.lineCap = 'round';
     for (let i = 0; i < n; i++) {                                              // loose warp, fraying downward
-      const x = x0 + (i + 0.5) * (x1 - x0) / n, len = (ground - woven) * (0.45 + R() * 0.55), sway = (R() - 0.5) * 14;
+      const x = x0 + (i + 0.5) * (x1 - x0) / n, len = (ground - woven) * (0.45 + R() * 0.55), sway = (R() - 0.5) * 14 * S;
       c.strokeStyle = THREAD_COLS[Math.floor(i / n * colsN) * 3 % THREAD_COLS.length];
       c.globalAlpha = 0.3 + R() * 0.35; c.lineWidth = 0.9 + R() * 1.1;
       c.beginPath(); c.moveTo(x, woven); c.quadraticCurveTo(x + sway * 0.3, woven + len * 0.6, x + sway, woven + len); c.stroke();
     }
     c.globalAlpha = 0.95; c.fillStyle = reg.ruinsFar;                         // the frame
-    c.fillRect(x0 - 14, top - 9, x1 - x0 + 28, 9);
-    c.fillRect(x0 - 14, top - 9, 7, ground - top + 9); c.fillRect(x1 + 7, top - 9, 7, ground - top + 9);
-    c.fillRect(x0 - 20, top - 14, 18, 6); c.fillRect(x1 + 2, top - 14, 18, 6);
+    c.fillRect(x0 - 14 * S, top - 9 * S, x1 - x0 + 28 * S, 9 * S);
+    c.fillRect(x0 - 14 * S, top - 9 * S, 7 * S, ground - top + 9 * S); c.fillRect(x1 + 7 * S, top - 9 * S, 7 * S, ground - top + 9 * S);
+    c.fillRect(x0 - 20 * S, top - 14 * S, 18 * S, 6 * S); c.fillRect(x1 + 2 * S, top - 14 * S, 18 * S, 6 * S);
     c.restore();
   }
   // past the Loom the weave frays: threads hang loose from the sky and end in tangles
@@ -1550,7 +1584,7 @@ function buildBackground() {
       const x0 = R() * W, len = ground * (0.25 + R() * 0.45), drift = (R() - 0.5) * W * 0.12;
       c.strokeStyle = THREAD_COLS[Math.floor(R() * THREAD_COLS.length)]; c.globalAlpha = 0.25 + R() * 0.3; c.lineWidth = 0.8 + R() * 1.2;
       c.beginPath(); c.moveTo(x0, 0); c.quadraticCurveTo(x0 + drift, len * 0.6, x0 + drift * 1.4, len);
-      for (let t = 0; t < 10; t++) { const a = t * 0.9; c.lineTo(x0 + drift * 1.4 + Math.cos(a) * (6 - t * 0.5), len + Math.sin(a) * (6 - t * 0.5) + t * 1.5); }
+      for (let t = 0; t < 10; t++) { const a = t * 0.9; c.lineTo(x0 + drift * 1.4 + Math.cos(a) * (6 - t * 0.5) * S, len + (Math.sin(a) * (6 - t * 0.5) + t * 1.5) * S); }
       c.stroke();
     }
     c.restore();
@@ -1568,14 +1602,14 @@ function buildBackground() {
     }
     c.lineTo(W, ground); c.closePath(); c.fill(); c.globalAlpha = 1;
   };
-  layer(reg.ruinsFar || reg.ruins, ground * 0.2, ground * 0.22, 0.85, 46 * L.S);
+  layer(reg.ruinsFar || reg.ruins, ground * 0.2, ground * 0.22, 0.85, 46 * S);
   const haze = c.createLinearGradient(0, ground * 0.55, 0, ground);
   haze.addColorStop(0, reg.sky[2] + '00'); haze.addColorStop(1, (reg.fog || reg.sky[2]) + '55');
   c.fillStyle = haze; c.fillRect(0, ground * 0.55, W, ground * 0.45);
-  layer(reg.ruins, ground * 0.06, ground * 0.12, 1, 70 * L.S);
-  const fg = c.createLinearGradient(0, ground - 70 * L.S, 0, ground);
+  layer(reg.ruins, ground * 0.06, ground * 0.12, 1, 70 * S);
+  const fg = c.createLinearGradient(0, ground - 70 * S, 0, ground);
   fg.addColorStop(0, (reg.fog || reg.horizon) + '00'); fg.addColorStop(1, (reg.fog || reg.horizon) + '40');
-  c.fillStyle = fg; c.fillRect(0, ground - 70 * L.S, W, 70 * L.S);
+  c.fillStyle = fg; c.fillRect(0, ground - 70 * S, W, 70 * S);
   // ground, with a mirror of the sky on water
   const gg = c.createLinearGradient(0, ground, 0, Ht);
   gg.addColorStop(0, reg.ground[0]); gg.addColorStop(1, reg.ground[1]);
@@ -1595,20 +1629,11 @@ function buildBackground() {
   }
   c.strokeStyle = reg.rim + '88'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, ground + .5); c.lineTo(W, ground + .5); c.stroke();
   c.strokeStyle = reg.rim + '12'; c.lineWidth = 1;
-  for (let i = 1; i < 6; i++) { const y = ground + i * i * 5 * L.S; if (y > Ht) break; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-  for (let i = -12; i <= 12; i++) { c.beginPath(); c.moveTo(W / 2 + i * 40 * L.S, ground); c.lineTo(W / 2 + i * 140 * L.S, Ht); c.stroke(); }
+  for (let i = 1; i < 6; i++) { const y = ground + i * i * 5 * S; if (y > Ht) break; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  for (let i = -12; i <= 12; i++) { c.beginPath(); c.moveTo(W / 2 + i * 40 * S, ground); c.lineTo(W / 2 + i * 140 * S, Ht); c.stroke(); }
   const vg = c.createRadialGradient(W / 2, Ht * 0.45, Math.min(W, Ht) * 0.35, W / 2, Ht * 0.45, Math.max(W, Ht) * 0.8);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,0.45)');
   c.fillStyle = vg; c.fillRect(0, 0, W, Ht);
-  const Mp = Math.round(BG_PAD * L.dpr), w = cv.width, h = cv.height, src = bgCanvas;
-  const pc = document.createElement('canvas'); pc.width = w + 2 * Mp; pc.height = h + 2 * Mp;
-  const q = pc.getContext('2d');
-  q.drawImage(src, Mp, Mp);
-  q.drawImage(src, 0, 0, 1, h, 0, Mp, Mp, h); q.drawImage(src, w - 1, 0, 1, h, Mp + w, Mp, Mp, h);
-  q.drawImage(src, 0, 0, w, 1, Mp, 0, w, Mp); q.drawImage(src, 0, h - 1, w, 1, Mp, Mp + h, w, Mp);
-  q.drawImage(src, 0, 0, 1, 1, 0, 0, Mp, Mp); q.drawImage(src, w - 1, 0, 1, 1, Mp + w, 0, Mp, Mp);
-  q.drawImage(src, 0, h - 1, 1, 1, 0, Mp + h, Mp, Mp); q.drawImage(src, w - 1, h - 1, 1, 1, Mp + w, Mp + h, Mp, Mp);
-  bgCanvas = pc;
 }
 
 // ---------- ambient weather: petals, embers, rain, fireflies, sparkles, lightning, shooting stars ----------
@@ -1721,7 +1746,7 @@ function startFight(r, n) {
     bars: 0, barsHold: 0, dim: 0, dimTo: 0, dimHold: 0, chain: 0, chainT: -9999 });
   P.after = []; P.kb = 0; P.afterT = 0;
   Object.assign(G, { running: true, paused: false, over: false, time: 0, hitstop: 0, timeScale: 1, shake: 0, flash: 0,
-    buffer: null, particles: [], texts: [], waves: [], endTimer: 0, outcome: null, lowStFlash: 0, foeIdx: 0, nextFoe: 0, earned: 0, tip: null });
+    buffer: null, particles: [], texts: [], waves: [], endTimer: 0, outcome: null, lowStFlash: 0, foeIdx: 0, nextFoe: 0, earned: 0 });
   G.stats = { parries: 0, perfect: 0, dodges: 0, ripostes: 0, taken: 0, staggers: 0, kills: 0 };
   P.w = wpn(); P.rf = reinf(save.weapon); P.rel = new Set(save.relicsOn || []); P.maxHp = maxHp(); P.maxSt = maxSt();
   Object.assign(P, { hp: curHp(), st: P.maxSt, stWait: 0, state: 'idle', t: 0, combo: 0, hitDone: false, flasks: save.flasks, flash: 0 });
@@ -1741,6 +1766,7 @@ function setFoe(i) {
     speed: 1, atk: null, hi: 0, struck: false, strikeT: 0, fromAng: 30, fromOff: 0, lastAtk: null, repeat: 0,
     blockStreak: 0, counterNext: false, idleDur: 0, flash: 0, trail: null, glinted: false, glintT: 0, alpha: 0, peril: 0,
     introDur: d.boss ? 1700 : 1000, recDur: 0, kb: 0, postFlash: 0, guard: false, guardK: 0, guardPop: 0, blockT: 0, poseWa: 30 });
+  GUARD_PT.x = 0;
   G.banner = d.boss ? { big: d.name, small: d.title, t: 0, dur: 2400 }
     : { big: d.name, small: G.queue.length > 1 ? `Foe ${i + 1} of ${G.queue.length}` : '', t: 0, dur: 1500 };
 }
@@ -1897,12 +1923,14 @@ function playerStrike(a) {
       break;
     }
     case 'idle': {
-      if (guardHolds()) {            // on guard (the shield over its head): the blow is blocked
+      if (guardHolds()) {            // on guard: the blow meets its raised weapon or shield
         B.blockStreak++;
-        B.blockT = 240; B.guardPop = 320; B.kb = Math.max(B.kb || 0, heavy ? 16 : 9);
-        sparks(cp.x - 10 * L.S, cp.y, heavy ? 18 : 10, '#e8eeff');
+        B.blockT = 240; B.kb = Math.max(B.kb || 0, heavy ? 16 : 9);
+        const gp = GUARD_PT.x ? { x: GUARD_PT.x, y: GUARD_PT.y } : cp;
+        sparks(gp.x, gp.y, heavy ? 22 : 14, '#e8eeff');
+        particle(gp.x, gp.y, 0, 0, 90, '#ffffff', heavy ? 34 : 24, 0, 'flare');
         sfx('block'); G.hitstop = heavy ? 80 : 55; G.shake = Math.max(G.shake, heavy ? 5 : 3);
-        floatText(heavy ? 'Guard crushed' : 'Blocked', L.bx, L.ground - 160 * L.S, '#d8e2ff', 16);
+        if (heavy) floatText('Guard crushed', L.bx, L.ground - 160 * L.S, '#d8e2ff', 16);
         addPosture(post * (heavy ? 1.0 : 0.6));
         if (B.state === 'stagger') break;
         setP('recoil');
@@ -1915,7 +1943,7 @@ function playerStrike(a) {
     }
     case 'attack': damageBoss(dmg, cp, false, heavy); addPosture(post * 0.6); tryFlinch(post); break;
     case 'recover': case 'flinch': damageBoss(dmg, cp, false, heavy); addPosture(post * 1.3); break;
-    case 'roar': sparks(cp.x, cp.y, 6, '#e8eeff'); sfx('block'); B.guardPop = 320; setP('recoil'); break;
+    case 'roar': sparks(cp.x, cp.y, 6, '#e8eeff'); sfx('block'); setP('recoil'); break;
     default: break;
   }
 }
@@ -2005,12 +2033,12 @@ function bossIdle(short) {
   B.idleDur = rnd(a, b) * (B.phase >= 3 ? 0.6 : B.phase === 2 ? 0.7 : 1) * (short ? 0.5 : 1);
 }
 
-// The guard: shown as a shield over the foe's head while it holds.
+// The guard: the foe raises its weapon (or shield) in front of it and plants its feet.
 function guardUp(reactive) {
   B.guard = true;
-  if (reactive) B.guardPop = 200;
+  if (reactive) B.guardPop = 200;    // raised in reaction to a hit: it snaps up faster
   sfx('guard');
-  if (!save.tipGuard) { save.tipGuard = true; G.tip = { t: 0, dur: 5200 }; }
+  dust(L.bx + 8 * L.S, 3, 1);
 }
 const guardHolds = () => B.state === 'idle' && B.guard && B.guardK > 0.35;
 
@@ -2018,6 +2046,7 @@ function startAttack(a) {
   if (a === B.lastAtk) B.repeat++; else B.repeat = 0;
   B.lastAtk = a; B.atk = a; B.hi = 0; B.struck = false; B.strikeT = 0; B.t = 0; B.state = 'attack';
   B.glinted = false; B.blockStreak = 0; B.guard = false; B.fromAng = B.poseWa ?? 30; B.fromOff = 0;
+  B.fromHa = B.poseHa ?? B.fromAng; B.fromCr = B.poseCr || 0; B.fromLean = B.poseLean || 0; B.fromGuard = B.poseGuard || 0;
   if (a.hits[0].t === 'p') perilMark();
 }
 function perilMark() { B.peril = 650; sfx('peril'); }
@@ -2027,8 +2056,8 @@ function updateBoss(dt) {
   B.t += dt;
   B.flash = Math.max(0, B.flash - dt);
   if (B.peril) B.peril = Math.max(0, B.peril - dt);
-  const guardOn = (B.state === 'idle' && B.guard) || B.state === 'roar';
-  B.guardK = guardOn ? Math.min(1, B.guardK + dt / 200) : B.state === 'attack' ? 0 : Math.max(0, B.guardK - dt / 140);
+  const guardOn = B.state === 'idle' && B.guard;
+  B.guardK = guardOn ? Math.min(1, B.guardK + dt / (B.guardPop > 0 ? 140 : 260)) : B.state === 'attack' ? 0 : Math.max(0, B.guardK - dt / 140);
   if (B.guardPop > 0) B.guardPop = Math.max(0, B.guardPop - dt);
   if (B.blockT > 0) B.blockT = Math.max(0, B.blockT - dt);
   B.dispHp = lerp(B.dispHp, B.hp, Math.min(1, dt / 400));
@@ -2052,7 +2081,7 @@ function updateBoss(dt) {
         B.strikeT += dt;
         if (B.strikeT >= 150) {
           const an = ANIMS[h.anim];
-          B.fromAng = an.s; B.fromOff = an.lunge;
+          B.fromAng = B.fromHa = an.s; B.fromOff = an.lunge; B.fromCr = an.crouch || 0.2; B.fromLean = 12; B.fromGuard = 0;
           B.hi++;
           if (B.hi >= B.atk.hits.length) { B.state = 'recover'; B.t = 0; B.recDur = B.atk.rec * B.speed; }
           else { B.t = 0; B.struck = false; B.glinted = false; if (B.atk.hits[B.hi].t === 'p') perilMark(); }
@@ -2239,7 +2268,6 @@ function frame(now) {
     G.flash = Math.max(0, G.flash - real);
     G.lowStFlash = Math.max(0, G.lowStFlash - real);
     if (G.banner) { G.banner.t += real; if (G.banner.t > G.banner.dur) G.banner = null; }
-    if (G.tip) { G.tip.t += real; if (G.tip.t > G.tip.dur) G.tip = null; }
     let dt;
     if (G.hitstop > 0) { G.hitstop -= real; dt = 0; }
     else dt = real * G.timeScale * (G.slow > 0 ? G.slowK : 1);
@@ -2264,7 +2292,13 @@ function frame(now) {
 // =====================================================================
 //  Poses
 // =====================================================================
-const REST_B = 30, GUARD_P = -38, GUARD_B = -32;
+const REST_B = 30, GUARD_P = -38;
+// How a foe holds its guard: [weapon angle, hand angle]. Any weapon stands upright in front of the
+// chest, like your own parry (hunched builds tilt it back so it still stands straight); a
+// shield-bearer raises its shield and levels its weapon over the top of it.
+const POLES = ['spear', 'halberd', 'staff', 'bellstaff', 'spindle'];
+const BASE_LEAN = { giant: 14, thrall: 16 };
+const guardHold = d => { const bl = BASE_LEAN[d.build] || 0; return d.shield ? [-8, -42] : [-92 - bl, -14 - bl * 0.5]; };
 
 function bossPose() {
   const pose = { wa: REST_B, offX: 0, offY: 0, crouch: 0, lean: 0, arm: 0, alpha: B.alpha ?? 1, trail: null, jaw: 0 };
@@ -2272,12 +2306,16 @@ function bossPose() {
   switch (B.state) {
     case 'intro': pose.wa = REST_B + Math.sin(tt * 2) * 3; pose.offX = -(1 - B.alpha) * 40; break;
     case 'idle': {
-      const gk = easeOut(B.guardK || 0), sw = Math.sin(tt * 2.2);
-      pose.wa = lerp(REST_B + sw * 4, GUARD_B + sw * 1.5, gk);      // on guard: weapon up, braced
-      pose.crouch = 0.05 + sw * 0.04 + 0.1 * gk; pose.arm = 5 * gk; pose.lean = -4 * gk; pose.guard = gk;
-      if (B.blockT > 0) {                                           // a blocked blow jars it back
+      const sw = Math.sin(tt * 2.2), gk = B.guardK || 0, ge = easeOutBack(gk), rest = REST_B + sw * 4;
+      const [gw, gh] = guardHold(G.def);
+      pose.wa = lerp(rest, gw + sw * 1.2, ge);                       // on guard: the weapon snaps up in front
+      pose.ha = lerp(rest, gh + sw * 1.5, ge);                       // and the hand comes forward to hold it there
+      pose.crouch = 0.05 + sw * 0.04 + 0.2 * gk; pose.lean = 3 * gk; pose.guard = ge;   // crouched and braced
+      if (POLES.includes(G.def.weapon)) pose.grip2 = 5 + 13 * gk;    // both hands spread along the shaft
+      pose.offX = Math.sin(tt * 1.4) * 2.5 * gk;                     // shuffling behind its guard
+      if (B.blockT > 0) {                                            // a blocked blow jars the guard back
         const k = B.blockT / 240;
-        pose.wa -= 30 * k; pose.lean -= 8 * k; pose.offX -= 6 * k;
+        pose.wa -= 24 * k; pose.ha += 14 * k; pose.arm = -7 * k; pose.lean -= 9 * k; pose.offX -= 8 * k; pose.block = k;
       }
       break;
     }
@@ -2289,9 +2327,11 @@ function bossPose() {
         const k = easeOut(clamp(B.t / reach, 0, 1));
         const tremble = B.t > reach ? Math.sin(G.time * 0.08) * 1.6 : 0;
         pose.wa = lerp(B.fromAng, an.w, k) + tremble;
+        pose.ha = lerp(B.fromHa ?? B.fromAng, an.w, k) + tremble;   // out of the guard and into the swing
         pose.offX = lerp(B.fromOff, an.pre, k);
-        pose.crouch = (an.crouch || 0.15) * k;
-        pose.lean = -6 * k;
+        pose.crouch = lerp(B.fromCr || 0, an.crouch || 0.15, k);
+        pose.lean = lerp(B.fromLean || 0, -6, k);
+        pose.guard = (B.fromGuard || 0) * (1 - k);
         pose.arm = an.arm ? -10 * k : 0;
         pose.jaw = 0.35 * k;
         if (an.jump) { pose.offY = -an.jump * easeOut(clamp(B.t / wind, 0, 1)); pose.crouch = 0; }
@@ -2328,6 +2368,7 @@ function bossPose() {
   pose.offX -= B.kb || 0;
   pose.flash = B.flash > 0;
   B.poseWa = pose.wa;            // attacks wind up from wherever the weapon is now
+  B.poseHa = pose.ha ?? pose.wa; B.poseCr = pose.crouch; B.poseLean = pose.lean; B.poseGuard = pose.guard || 0;
   return pose;
 }
 
@@ -2378,10 +2419,12 @@ const P_PAL = { body: '#22305e', rim: '#fff0d0', eye: '#7fe6ff', cloak: '#d02a44
 // Mix two #rrggbb colours.
 const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
 
-function captureTip(c, lx, ly) {
+function capturePt(o, c, lx, ly) {
   const m = c.getTransform();
-  TIP.x = (m.a * lx + m.c * ly + m.e) / L.dpr; TIP.y = (m.b * lx + m.d * ly + m.f) / L.dpr;
+  o.x = (m.a * lx + m.c * ly + m.e) / L.dpr; o.y = (m.b * lx + m.d * ly + m.f) / L.dpr;
 }
+const captureTip = (c, lx, ly) => capturePt(TIP, c, lx, ly);
+const GUARD_PT = { x: 0, y: 0 };     // where a blocked blow meets the guard
 
 // One humanoid in local space: origin at feet, facing +x, ~120 units tall.
 function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
@@ -2395,7 +2438,7 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   const hipY = -50 + cr * 16, shY = -94 + cr * 22, headY = shY - (giant ? 8 : 14);
   const tw = heavy ? 17 : giant ? 21 : slim ? 10 : thrall ? 11 : 12;
   const col = pose.flash ? '#ffffff' : pal.body;
-  const baseLean = giant ? 14 : thrall ? 16 : 0;
+  const baseLean = BASE_LEAN[build] || 0;
 
   c.save(); c.globalAlpha = pose.alpha * 0.45; c.fillStyle = '#000';
   c.beginPath(); c.ellipse(0, 1, 26 + (heavy || giant ? 10 : 0), 4, 0, 0, Math.PI * 2); c.fill(); c.restore();
@@ -2524,10 +2567,11 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
     c.beginPath(); c.moveTo(-cw, cy0 + 3); c.lineTo(-cw, cy0 - 5); c.lineTo(-cw * 0.5, cy0 - 1); c.lineTo(0, cy0 - 8); c.lineTo(cw * 0.5, cy0 - 1); c.lineTo(cw, cy0 - 5); c.lineTo(cw, cy0 + 3); c.closePath(); c.fill();
   }
 
-  const a = rad(pose.wa);
+  const a = rad(pose.wa), ah = pose.ha == null ? a : rad(pose.ha);
   const shx = tw * 0.4, shy = shY + 5;
   const armLen = (giant ? 26 : heavy ? 24 : 22) + (pose.arm || 0);
-  const hx = shx + Math.cos(a) * armLen * 0.85, hy = shy + Math.sin(a) * armLen * 0.85;
+  const hx = shx + Math.cos(ah) * armLen * 0.85, hy = shy + Math.sin(ah) * armLen * 0.85;
+  const bk = pose.block || 0;
 
   if (pose.trail && pose.trail.alpha > 0) {
     const r = weaponLen(weapon) * 0.9 + armLen * 0.7;
@@ -2539,32 +2583,37 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   }
 
   if (opt.shield) {
-    const gk = pose.guard || 0;          // on guard, the shield comes up and forward
-    const sx2 = tw + 2 + (pose.arm || 0) * 0.8 + gk * 3, sy2 = shY + 6 - gk * 9;
+    const gk = pose.guard || 0;          // on guard, the shield comes up and forward; a block knocks it back
+    const sx2 = tw + 2 + (pose.arm || 0) * 0.8 + gk * 9 - bk * 7, sy2 = shY + 6 - gk * 16;
+    if (opt.capture) capturePt(GUARD_PT, c, sx2 + 5, sy2 + 16);
+    const lit = pose.flash || bk > 0.5, sk = 1 + 0.14 * gk;
+    c.save(); c.translate(sx2 + 5, sy2 + 20); c.scale(sk, sk); c.translate(-sx2 - 5, -sy2 - 20);
     c.lineWidth = 2; c.strokeStyle = pal.rim;
     if (opt.shield === 'door') {         // the Lockwarden carries a door
-      c.fillStyle = pose.flash ? '#fff' : '#5a3a24'; c.fillRect(sx2 - 3, sy2 - 8, 15, 54); c.strokeRect(sx2 - 3, sy2 - 8, 15, 54);
+      c.fillStyle = lit ? '#fff' : '#5a3a24'; c.fillRect(sx2 - 3, sy2 - 8, 15, 54); c.strokeRect(sx2 - 3, sy2 - 8, 15, 54);
       c.strokeStyle = '#2a1a10'; c.lineWidth = 1;
       c.beginPath(); c.moveTo(sx2 + 2, sy2 - 7); c.lineTo(sx2 + 2, sy2 + 45); c.moveTo(sx2 + 7, sy2 - 7); c.lineTo(sx2 + 7, sy2 + 45); c.stroke();
       c.fillStyle = '#3a3a44'; c.fillRect(sx2 - 3, sy2 + 2, 15, 3); c.fillRect(sx2 - 3, sy2 + 34, 15, 3);
       c.fillStyle = pal.rim; c.beginPath(); c.arc(sx2 + 9, sy2 + 20, 1.8, 0, Math.PI * 2); c.fill();
     } else if (opt.shield === 'pane') {  // a pane of glass, edged in light
-      c.fillStyle = pose.flash ? 'rgba(255,255,255,.9)' : 'rgba(200,225,255,.35)';
+      c.fillStyle = lit ? 'rgba(255,255,255,.9)' : 'rgba(200,225,255,.35)';
       c.beginPath(); c.moveTo(sx2 - 2, sy2 - 4); c.lineTo(sx2 + 12, sy2 - 2); c.lineTo(sx2 + 12, sy2 + 40); c.lineTo(sx2 - 2, sy2 + 44); c.closePath(); c.fill();
       c.strokeStyle = '#ffffff'; c.stroke();
       c.globalAlpha = pose.alpha * 0.7;
       c.beginPath(); c.moveTo(sx2 + 1, sy2 + 14); c.lineTo(sx2 + 9, sy2 + 4); c.moveTo(sx2 + 1, sy2 + 24); c.lineTo(sx2 + 10, sy2 + 13); c.stroke();
       c.globalAlpha = pose.alpha;
     } else {
-      c.fillStyle = pose.flash ? '#fff' : '#20283a';
+      c.fillStyle = lit ? '#fff' : '#20283a';
       c.beginPath(); c.moveTo(sx2, sy2); c.lineTo(sx2 + 10, sy2 + 2); c.lineTo(sx2 + 10, sy2 + 30); c.lineTo(sx2 + 3, sy2 + 42); c.lineTo(sx2 - 3, sy2 + 30); c.closePath(); c.fill(); c.stroke();
     }
+    c.restore();
   }
 
   c.strokeStyle = col; c.lineWidth = heavy || giant ? 9 : slim ? 5 : 6.5;
   c.beginPath(); c.moveTo(shx, shy); c.lineTo(hx, hy); c.stroke();
   const twoHand = !opt.shield && weapon && !ONE_HAND.includes(weapon);
-  if (twoHand) { c.lineWidth *= 0.85; c.beginPath(); c.moveTo(-shx, shy + 2); c.lineTo(hx - Math.cos(a) * 5, hy - Math.sin(a) * 5); c.stroke(); }
+  const g2 = pose.grip2 || 5;
+  if (twoHand) { c.lineWidth *= 0.85; c.beginPath(); c.moveTo(-shx, shy + 2); c.lineTo(hx - Math.cos(a) * g2, hy - Math.sin(a) * g2); c.stroke(); }
 
   if (pose.flask) {
     const fx = shx + 10, fy = lerp(shy + 10, headY + 4, pose.flaskK);
@@ -2573,6 +2622,15 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   }
 
   if (weapon) drawWeapon(c, hx, hy, a, weapon, pal, opt.capture);
+  if (weapon && !opt.shield) {
+    const wl = weaponLen(weapon);
+    if (opt.capture) capturePt(GUARD_PT, c, hx + Math.cos(a) * wl * 0.42, hy + Math.sin(a) * wl * 0.42);
+    if (bk > 0) {                        // the blocking edge flashes where the blow landed
+      c.save(); c.translate(hx, hy); c.rotate(a); c.globalAlpha = pose.alpha * bk;
+      c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.lineCap = 'round'; c.shadowColor = '#ffffff'; c.shadowBlur = 14;
+      c.beginPath(); c.moveTo(4, 0); c.lineTo(wl * 0.92, 0); c.stroke(); c.restore();
+    }
+  }
   c.restore();
   c.restore();
 }
@@ -2914,19 +2972,6 @@ function render() {
     c.strokeStyle = '#ffd27a'; c.lineWidth = 3; c.shadowColor = '#ffd27a'; c.shadowBlur = 18;
     c.strokeRect(-12, -12, 24, 24); c.fillStyle = '#ffd27a'; c.fillRect(-5, -5, 10, 10); c.restore();
   }
-  // the guard: a shield over a foe that will block; it pops and flashes when it does
-  if (B.guardK > 0.02 && B.state !== 'dead' && B.state !== 'attack') {
-    const pk = B.guardPop > 0 ? Math.sin(Math.PI * clamp(B.guardPop / 320, 0, 1)) : 0;
-    const s = L.S * (0.86 + 0.3 * easeOut(B.guardK)) * (1 + 0.45 * pk);
-    c.save(); c.globalAlpha = B.guardK;
-    c.translate(L.bx + (pk > 0 ? rnd(-2, 2) : 0), L.ground - (headH - 6) * L.S); c.scale(s, s);
-    c.beginPath(); c.moveTo(0, -16); c.lineTo(13, -11); c.lineTo(12, 2); c.quadraticCurveTo(9, 12, 0, 17); c.quadraticCurveTo(-9, 12, -12, 2); c.lineTo(-13, -11); c.closePath();
-    c.fillStyle = pk > 0.3 ? '#ffffff' : '#2c3a6c'; c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = '#e8eeff'; c.stroke();
-    c.fillStyle = pk > 0.3 ? '#2c3a6c' : '#e8eeff'; c.fillRect(-1.5, -9, 3, 19); c.fillRect(-7, -3, 14, 3);
-    c.restore();
-  }
-
   for (const p of G.particles) {
     c.globalAlpha = clamp(p.life / p.max, 0, 1); c.strokeStyle = c.fillStyle = p.col;
     const k = clamp(p.life / p.max, 0, 1);
@@ -2983,17 +3028,6 @@ function render() {
     c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(0, y - 34, L.W, b.small ? 78 : 56);
     c.fillStyle = '#efe6d4'; c.font = `${Math.round(Math.min(30, L.W / 14))}px Georgia, serif`; c.fillText(b.big, L.W / 2, y - 6);
     if (b.small) { c.fillStyle = '#b5a88f'; c.font = 'italic 14px Georgia, serif'; c.fillText(b.small, L.W / 2, y + 24); }
-    c.globalAlpha = 1;
-  }
-  if (G.tip) {
-    const k = G.tip.t / G.tip.dur, a = k < 0.08 ? k / 0.08 : k > 0.85 ? (1 - k) / 0.15 : 1;
-    const y = safeTop() + (L.wide ? 96 : 132);
-    c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = 'rgba(8,10,24,.72)'; c.fillRect(0, y - 27, L.W, 58);
-    c.fillStyle = '#e8eeff'; c.font = `${Math.round(Math.min(17, L.W / 23))}px Georgia, serif`;
-    c.fillText('A shield over a foe means it will block.', L.W / 2, y - 9);
-    c.fillStyle = '#b8c4e8'; c.font = `italic ${Math.round(Math.min(14, L.W / 27))}px Georgia, serif`;
-    c.fillText('Answer its attack, then strike while it recovers.', L.W / 2, y + 14);
     c.globalAlpha = 1;
   }
   if (G.over) { c.fillStyle = `rgba(0,0,0,${0.55 * clamp(G.endTimer / 1600, 0, 1)})`; c.fillRect(0, 0, L.W, L.H); }
@@ -3138,40 +3172,79 @@ const fmtTime = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s 
 
 // ---------- title ----------
 let armErase = -1;
+const played = ms => ms < 3600e3 ? Math.max(1, Math.round(ms / 60e3)) + ' min' : Math.floor(ms / 3600e3) + ' h ' + Math.floor(ms % 3600e3 / 60e3) + ' min';
 function slotSummary(d) {
-  const T = d.totals || {};
-  const ch = d.finished ? `Endings ${(d.endings || []).length || 1}/3` + (d.bestDepth ? ` · depth ${d.bestDepth}` : '') : 'Chapter ' + (REGIONS[clamp(d.region || 0, 0, CAMPAIGN - 1)].ch);
-  const when = d.savedAt ? new Date(d.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' +
-    new Date(d.savedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
-  return `${ch} · Level ${d.level || 1}<br>${fmtTime(T.time || 0)} in battle · ${(d.relics || []).length} relics${when ? ' · saved ' + when : ''}`;
+  const T = d.totals || {}, n = (d.relics || []).length, rel = `${n} relic${n === 1 ? '' : 's'}`;
+  const when = d.savedAt ? ' · ' + new Date(d.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+  return d.finished ? `Depth ${d.bestDepth || 1} · Level ${d.level || 1} · ${rel}<br>${(d.endings || []).length || 1} of 3 endings${when}`
+    : `Chapter ${REGIONS[clamp(d.region || 0, 0, CAMPAIGN - 1)].ch} · Level ${d.level || 1} · ${rel}<br>${played(T.time || 0)} in battle${when}`;
 }
+// Where a journey stands: its chapter, or the Frayed Edge after the ending.
+const slotRegion = d => !d ? REGIONS[0] : (d.region || 0) >= CAMPAIGN ? { ...MOODS.void, id: 'beyond0', frayed: true, name: 'The Frayed Edge' }
+  : REGIONS[clamp(d.region || 0, 0, CAMPAIGN - 1)];
+const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>';
+const NEW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const sceneCache = new Map();
+// Paint a slot's card: the scene of where that journey stands, with the traveller on the road.
+function slotScene(el, d) {
+  const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (!w || !h) return;
+  el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
+  const c = el.getContext('2d'), reg = slotRegion(d), ground = Math.round(h * 0.8), key = `${reg.id}:${w}x${h}@${dpr}`;
+  let img = sceneCache.get(key);
+  if (!img) {
+    img = document.createElement('canvas'); img.width = el.width; img.height = el.height;
+    const q = img.getContext('2d'); q.scale(dpr, dpr); paintScene(q, reg, w, h, ground, 0.5);
+    sceneCache.set(key, img);
+  }
+  c.drawImage(img, 0, 0);
+  if (!d) return;
+  const keep = [L.ground, L.S], wv = WEAPONS[d.weapon] || WEAPONS.longsword;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); L.ground = ground; L.S = 1;
+  drawFigure(c, w - 108, 1, 0.42, { wa: wv.post >= 12 ? 25 : GUARD_P, offX: 0, offY: 0, crouch: 0.05, lean: 0, arm: 0, alpha: 1, trail: null }, P_PAL, 'player', wv.vis);
+  [L.ground, L.S] = keep;
+}
+const paintSlots = () => document.querySelectorAll('#slots .slot').forEach(el => slotScene(el.querySelector('canvas'), slotData(+el.dataset.slot)));
+addEventListener('resize', () => { sceneCache.clear(); if (!$('#title').classList.contains('hidden')) paintSlots(); });   // keep only the current size
 function showTitle() {
   G.running = false;
   let html = '';
   for (let i = 0; i < SLOTS; i++) {
-    const d = slotData(i);
-    html += `<div class="slot${d && i === slot ? ' cur' : ''}"><div class="hd"><span class="nm">Journey ${i + 1}</span></div>
-      <div class="ds">${d ? slotSummary(d) : 'Empty'}</div><div class="bt">` +
-      (d ? `<button class="go" data-go="${i}">Continue</button><button class="del${armErase === i ? ' arm' : ''}" data-del="${i}">${armErase === i ? 'Sure?' : 'Erase'}</button>`
-         : `<button data-new="${i}">New game</button>`) + `</div></div>`;
+    const d = slotData(i), reg = slotRegion(d), act = d ? 'data-go' : 'data-new';
+    html += `<div class="slot${d ? '' : ' empty'}${d && i === slot ? ' cur' : ''}" data-slot="${i}" ${act}="${i}" style="--rim:${reg.rim}b0"
+      role="button" tabindex="0" aria-label="${d ? 'Continue' : 'Begin'} journey ${i + 1}"><canvas></canvas>
+      <div class="txt"><div class="nm">Journey ${i + 1}</div>` +
+      (d ? `<div class="rg">${esc(reg.name)}</div><div class="ds">${slotSummary(d)}</div>`
+         : `<div class="rg">A new journey</div><div class="ds">The road to the Loom begins<br>at the Sunken Gate.</div>`) + `</div>` +
+      (d ? `<button class="del${armErase === i ? ' arm' : ''}" data-del="${i}" aria-label="Erase journey ${i + 1}">${armErase === i ? 'Erase?' : '×'}</button>` : '') +
+      `<span class="jewel${d ? '' : ' new'}" aria-hidden="true">${d ? PLAY_SVG : NEW_SVG}${d ? 'Play' : 'Begin'}</span></div>`;
   }
   $('#slots').innerHTML = html;
   $('#saveNote').textContent = cloud.state === 'cloud' ? 'Progress saves automatically to your Claude account.' : 'Progress saves automatically in this browser.';
-  $('#slots').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { initAudio(); armErase = -1; useSlot(+b.dataset.go); buildBeyond(); showMap(); }));
-  $('#slots').querySelectorAll('[data-new]').forEach(b => b.addEventListener('click', () => newGame(+b.dataset.new)));
-  $('#slots').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
-    const i = +b.dataset.del;
-    if (armErase !== i) { armErase = i; showTitle(); return; }
-    armErase = -1; eraseSlot(i);
-    if (i === slot) save = Object.assign(freshSave(), { mode: meta.mode, sound: meta.sound });
-    toast(`Journey ${i + 1} erased.`); showTitle();
-  }));
   document.querySelectorAll('#modeSeg button').forEach(bt => bt.classList.toggle('sel', bt.dataset.mode === meta.mode));
   $('#modeNote').textContent = MODES[meta.mode].note;
   $('#soundBtn').textContent = 'Sound: ' + (meta.sound ? 'on' : 'off');
   G.regionIdx = clamp(save.region || 0, 0, REGIONS.length - 1); layout();
   show('#title');
+  paintSlots();
 }
+$('#slots').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const i = +del.dataset.del;
+    if (armErase !== i) { armErase = i; showTitle(); return; }
+    armErase = -1; eraseSlot(i);
+    if (i === slot) save = Object.assign(freshSave(), { mode: meta.mode, sound: meta.sound });
+    toast(`Journey ${i + 1} erased.`); showTitle(); return;
+  }
+  const card = e.target.closest('.slot');
+  if (!card) return;
+  const i = +card.dataset.slot;
+  if (slotData(i)) { initAudio(); armErase = -1; useSlot(i); buildBeyond(); showMap(); } else newGame(i);
+});
+$('#slots').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('slot')) { e.preventDefault(); e.target.click(); }
+});
 function newGame(i) {
   initAudio(); armErase = -1;
   slot = i; meta.last = i; saveMeta();
@@ -3396,7 +3469,7 @@ function refreshButtons(force) {
 }
 
 // Debug/test hook (harmless in play).
-window.__riposte = { G, P, B, REGIONS, ENEMIES, WEAPONS, RELICS, press, startFight, showMap, tapNode, sfx, initAudio, getSave: () => save,
+window.__riposte = { G, P, B, L, REGIONS, ENEMIES, WEAPONS, RELICS, press, startFight, showMap, tapNode, sfx, initAudio, getSave: () => save,
   setSave: s => { save = Object.assign(freshSave(), s); migrate(); buildBeyond(); persist(); }, newGame, useSlot, buildBeyond, curWind: () => B.atk ? curWind() : 0 };
 
 useSlot(slot);

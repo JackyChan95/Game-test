@@ -20,9 +20,13 @@ It works in portrait and landscape.
 
 ## Saving
 
-There are three save slots ("Journey 1–3") on the title screen. Each has **Continue**, **New game**
-(on an empty slot) and **Erase** (tap twice to confirm). Progress saves automatically after every
-fight, chest, waystone and purchase, and **Save & quit** on the map returns to the title screen.
+There are three save slots ("Journey 1–3") on the title screen. Each is a small painted scene of
+where that journey stands, with the hero holding their current weapon. It shows the chapter (or,
+after the ending, the deepest depth reached and endings seen), level, relics, time in battle and the
+date it was saved. Tap a journey (or its **Play** button) to
+continue it, or **Begin** on an empty one. The **×** erases a journey (tap it twice to confirm).
+Progress saves automatically after every fight, chest, waystone and purchase, and **Save & quit**
+on the map returns to the title screen.
 
 Saves go to the browser's localStorage (`riposte.slot0`–`riposte.slot2`, plus `riposte.meta` for
 settings). When the game runs as a Claude artifact, each slot is also copied to the player's
@@ -231,7 +235,8 @@ The three core moves each have their own sound and impact, all synthesized (no a
   away from you, slow motion and a big camera kick.
 - **Posture break**: the guard shatters into pieces with a crack, a low gong and ringing shards,
   and the posture bar flashes as it fills.
-- **Blocked hit**: a dull thud and pale sparks, and the shield over the foe flashes white.
+- **Blocked hit**: a dull thud, and a white flare and sparks where your blade meets the foe's weapon
+  or shield, which is jarred back and flashes white.
 
 Phones also vibrate on each of these where the browser supports it.
 
@@ -277,16 +282,20 @@ they deal big damage and posture damage:
 - **When it guards**: each time a foe pauses between attacks, it either raises its guard or stays
   open. The chance is its **Guards** value in the [Foes](#foes) table: never for hounds, beasts and
   casters, up to 65% for shieldbearers.
-- **How you can tell**: a guarding foe shows a **shield over its head** and brings its weapon or
-  shield up in front of it, with a soft clack. The first time it happens in a save, a tip explains
-  the shield.
-- **While the shield is up**, every blow is blocked. A block does no damage and knocks you back,
-  but still deals 60% posture damage (100% with a heavy weapon: "Guard crushed"). After two blocks
-  in a row, or 35% of the time, the foe answers with a quick counter.
+- **How you can tell**: you see it in the foe's stance; there is no icon. A guarding foe crouches
+  and raises its weapon upright in front of its chest, like your own parry. A shield-bearer lifts
+  its shield and levels its weapon over the top. The guard snaps up with a soft clack and a little
+  dust as the foe plants its feet, then it shuffles behind it. An open foe holds its weapon low and
+  forward.
+- **While the guard is up**, every blow is blocked: the weapon or shield is jarred back and flashes,
+  and sparks fly from where your blade hit it. A block does no damage and knocks you back, but still
+  deals 60% posture damage (100% with a heavy weapon: "Guard crushed"). After two blocks in a row, or
+  35% of the time, the foe answers with a quick counter.
 - **An open foe** takes your hits, but a foe that can guard may raise its guard in reaction to each
-  hit (20% plus half its Guards value), so mashing still gets blocked eventually.
-- **The guard always drops when the foe attacks.** Parry or dodge the attack, then hit it while it
-  recovers.
+  hit (20% plus half its Guards value), and that guard snaps up faster. Mashing still gets blocked
+  eventually.
+- **The guard always drops when the foe attacks**: the weapon sweeps straight out of the guard into
+  the windup. Parry or dodge the attack, then hit it while it recovers.
 
 ## Modes
 
@@ -300,7 +309,8 @@ All the numbers are near the top of the script: `MODES`, `PLAYER`, `WEAPONS`, `E
 and `REGIONS` (the chapters).
 
 - Each attack in `ENEMIES` is a list of hits: `H(windup ms, 'n' | 'p', damage, animation)`.
-- A foe's `block` value is its chance to guard.
+- A foe's `block` value is its chance to guard. `guardHold` sets how it holds its weapon on guard.
+- `paintScene` paints a region's scene, both as the fight backdrop and small on the save cards.
 - A foe can also carry:
   - `gear`: mask, veil, hat, lantern, hood, glass or threads.
   - `crown`: a crown colour.
