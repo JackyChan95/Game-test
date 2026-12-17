@@ -74,9 +74,6 @@
   .talkTitle b { display:block; font-weight:400; font-size:17px; letter-spacing:.08em; line-height:1.2; }
   .talkTitle i { display:block; font-size:13px; color:#b4a48c; margin-top:3px; }
   #talkSkip { position:absolute; right:calc(10px + env(safe-area-inset-right)); top:calc(env(safe-area-inset-top) + 9px); min-height:34px; padding:6px 13px; font-size:13px; }
-  #talkEnd { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 16px); display:flex; gap:10px; justify-content:center; padding:0 16px; }
-  #talkEnd.hidden { display:none; }
-  #talkEnd .big { width:auto; min-width:128px; margin:0; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
   /* ---------- overlays ---------- */
@@ -91,14 +88,16 @@
   .overlay.hidden { display:none; }
   .overlay { text-shadow:0 1px 6px rgba(0,0,12,.75); }
   .panel { width:100%; max-width:460px; margin:auto 0; text-align:center; }
-  h1 { margin:6px 0 2px; font-weight:400; line-height:0; }
-  h1 .stitched { width:min(400px, 92%); height:auto; font-family:Georgia, 'Times New Roman', serif; filter:drop-shadow(0 3px 3px rgba(8,5,10,.55)); }
-  /* lettering is embroidered: a satin-stitch fill, ribbed with light and shade, on a dark backing */
-  .resTitle, .regName, .slot .rg, .talkTitle b {
-    --thread:#efe6d4; color:var(--thread); text-shadow:none; -webkit-text-fill-color:transparent;
-    background-image:repeating-linear-gradient(125deg, rgba(255,255,255,.32) 0 1.6px, rgba(255,255,255,0) 1.6px 3.2px, rgba(0,0,0,.24) 3.2px 4.8px),
-      linear-gradient(var(--thread), color-mix(in srgb, var(--thread) 74%, #000));
-    -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 1.5px 0 rgba(8,5,10,.8)) drop-shadow(0 0 3px rgba(8,5,10,.5)); }
+  h1 { margin:6px 0 2px; font-weight:400; font-size:min(54px, 13vw); }
+  /* Menu lettering is woven. Big titles are embroidered (a satin-stitch fill on a dark backing with a
+     running stitch round each letter); every other word is a satin stitch in its own colour. */
+  .stitched { display:block; margin:0 auto; height:1.3em; width:auto; max-width:100%; overflow:visible;
+    font-family:Georgia, 'Times New Roman', serif; filter:drop-shadow(0 2px 2px rgba(8,5,10,.55)); }
+  .tx { -webkit-text-fill-color:transparent; text-shadow:none;
+    background-image:repeating-linear-gradient(125deg, rgba(255,255,255,.26) 0 max(.7px, .055em), rgba(255,255,255,0) 0 max(1.4px, .11em), rgba(0,0,0,.2) 0 max(2.1px, .165em)),
+      linear-gradient(currentColor, currentColor);
+    -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 1px 2px rgba(8,5,10,.95)); }
+  .big .tx, .chip .tx { filter:none; }
   h2 { font-weight:400; }
   .sub { color:var(--dim); font-style:italic; margin:0 0 18px; }
   .row { display:flex; gap:8px; justify-content:center; margin:14px 0 6px; flex-wrap:wrap; }
@@ -154,8 +153,8 @@
   .chip.r { background:var(--red); color:#fff; }
   .chip.g { background:var(--gold); color:#111; }
   .resTitle { font-size:min(44px, 10vw); letter-spacing:.16em; font-weight:400; margin:0 0 4px; padding-left:.16em; }
-  .resTitle.lose { --thread:var(--red); }
-  .resTitle.win { --thread:var(--gold); }
+  .resTitle.lose { color:var(--red); }
+  .resTitle.win { color:var(--gold); }
   .stats { color:var(--dim); margin:10px 0 18px; line-height:1.7; font-size:15px; }
   .stats b { color:var(--ink); font-weight:400; }
   #result .panel { background:rgba(8,6,14,.62); border:1px solid rgba(239,230,212,.1); border-radius:14px; padding:20px 16px;
@@ -226,9 +225,15 @@
   .toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); padding:10px 16px; border-radius:10px; max-width:90vw;
     background:rgba(12,10,16,.92); border:1px solid rgba(232,182,90,.5); color:var(--ink); font-size:14px; z-index:9; pointer-events:none; transition:opacity .3s; opacity:0; text-align:center; }
   .toast.on { opacity:1; }
+  #charClose { position:sticky; bottom:calc(env(safe-area-inset-bottom) + 6px); z-index:5; box-shadow:0 -8px 20px rgba(8,6,10,.6), 0 4px 10px rgba(0,0,0,.4); }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="satin-ink" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="6" height="6" fill="#e6dbc4"/><rect width="2" height="6" fill="#fbf4e4"/><rect x="4" width="2" height="6" fill="#bfae8c"/></pattern>
+  <pattern id="satin-gold" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="6" height="6" fill="#c9a868"/><rect width="2" height="6" fill="#e8d4a2"/><rect x="4" width="2" height="6" fill="#977a46"/></pattern>
+  <pattern id="satin-red" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="6" height="6" fill="#c0564c"/><rect width="2" height="6" fill="#dc8a7c"/><rect x="4" width="2" height="6" fill="#8a3a34"/></pattern>
+</defs></svg>
 <canvas id="c"></canvas>
 
 <div id="controls">
@@ -250,19 +255,13 @@
   <div class="talkTitle" id="talkTitle"></div>
   <button class="pill" id="talkSkip">Skip</button>
   <div class="bubble" id="bubble"><div class="who" id="bubWho"></div><div class="say" id="bubSay"></div><span class="more" aria-hidden="true">&#9662;</span></div>
-  <div id="talkEnd" class="hidden"><button class="big" id="talkFight">Fight</button><button class="big ghost" id="talkBack">Not yet</button></div>
   <div class="sr" id="talkSr" aria-live="polite"></div>
 </div>
 <div class="toast" id="toast"></div>
 
 <div id="title" class="overlay">
   <div class="panel">
-    <h1 aria-label="Riposte"><svg class="stitched" viewBox="0 0 420 74" role="img" aria-hidden="true">
-      <defs><pattern id="satin" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
-        <rect width="6" height="6" fill="#e6dbc4"/><rect width="2" height="6" fill="#fbf4e4"/><rect x="4" width="2" height="6" fill="#bfae8c"/></pattern></defs>
-      <text x="214" y="57" text-anchor="middle" font-size="58" letter-spacing="13" fill="url(#satin)" stroke="#1a1218" stroke-width="5" paint-order="stroke" stroke-linejoin="round">RIPOSTE</text>
-      <text x="214" y="57" text-anchor="middle" font-size="58" letter-spacing="13" fill="none" stroke="#f6eedc" stroke-opacity=".75" stroke-width="1.1" stroke-dasharray="3.2 2.4">RIPOSTE</text>
-    </svg></h1>
+    <h1 id="gameTitle"></h1>
     <p class="sub">whoever rules the Loom weaves the world</p>
     <div id="slots"></div>
     <div class="note" id="saveNote"></div>
@@ -940,6 +939,8 @@ const FOE_TRAITS = { lockwarden: 'wall', shieldbearer: 'wall', paneknight: 'wall
   acolyte: 'aloof', wispcaller: 'aloof', doubt: 'aloof', brute: 'knot', headsman: 'knot', reflection: 'knot',
   trapper: 'snag', halberdier: 'snag', spinner: 'spin', waltzer: 'shears', unravelled: 'shears' };
 for (const [id, t] of Object.entries(FOE_TRAITS)) ENEMIES[id].trait = t;
+// Out of reach, parrying is the only way to touch a caster, so every attack it has can be parried.
+for (const [id, t] of Object.entries(FOE_TRAITS)) if (t === 'aloof') for (const a of ENEMIES[id].attacks) for (const h of a.hits) h.t = 'n';
 // Woven tools: tapestry shields, pins, darning needles, spindles, shears and hooks.
 Object.assign(ENEMIES.shieldbearer, { name: 'Tapestry Shieldbearer', shield: 'weave' });
 Object.assign(ENEMIES.loomguard, { shield: 'weave' });
@@ -1175,42 +1176,48 @@ const TALK = {
       [YOU, { red: 'Every thread should choose its own colour.', blue: 'Every thread should hold the next one. That is enough.', undyed: 'I would not cut a single thread to keep them still.' }],
       ['The Rusted Sentinel', { red: 'Threads that choose, wander. Threads that wander, fray. I have watched a whole road come apart that way.',
         blue: 'Hands tire, little thread. Hands let go. Only a pattern that cannot move will hold forever.',
-        undyed: 'Says the thread with a blade in its hand. Mercy that cuts its way to the Loom is only a slower kind of order.' }]],
+        undyed: 'Says the thread with a blade in its hand. Mercy that cuts its way to the Loom is only a slower kind of order.' }],
+      ['The Rusted Sentinel', 'Then come. The gate will decide.']],
     post: [['The Rusted Sentinel', 'Go, then. When your {ideal} comes loose, remember the gate.']] },
   '1:8': { who: 'Ysolde, the Gilded Duelist', ideal: 'Glory', pre: [
       ['Ysolde', 'A loose thread at my ball! When I rule the Loom, every thread will be gold, and the dance will never end.'],
       [YOU, { red: 'Let every thread shine in a colour of its own.', blue: 'No thread should have to shine alone.', undyed: 'And the threads that will not shine? I would keep them too.' }],
       ['Ysolde', { red: 'A thousand colours is mud, darling. When everything shines, nothing does. Only one can be gold.',
         blue: 'Tied to everyone, so no one ever rises? That is not kinship, it is a crowd. Crowds do not dance. They trample.',
-        undyed: 'Every dull grey thread, kept forever? Mercy is such a drab colour, darling. Now, draw.' }]],
+        undyed: 'Every dull grey thread, kept forever? Mercy is such a drab colour, darling.' }],
+      ['Ysolde', 'Now, draw. Let us see how you shine.']],
     post: [['Ysolde', 'You fight without a single flourish. How dull. How honest. No one will ever sing about your {ideal}, you know.']] },
   '2:8': { who: 'The Bellwarden', ideal: 'Memory', pre: [
       ['The Bellwarden', 'Every toll is a name. When I rule the Loom, no thread will ever be unpicked, and no one forgotten.'],
       [YOU, { red: 'The living should be free to forget.', blue: 'The living need each other more than the drowned need us.', undyed: 'I would keep every thread too. Even the drowned.' }],
       ['The Bellwarden', { red: 'Free to forget is free to lose. Every thread that goes its own way leaves someone behind, and someone has to toll for them.',
         blue: 'Bind them together, then, and watch them drown together. I have rung for whole towns that held hands.',
-        undyed: 'Then you are me, without the courage to say so. Mercy keeps everything, and everything is very heavy.' }]],
+        undyed: 'Then you are me, without the courage to say so. Mercy keeps everything, and everything is very heavy.' }],
+      ['The Bellwarden', 'Then let the bell decide which of us is remembered.']],
     post: [['The Bellwarden', 'The bell is quiet. Who will remember them now? Not your {ideal}.']] },
   '3:8': { who: 'Morrow, the Lantern Hunter', ideal: 'Strength', pre: [
       ['Morrow', 'A loose thread, out on my marsh. Out here a thread belongs to whoever is strong enough to hold it.'],
       [YOU, { red: 'Mine belongs to me.', blue: 'Threads are stronger together.', undyed: 'I do not want to cut anyone.' }],
       ['Morrow', { red: 'Free threads are loose threads, and loose threads get taken. Your freedom lasts exactly as long as your arm.',
         blue: 'Then I only have to cut one strand, and the rest come with it. A knot is just a bigger thing to pull.',
-        undyed: 'Then you will be cut. Mercy is a luxury of the strong, and you are not strong yet.' }]],
+        undyed: 'Then you will be cut. Mercy is a luxury of the strong, and you are not strong yet.' }],
+      ['Morrow', 'Hold on to it, then. I am coming to take it.']],
     post: [['Morrow', 'Strong enough, then. Notice how you won: by being stronger. Not by {ideal}.']] },
   '4:8': { who: 'The Pretender', ideal: 'Rule', pre: [
       ['The Pretender', 'Kneel. The Loom obeys whoever rules it, and someone must rule.'],
       [YOU, { red: 'No one should weave anyone else.', blue: 'We could rule it together.', undyed: 'I would rule no one, and harm no one.' }],
       ['The Pretender', { red: 'And who stops them, when one does? Freedom always needs a guard, and every guard ends up a king.',
         blue: 'Together needs someone to say what together means. Every council ends in a crown. I am only skipping ahead.',
-        undyed: 'An empty throne fills itself, with someone worse. Your mercy hands the Loom to the cruellest hand that reaches.' }]],
+        undyed: 'An empty throne fills itself, with someone worse. Your mercy hands the Loom to the cruellest hand that reaches.' }],
+      ['The Pretender', 'Kneel, or fall.']],
     post: [['The Pretender', 'The crown was always empty. You will want it too, the first time your {ideal} needs defending.']] },
   '5:8': { who: 'The Mirror Wanderer', ideal: '?', pre: [
       ['The Mirror Wanderer', 'Order, Glory, Memory, Strength, Rule. Every one of them told you your colour was wrong. Were they?'],
       [YOU, { red: 'Every thread should choose its own colour.', blue: 'Every thread should hold the next.', undyed: 'No thread should be cut.' }],
       ['The Mirror Wanderer', { red: 'Even if they choose a crown? Even if they choose your throat? I wear your face. I know you have wondered.',
         blue: 'Even the ones who want to let go? I wear your face, and I have felt how tightly you hold.',
-        undyed: 'Count the threads you cut to get here. I wear your face. I counted.' }]],
+        undyed: 'Count the threads you cut to get here. I wear your face. I counted.' }],
+      ['The Mirror Wanderer', 'Show me, then. Every step you know, I know.']],
     post: [['The Mirror Wanderer', 'Carry your {thread} to the Loom, then, if it is still yours. Or choose again. The Loom will not mind.']] },
   '6:5': { who: 'Echoes', ideal: 'All of them', pre: [
       ['The Rusted Sentinel', 'An ideal does not die with its champion.'],
@@ -1625,11 +1632,12 @@ function weaveTile(cell) {
   q.putImageData(im, 0, 0);
   return t;
 }
-// Copy the world onto the screen and lay the cloth's texture over it, lightly, so the shading stays.
+// Copy the world onto the screen. Behind the menus the cloth's texture is laid lightly over it; in a
+// fight the arena stays clean.
 function present() {
   cx.setTransform(1, 0, 0, 1, 0, 0);
   cx.drawImage(WV, 0, 0);
-  if (weavePat) { cx.globalAlpha = WEAVE_ALPHA; cx.fillStyle = weavePat; cx.fillRect(0, 0, cv.width, cv.height); cx.globalAlpha = 1; }
+  if (weavePat && !G.running) { cx.globalAlpha = WEAVE_ALPHA; cx.fillStyle = weavePat; cx.fillRect(0, 0, cv.width, cv.height); cx.globalAlpha = 1; }
   cx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
 }
 
@@ -2109,9 +2117,10 @@ function playerStrike(a) {
   let landed = false;
   switch (B.state) {
     case 'stagger': {
-      const rdmg = Math.round((W.riposte * strMul() * (1 + 0.12 * P.rf) + (d.boss ? d.hp * 0.08 : 0)) * (rel('edge') ? 1.5 : 1));
+      let rdmg = Math.round((W.riposte * strMul() * (1 + 0.12 * P.rf) + (d.boss ? d.hp * 0.08 : 0)) * (rel('edge') ? 1.5 : 1));
+      if (d.boss) rdmg = Math.min(rdmg, Math.round(d.hp * 0.25));   // a riposte takes at most a quarter of a champion
       G.stats.ripostes++;
-      B.posture = 0;
+      B.posture = 0; B.steadyT = G.time + 4500;     // back on its feet, it steadies: blows barely move its posture for a while
       damageBoss(rdmg, cp, true);
       if (B.state !== 'dead') { B.state = 'recover'; B.t = 0; B.recDur = 700; B.fromAng = 110; B.fromOff = -10; }
       G.hitstop = Math.max(G.hitstop, 230); G.shake = 4; G.flash = 110; G.flashCol = '#ffffff';
@@ -2128,20 +2137,20 @@ function playerStrike(a) {
         particle(gp.x, gp.y, 0, 0, 90, '#ffffff', heavy ? 34 : 24, 0, 'flare');
         sfx('block'); G.hitstop = heavy ? 80 : 55; G.shake = Math.max(G.shake, heavy ? 5 : 3);
         if (heavy) floatText('Guard crushed', L.bx, L.ground - 160 * L.S, '#d8e2ff', 16);
-        addPosture(post * (heavy ? 1.0 : 0.6) * (d.trait === 'wall' ? 0.4 : 1));   // a wall shrugs off battering
+        addPosture(post * (heavy ? 1.0 : 0.6) * (d.trait === 'wall' ? 0.4 : 1), true);   // a wall shrugs off battering
         if (B.state === 'stagger') break;
         setP('recoil');
         if (d.trait === 'wall' || B.blockStreak >= 2 || Math.random() < 0.35) { B.counterNext = true; B.idleDur = Math.min(B.idleDur, B.t + 140); }
       } else {                       // open: the blow lands, and a foe that can guard may raise it now
-        damageBoss(dmg, cp, false, heavy); addPosture(post); tryFlinch(post); landed = true;
+        damageBoss(dmg, cp, false, heavy); addPosture(post, true); tryFlinch(post, heavy); landed = true;
         if (B.state === 'idle' && !B.guard && d.block > 0 && Math.random() < 0.2 + d.block * 0.5) guardUp(true);
         // a lesser foe pressed twice in a row hits straight back: wait for its attacks and punish those instead
         if (B.state === 'idle' && !d.boss && ++B.openHits >= 2) { B.openHits = 0; B.counterNext = true; B.idleDur = Math.min(B.idleDur, B.t + 120); }
       }
       break;
     }
-    case 'attack': damageBoss(dmg, cp, false, heavy); addPosture(post * 0.6); tryFlinch(post); landed = true; break;
-    case 'recover': case 'flinch': damageBoss(dmg, cp, false, heavy); addPosture(post * 1.3); landed = true; break;
+    case 'attack': damageBoss(dmg, cp, false, heavy); addPosture(post * 0.6, true); tryFlinch(post, heavy); landed = true; break;
+    case 'recover': case 'flinch': damageBoss(dmg, cp, false, heavy); addPosture(post * 1.3, true); landed = true; break;
     case 'roar': sparks(cp.x, cp.y, 6, '#e8eeff'); sfx('block'); setP('recoil'); break;
     default: break;
   }
@@ -2170,30 +2179,34 @@ function traitOnHit(d) {
 }
 
 // Heavy hits knock lesser foes out of their attacks (poise).
-function tryFlinch(post) {
+function tryFlinch(post, heavy) {
   const d = G.def;
-  if (d.boss || d.trait === 'knot' || B.state === 'dead' || B.state === 'stagger' || G.time < B.flinchCD) return;
+  if (!heavy || d.boss || d.trait === 'knot' || B.state === 'dead' || B.state === 'stagger' || G.time < B.flinchCD || G.time < (B.steadyT || 0)) return;
   const canFlinch = B.state === 'idle' || (B.state === 'attack' && !B.struck);
   if (!canFlinch || post < d.poise) return;
-  B.state = 'flinch'; B.t = 0; B.atk = null; B.peril = 0; B.flinchCD = G.time + 2600;
+  B.state = 'flinch'; B.t = 0; B.atk = null; B.peril = 0; B.flinchCD = G.time + 4000;
   G.stats.staggers++;
   floatText('Staggered', L.bx, L.ground - 175 * L.S, '#ffb070', 16);
 }
 
 function damageBoss(dmg, at, big, heavy) {
   if (rel('eternal')) dmg = Math.round(dmg * 1.15);
-  B.hp = Math.max(0, B.hp - dmg); B.lastHitT = G.time; B.mendOn = false;
+  // a champion can't be cut past its next phase: it holds at half (and a quarter) until it rises into it
+  const d0 = G.def, floor = !d0.boss ? 0 : d0.p2 && B.phase === 1 ? d0.hp * 0.5 : d0.p3 && B.phase === 2 ? d0.hp * 0.25 : 0;
+  const before = B.hp; B.hp = Math.max(floor, B.hp - dmg); dmg = Math.round(before - B.hp); B.lastHitT = G.time; B.mendOn = false;
   B.flash = 120;
   for (let i = 0; i < (big ? 30 : heavy ? 20 : 12); i++) particle(at.x, at.y, rnd(-60, 160), rnd(-160, 40), rnd(300, 700), foeThread(i), rnd(1.3, 2.6), 420, 'fibre');
-  floatText(String(dmg), at.x + rnd(-10, 10), at.y - 30 * L.S, big ? '#ffd27a' : '#fff', big ? 26 : heavy ? 22 : 18);
+  if (dmg > 0) floatText(String(dmg), at.x + rnd(-10, 10), at.y - 30 * L.S, big ? '#ffd27a' : '#fff', big ? 26 : heavy ? 22 : 18);
+  else floatText('It will not fall yet', at.x, at.y - 30 * L.S, '#cfc4b2', 15);
   if (!big) { sfx(heavy ? 'heavyhit' : 'hit'); G.hitstop = Math.max(G.hitstop, heavy ? 90 : 45); G.shake = Math.max(G.shake, heavy ? 9 : 4); buzz(heavy ? 30 : 15); }
   if (B.hp <= 0) { foeDie(); return; }
   if (G.def.p2 && B.phase === 1 && B.hp <= G.def.hp * 0.5) B.phasePending = true;
   else if (G.def.p3 && B.phase === 2 && B.hp <= G.def.hp * 0.25) B.phasePending = true;
 }
 
-function addPosture(n) {
+function addPosture(n, blow = false) {
   if (B.state === 'stagger' || B.state === 'dead') return;
+  if (blow && !G.def.boss && G.time < (B.steadyT || 0)) n *= 0.3;     // steadied after a riposte: parry to break it again
   B.posture = Math.min(G.def.posture, B.posture + n * (rel('crown') ? 1.25 : 1));
   B.postWait = 1600; B.postFlash = 180;
   if (B.posture >= G.def.posture) breakPosture();
@@ -2233,7 +2246,10 @@ function pickAttack() {
   const p2 = (B.phase >= 2 && d.p2 ? d.p2 : []).concat(B.phase >= 3 && d.p3 ? d.p3 : []);
   const pool = d.attacks.concat(p2);
   const wgt = a => a.w * (p2.includes(a) ? 1.6 : 1);
-  const choices = pool.filter(a => !(a === B.lastAtk && B.repeat >= 1));
+  let choices = pool.filter(a => !(a === B.lastAtk && B.repeat >= 1));
+  // never two all-red attacks in a row: after one, something comes that can be parried
+  const red = a => a.hits.every(h => h.t === 'p');
+  if (B.lastAtk && red(B.lastAtk) && choices.some(a => !red(a))) choices = choices.filter(a => !red(a));
   let r = Math.random() * choices.reduce((s, a) => s + wgt(a), 0);
   for (const a of choices) { r -= wgt(a); if (r <= 0) return a; }
   return choices[choices.length - 1];
@@ -3545,7 +3561,7 @@ function showDialog({ title, cls, sub, loot, stats, primary, secondary, choices 
   });
   $('#resPrimary').style.display = primary ? '' : 'none';
   if (!primary) primary = ['', () => {}];
-  $('#resTitle').textContent = title;
+  stitchTitle($('#resTitle'), title, cls === 'lose' ? 'red' : cls === 'win' ? 'gold' : 'ink');
   $('#resTitle').className = 'resTitle ' + (cls || '');
   $('#resSub').innerHTML = sub || '';
   $('#resLoot').innerHTML = loot && loot.length ? `<div class="loot">${loot.join('<br>')}</div>` : '';
@@ -3555,6 +3571,31 @@ function showDialog({ title, cls, sub, loot, stats, primary, secondary, choices 
   if (secondary) { s.style.display = ''; s.textContent = secondary[0]; s.onclick = secondary[1]; } else s.style.display = 'none';
   show('#result');
 }
+
+// Woven lettering. stitchTitle embroiders a big title; weaveText wraps every other word of the menus
+// in a satin stitch, and keeps doing so as the menus change.
+let stitchN = 0;
+function stitchTitle(el, text, thread = 'ink') {
+  const id = 'st' + (++stitchN), up = !/[a-z]/.test(text), fs = 60, ls = up ? 0.14 : 0.03;
+  const w = Math.ceil(text.length * fs * ((up ? 0.74 : 0.56) + ls) + fs * 0.5), h = Math.round(fs * 1.3);
+  el.setAttribute('aria-label', text);
+  el.innerHTML = `<svg class="stitched" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><text id="${id}" x="${w / 2}" y="${Math.round(fs * 0.98)}" text-anchor="middle" font-size="${fs}" letter-spacing="${Math.round(fs * ls)}">${esc(text)}</text></defs>`
+    + `<use href="#${id}" fill="url(#satin-${thread})" stroke="#1a1218" stroke-width="${fs * 0.09}" paint-order="stroke" stroke-linejoin="round"/>`
+    + `<use href="#${id}" fill="none" stroke="#f6eedc" stroke-opacity=".7" stroke-width="${fs * 0.02}" stroke-dasharray="${fs * 0.055} ${fs * 0.042}"/></svg>`;
+}
+function weaveText(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n =>
+    !n.nodeValue.trim() || !n.parentElement || n.parentElement.closest('svg, .tx, script, style, .bubble') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const list = []; while (w.nextNode()) list.push(w.currentNode);
+  for (const n of list) { const s = document.createElement('span'); s.className = 'tx'; n.parentNode.insertBefore(s, n); s.appendChild(n); }
+}
+const weaveObs = new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) {
+  if (nd.nodeType === 3) { if (nd.parentElement && !nd.parentElement.classList.contains('tx')) weaveText(nd.parentElement); }
+  else if (nd.nodeType === 1 && !nd.classList.contains('tx')) weaveText(nd);
+} });
+for (const sel of ['#title', '#map', '#char', '#result', '#pause', '#talkTitle', '#toast']) { const el = $(sel); weaveText(el); weaveObs.observe(el, { childList: true, subtree: true }); }
+stitchTitle($('#gameTitle'), 'RIPOSTE');
+document.querySelectorAll('#pause .resTitle').forEach(el => stitchTitle(el, el.textContent.trim()));
 
 const fmtTime = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -3685,7 +3726,7 @@ const bossesDown = () => { let n = 0, t = 0; for (let r = 0; r < CAMPAIGN; r++) 
 function renderMap() {
   const reg = REGIONS[mapRegion];
   if (G.regionIdx !== mapRegion || bgFor !== reg.id) { G.regionIdx = mapRegion; buildBackground(); }
-  $('#regName').textContent = reg.name;
+  stitchTitle($('#regName'), reg.name);
   $('#regSub').textContent = reg.ch ? `Chapter ${reg.ch} of VII · ${reg.sub}` : reg.sub;
   $('#regPrev').disabled = mapRegion === 0;
   $('#regNext').disabled = mapRegion >= REGIONS.length - 1 || !regionOpen(mapRegion + 1);
@@ -3768,7 +3809,7 @@ function wStatsHtml(W, rf = 0) {
 }
 function renderChar() {
   const atShrine = !!charShrine;
-  $('#charTitle').textContent = atShrine ? charShrine.name : 'Character';
+  stitchTitle($('#charTitle'), atShrine ? charShrine.name : 'Character', 'gold');
   $('#charSub').innerHTML = `Level ${save.level} · <span style="color:var(--gold)">✦ ${fmt(save.embers)}</span>` +
     (atShrine ? '' : '<br>Level up and buy weapons when you rest at a waystone.');
   const cost = levelCost();
@@ -3877,7 +3918,7 @@ function beginTalk(lines, kind, title) {
     if (lines.some(l => l[2])) T.ghosts = G.queue.slice(1).map((def, j) => ({ def, x: Math.min(L.W - 22, L.bx + (40 + 34 * j) * L.S), dy: -10 * (j + 1) }));
   }
   $('#talkTitle').innerHTML = title || '';
-  $('#talkEnd').classList.add('hidden'); $('#talkSkip').classList.remove('hidden');
+  $('#talkSkip').classList.remove('hidden');
   talkEl.classList.remove('hidden'); bubEl.classList.remove('hidden');
   nextLine();
 }
@@ -3923,7 +3964,13 @@ function placeBubble() {
 }
 // Type the line out a letter at a time, with a beat at each comma and full stop.
 function updateTalk(real) {
-  const T = G.talk; if (!T || !T.typing) return;
+  const T = G.talk; if (!T) return;
+  if (!T.typing) {                     // the champion's last word is a challenge: a moment later, it attacks
+    T.hold = (T.hold || 0) + real;
+    if (T.kind === 'pre' && T.i >= T.lines.length - 1 && T.hold > 1400) nextLine();
+    return;
+  }
+  T.hold = 0;
   T.acc += real;
   const per = 1000 / TALK_CPS, n0 = T.shown;
   while (T.typing && T.acc > 0) {
@@ -3945,14 +3992,12 @@ function talkTap() {
   nextLine();
 }
 function talkDone() {
-  const T = G.talk;
-  if (T.kind === 'pre') { T.ending = true; $('#talkEnd').classList.remove('hidden'); $('#talkSkip').classList.add('hidden'); return; }
-  endTalk();
+  if (G.talk.kind === 'pre') startBattle(); else endTalk();
 }
-function talkSkip() {
+function talkSkip() {                  // skipping still lets the champion say its challenge
   const T = G.talk; if (!T) return;
-  if (T.kind === 'pre') { T.i = T.lines.length - 2; nextLine(); talkTap(); talkDone(); }
-  else endTalk();
+  if (T.kind !== 'pre' || T.i >= T.lines.length - 1) { talkDone(); return; }
+  T.i = T.lines.length - 2; nextLine(); talkTap();
 }
 function endTalk() {
   const T = G.talk; G.talk = null; G.barsHold = 0;
@@ -3961,14 +4006,13 @@ function endTalk() {
 }
 $('#talk').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); talkTap(); });
 $('#talkSkip').addEventListener('click', e => { e.stopPropagation(); talkSkip(); });
-$('#talkFight').addEventListener('click', () => {
+function startBattle() {
   const T = endTalk();
   controls.classList.add('on'); $('#pauseBtn').classList.add('on');
   B.state = 'intro'; B.t = 700; B.alpha = 1;            // already on stage: straight into its stance
   if (T && T.banner) { G.banner = T.banner; G.banner.t = 0; }
   last = performance.now(); refreshButtons(true);
-});
-$('#talkBack').addEventListener('click', () => { endTalk(); G.running = false; showMap(); });
+}
 addEventListener('resize', () => { if (G.talk) requestAnimationFrame(placeBubble); });
 
 // Debug/test hook (harmless in play).

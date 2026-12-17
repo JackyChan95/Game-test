@@ -85,9 +85,9 @@ next age should be made of. The chapters are the places in between, each held by
   Mirror counts the threads you cut to get here. Each has a different answer for each colour.
 - As each champion falls they speak their last words, still needling your ideal. In the Hall of
   Echoes the three fallen champions stand faintly behind the first and each take their turn.
-- **Tap** to show a line at once or move to the next; **Skip** jumps to the end. After the exchange,
-  **Fight** starts the battle, or **Not yet** goes back to the map. The talk plays only the first
-  time you meet a champion.
+- **Tap** to show a line at once or move to the next. Each champion's last line is a challenge
+  ("Then come. The gate will decide."), and the fight starts a moment after it. **Skip** jumps
+  straight to the challenge. The talk plays only the first time you meet a champion.
 - The map shows the **road**: a pip for each chapter, ending at the Loom, and how many stops are
   left.
 
@@ -105,7 +105,7 @@ The banner names a foe's trait the first time it takes the stage.
 | Wall | Lockwarden, Tapestry and Keep Shieldbearers, Pane Knight, Loomguard | Always guards between attacks; every blocked blow is answered at once with a counter, and battering barely dents its posture. | Wait for its attacks and parry them; posture breaks from parries, not from swinging. |
 | Pins | Pinned Courtier, Burr Lurker | Every blow you land pricks you for 3% of your health (never below 1). | Few, heavy blows; or parry until it staggers and riposte (ripostes don't prick). |
 | Mending | Darning Mourner, Patched Claimant, the Bellwarden | Darns its wounds (5% of its health a second; the Bellwarden 2%) whenever it goes 1.5 s without being hit. | Stay on it. Turtling lets it heal. |
-| Out of reach | Gilt Chorister, Wisp Caller, Doubt | Stands back; your blows only cut air. | Parry its throws: each one flies back for 160% of its damage plus posture. A broken posture drags it close for a riposte. |
+| Out of reach | Gilt Chorister, Wisp Caller, Doubt | Stands back; your blows only cut air. None of its attacks are red: everything it does can be parried. | Parry its throws: each one flies back for 160% of its damage plus posture. A broken posture drags it close for a riposte. |
 | Knot | Knotted Brute, Headsman, Reflection | Never flinches. A third blow within 1.8 s of the last makes it snap back with an unparryable burst. | Two blows, then get ready to dodge. |
 | Hook | Morrow's Trapper, Keep Halberdier | A hook grab *(dodge)*; caught, you can't dodge for 2.4 s while it follows up. | Dodge the hook; if snagged, parry the follow-up. |
 | Spindle whirl | Spinner | A three-turn whirl, every turn unparryable, then a long dizzy recovery. | Dodge each turn, then punish. |
@@ -119,14 +119,14 @@ The banner names a foe's trait the first time it takes the stage.
 | I | Lockwarden | wall | A giant key, and an iron-banded door for a shield. Door Slam *(dodge)*, Turn the Key. |
 | II | Pinned Courtier | 35% | Pins: quick rapier jabs and cuts, and a Low Cut *(dodge)*. |
 | II | Tapestry Shieldbearer | wall | A sword and a round shield of tight-woven cloth. Shield Bash, Bash and Cut *(dodge)*. |
-| II | Gilt Chorister | never | Out of reach: sings golden notes from across the floor. Crescendo *(dodge)*. |
+| II | Gilt Chorister | never | Out of reach: sings golden notes from across the floor, and a Crescendo. |
 | II | Waltzing Shears | 20% | Shears, in pairs: Snip, Snap; Turn and Snip *(dodge)*; a bow into a lunge. |
 | III | Belfry Hound | never | Tougher hounds with a three-bite combo and a Pounce *(dodge)*. |
 | III | Darning Mourner | 15% | Mending: a bell-staff and rings of sound. Knell *(dodge)*. |
 | III | Knotted Brute | 15% | Knot: a giant with an axe. Overhead Crush *(dodge)*. |
 | III | Toll Knight | 40% | A greatsword with a Held Cleave that waits before it falls, and a Low Sweep *(dodge)*. |
 | IV | Reed Stalker | 15% | A straw hat and a dagger: quick stabs and an Ambush *(dodge)*. |
-| IV | Wisp Caller | never | Out of reach: wisps from a lantern, three at a time in Wisp Swarm. Snuff *(dodge)*. |
+| IV | Wisp Caller | never | Out of reach: wisps from a lantern, three at a time in Wisp Swarm, and Snuff. |
 | IV | Morrow's Trapper | 30% | Hook: spear jabs, a Hook *(dodge)* with a jab after it, and a low rake. |
 | IV | Burr Lurker | never | Pins: a great beast out of the bog. Lunging bites, a three-hit thrash, Drag Under *(dodge)*. |
 | V | Patched Claimant | 30% | Mending: a paper crown and a sword. Royal Flourish (four hits), Usurp *(dodge)*. |
@@ -135,7 +135,7 @@ The banner names a foe's trait the first time it takes the stage.
 | V | Headsman | 10% | Knot: a hooded giant with a greatsword. Execution *(dodge)*. |
 | VI | Reflection | 40% | Knot: a glass copy of you, with your own moves. |
 | VI | Glass Hound | never | Glass hounds in pairs. Splinter Bites, Shatter Pounce *(dodge)*. |
-| VI | Doubt | never | Out of reach: throws glass shards, three at a time in Splinters. Shatter *(dodge)*. |
+| VI | Doubt | never | Out of reach: throws glass shards, three at a time in Splinters, and Shatter. |
 | VI | Pane Knight | wall | A pane of glass for a shield. Pane Bash *(dodge)*. |
 | VII | Loomguard | wall | A greatsword and a woven shield. Weft Cut, Beat the Weft *(dodge)*, Heddle Thrust. |
 | VII | Spinner | never | Spindle whirl, Drop Spindle *(dodge)*, and needles trailing thread. |
@@ -208,14 +208,17 @@ weave comes apart.
 
 ## Look
 
-The world is painted at full resolution with all its light and shading, and a plain-weave **cloth
-texture** is laid lightly over everything, so the scene reads as tapestry without losing its depth.
+The world is painted at full resolution with all its light and shading. In fights the arena is
+left clean; behind the menus and on the save cards a light plain-weave **cloth texture** lies over
+the scene.
 The colours are natural dyes (madder, weld, woad, walnut and undyed wool), desaturated by `dye()`;
 foes and moods are dyed when the script loads.
 
-**Lettering is embroidered**: titles, chapter names, foe names and combat text ("PERFECT",
-"RIPOSTE", damage numbers) have a satin-stitch fill ribbed with light and shade on a dark backing,
-and big lettering has a running stitch around each letter. The title is stitched the same way.
+**Lettering is woven**, the same way everywhere. Big titles (RIPOSTE, VICTORY, chapter names,
+waystones) are embroidered: a satin-stitch fill ribbed with light and shade on a dark backing, with
+a running stitch around each letter. Every other word in the menus is a satin stitch in its own
+colour, and combat text ("PERFECT", "RIPOSTE", damage numbers) and foe names are embroidered too.
+Speech bubbles stay plain so they're quick to read.
 
 - I: a golden-hour sunset with drifting petals.
 - II: a moonlit ball with gold motes rising.
@@ -245,8 +248,8 @@ they deal big damage and posture damage:
 
 - **Crushing guards**: a heavy hit on a guarding foe still does its full posture damage.
 - **Staggering lesser foes**: a hit whose posture damage reaches a lesser foe's poise knocks it
-  out of its attack, once: then it has 2.6 s of poise, so heavy weapons can't stunlock. Bosses and
-  knots can't be staggered this way.
+  out of its attack. Only heavy weapons (axe, greatsword, maul) can do it, once every 4 s, and not
+  while the foe is steadied after a riposte. Bosses and knots can't be staggered this way.
 
 | Weapon | How to get it | Damage | Posture | Stamina / swing | Dodge cost | Lands after | Parry window |
 |---|---|---|---|---|---|---|---|
@@ -276,6 +279,14 @@ they deal big damage and posture damage:
   - *Staggered*: your next hit is a riposte.
 - **Counter hits**: a blow that lands while you are mid-swing does 35% more damage, so trading
   hits costs more than it earns. The way through is to parry or dodge, then punish.
+- **Steadied after a riposte**: for 4.5 s after a riposte a lesser foe takes only 30% of the posture
+  damage from your blows and can't be knocked out of a swing, so you can't stagger-lock it by
+  attacking. Parry it again to break it again.
+- **Champions can't skip a phase**: no blow can take a boss below half health (or a quarter, for the
+  final boss's third phase) until it has risen into the next phase; extra damage shows "It will
+  not fall yet". A single riposte takes at most a quarter of a champion's health.
+- **No runs of red attacks**: after an attack made only of red (unparryable) hits, a foe's next
+  attack always has something you can parry.
 - **Phase two**: at half health each boss gets faster and adds new attacks. The final boss has a
   third phase at a quarter.
 
@@ -320,7 +331,8 @@ and `REGIONS` (the chapters).
   `ENDINGS` has one ending per colour plus `rest`.
 - `paintScene` paints a region's scene, both as the fight backdrop and small on the save cards.
 - `WEAVE_CSS` is the thread width of the cloth texture and `WEAVE_ALPHA` how strongly it shows;
-  `weaveTile` makes the texture; `threadText` draws embroidered lettering on the canvas; `dye()`
+  `weaveTile` makes the texture; `threadText` draws embroidered lettering on the canvas;
+  `stitchTitle` embroiders a menu title and `weaveText` wraps menu words in a satin stitch; `dye()`
   sets how far colours are muted.
 - A foe can also carry:
   - `gear`: mask, veil, hat, lantern, hood, glass or threads.
