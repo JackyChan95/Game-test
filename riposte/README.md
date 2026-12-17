@@ -40,7 +40,7 @@ each slot wins. A save from an older version (`riposte.v2`) moves into Journey 1
 |---|---|---|
 | Parry  | K / X | Tap as a strike lands. Works on strikes with a **white glint**. Fills the foe's posture bar. |
 | Dodge  | Space / L / C | Backstep you can't be hit during. The only answer to strikes marked with a **red !**. |
-| Attack | J / Z | Your weapon's combo. After a posture break, Attack does a riposte. |
+| Attack | J / Z | Your weapon's combo. Press again on the beat for a timed link, and time a whole string for a cross-stitch (see Timed combos). After a posture break, Attack does a riposte. |
 | Heal   | H / V | Drink a flask (+42% of max health). Slow, and a hit interrupts it. |
 
 Esc or P pauses. From the pause menu you can flee back to the map.
@@ -103,7 +103,7 @@ The banner names a foe's trait the first time it takes the stage.
 | Trait | Foes | What it does | How to beat it |
 |---|---|---|---|
 | Wall | Lockwarden, Tapestry and Keep Shieldbearers, Pane Knight, Loomguard | Always guards between attacks; every blocked blow is answered at once with a counter, and battering barely dents its posture. | Wait for its attacks and parry them; posture breaks from parries, not from swinging. |
-| Pins | Pinned Courtier, Burr Lurker | Every blow you land pricks you for 3% of your health (never below 1). | Few, heavy blows; or parry until it staggers and riposte (ripostes don't prick). |
+| Pins | Pinned Courtier, Burr Lurker | Its pins bristle, red heads out, while it waits or winds up; then every blow you land pricks you for 3% of your health (never below 1, shown as "Its pins prick you"). They lie flat once it has attacked. | Strike while it recovers from an attack, when the pins lie flat; or parry until it staggers and riposte (ripostes don't prick). |
 | Mending | Darning Mourner, Patched Claimant, the Bellwarden | Darns its wounds (5% of its health a second; the Bellwarden 2%) whenever it goes 1.5 s without being hit. | Stay on it. Turtling lets it heal. |
 | Out of reach | Gilt Chorister, Wisp Caller, Doubt | Stands back; your blows only cut air. None of its attacks are red: everything it does can be parried. | Parry its throws: each one flies back for 160% of its damage plus posture. A broken posture drags it close for a riposte. |
 | Knot | Knotted Brute, Headsman, Reflection | Never flinches. A third blow within 1.8 s of the last makes it snap back with an unparryable burst. | Two blows, then get ready to dodge. |
@@ -200,8 +200,14 @@ weave comes apart.
   thread, a second waystone and a boss. Beat the boss to go one depth deeper. Your deepest cleared
   depth shows on the title screen.
 - **Foes** are drawn from every chapter's lesser foes.
-- **Scaling**: per depth, foes have about 18% more health, 8% more damage and 5% more posture, and
-  their windups get about 2.5% shorter (down to 72% of normal). Thread rewards grow 20% per depth.
+- **Scaling**: per depth, foes have about 18% more health, 8% more damage and 5% more posture.
+  Their windups barely shorten (never below 92% of normal) and red strikes keep their full windup.
+  The challenge grows through longer, less even strings: some attacks run on into the opening of
+  another, after a pause or straight on, and from depth 5 some hold one blow back a beat to catch a
+  parry made on rhythm. More attacks get these strings every few depths. Thread rewards grow 20% per
+  depth.
+- **No one-shots**: however deep you go, one blow takes at most a quarter of your max health (40%
+  for a red strike). See How a fight works.
 - **Bosses** rotate through six of the story bosses with their Ascended movesets. Every 5th depth
   is a Gauntlet: two bosses back to back. After the first lap they're *Eternal* and open the fight
   with their phase-two moves too.
@@ -282,13 +288,36 @@ they deal big damage and posture damage:
 - **Steadied after a riposte**: for 4.5 s after a riposte a lesser foe takes only 30% of the posture
   damage from your blows and can't be knocked out of a swing, so you can't stagger-lock it by
   attacking. Parry it again to break it again.
-- **Champions can't skip a phase**: no blow can take a boss below half health (or a quarter, for the
-  final boss's third phase) until it has risen into the next phase; extra damage shows "It will
-  not fall yet". A single riposte takes at most a quarter of a champion's health.
+- **Phase thresholds**: past half health (or a quarter, for the final boss's third phase) your blows
+  do half damage until the champion has risen into its next phase. It rises at once: crossing the
+  threshold breaks it out of a stagger, a recovery or an attack into its roar, with its posture
+  reset, so you can't keep it stunned through a phase. A single riposte takes at most a quarter of
+  a champion's health.
+- **Red strikes give you time**: a red strike's windup is never shorter than 520 ms, and a boss's
+  later phases speed reds up by at most 8%.
+- **No one-shots, no stunlock**: one blow takes at most 25% of your max health (40% for a red
+  strike), and a blow that lands within 1.1 s of the last one does 40% less. You can parry or dodge
+  160 ms after being hit (dodge 420 ms after being knocked down), so a long combo can't lock you
+  down.
 - **No runs of red attacks**: after an attack made only of red (unparryable) hits, a foe's next
   attack always has something you can parry.
 - **Phase two**: at half health each boss gets faster and adds new attacks. The final boss has a
   third phase at a quarter.
+
+### Timed combos
+
+Every swing in a weapon's string has a beat, shown by a small ring of stitches that closes over the
+hero's head. Press Attack as it closes for a **timed link**. The window is 170 ms (240 ms in Guided),
+and a press up to 50 ms early still counts. A timed link does 125% damage and posture, shows
+"Stitch", and each link rings a step higher. Pressing before the beat (mashing) rushes the link: it
+still chains, with no bonus, and the count drops to zero (Guided says "Too soon"). Pressing late
+chains with no bonus.
+
+Time every link of a string and an ✕ shows after the last swing: press on it for a
+**cross-stitch**, two extra cuts in an X that follow on their own. They are paced to the weapon,
+cost one swing's stamina, and hit harder the longer the weapon's string. A single-swing weapon like
+the Warmaul can cross-stitch after any swing you don't rush. You can still parry or dodge out
+between the cuts.
 
 ### Guarding
 
@@ -325,7 +354,12 @@ and `REGIONS` (the chapters).
 - A foe's `block` value is its chance to guard. `guardHold` sets how it holds its weapon on guard.
 - `TRAITS` holds each trait's banner text and `FOE_TRAITS` gives foes their traits; the woven-tool
   renames and movesets sit just below. The behaviour is in `playerStrike`, `traitOnHit`,
-  `updateBoss`, `resolveBossHit` and `tryFlinch`.
+  `updateBoss`, `resolveBossHit` and `tryFlinch`; `drawPins` draws the pins.
+- Timed combos: `BEAT_EARLY` and `beatW` set the beat window, `beatOf` where it falls, and
+  `finSteps` the cross-stitch's timing and multipliers.
+- `playerHit` caps a blow's damage and softens follow-up blows; `curWind` keeps red windups at
+  least 520 ms; `startRoar` starts a champion's phase change; `deepCombos` builds the post-game's
+  longer strings.
 - `COLOURS` are the colours you can choose. `TALK` holds each champion's lines: a line's text is one
   string or one per colour (`{ red, blue, undyed }`), and `{ideal}` and `{thread}` are filled in.
   `ENDINGS` has one ending per colour plus `rest`.
@@ -335,7 +369,7 @@ and `REGIONS` (the chapters).
   `stitchTitle` embroiders a menu title and `weaveText` wraps menu words in a satin stitch; `dye()`
   sets how far colours are muted.
 - A foe can also carry:
-  - `gear`: mask, veil, hat, lantern, hood, glass or threads.
+  - `gear`: mask, veil, hat, lantern, hood, glass, threads or pins.
   - `crown`: a crown colour.
   - `shield`: true, `'door'`, `'pane'` or `'weave'`.
   - `proj`: the look of its projectiles (note, ring, wisp, shard, needle or orb).

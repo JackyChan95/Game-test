@@ -278,6 +278,7 @@
       <p><b>Parry</b>: tap just as a strike lands. Strikes that flash a <span class="chip w">white glint</span> can be parried. Parries fill the foe's <span class="chip g">posture</span> bar. Fill it and the foe reels, so hit <b>Attack</b> for a riposte.</p>
       <p><b>Dodge</b>: a quick backstep you can't be hit during. The only answer to strikes marked with a <span class="chip r">red !</span>.</p>
       <p><b>Attack</b>: hit foes while they recover from a combo.</p>
+      <p><b>Combo</b>: press Attack again on the beat, as a small ring of stitches closes over your head, for a timed link that hits harder. Mashing early drops the beat. Time every link of a string, then press once more when an ✕ shows for a <b>cross-stitch</b>: two extra cuts in an X.</p>
       <p><b>Guard</b>: a foe on guard crouches and holds its weapon upright in front of it, or lifts its shield. It blocks your swings, then strikes back. It drops its guard to attack, so answer the attack and hit it while it recovers. Heavy weapons still crush a guard's posture.</p>
       <p><b>Heal</b>: flasks refill only when you rest at a waystone. Your health carries over between fights.</p>
       <p><b>Weapons</b>: light weapons are quick and cheap on stamina but barely dent posture. Heavy weapons leave you open for longer and cost more stamina to swing and to dodge with. In return they smash posture and stagger lesser foes out of their attacks.</p>
@@ -926,7 +927,7 @@ const ENEMIES = {
 // The banner names it when the foe takes the stage.
 const TRAITS = {
   wall:   'It turns every blow on its guard and bashes back. Parry its attacks to break it open.',
-  pins:   'Stuck full of pins: every blow you land pricks you too. Break it with parries, then riposte.',
+  pins:   'Stuck with pins. While they bristle (it waits or winds up), every blow you land pricks you too. They lie flat once it has attacked: strike then, or riposte.',
   mend:   'It darns its own wounds whenever you leave it be. Keep up the pressure.',
   aloof:  'It keeps out of reach. Parry what it throws to send it back, and it will stumble close.',
   knot:   'It tightens as you strike. Land a third blow in a row and it snaps back: be ready to dodge.',
@@ -944,8 +945,8 @@ for (const [id, t] of Object.entries(FOE_TRAITS)) if (t === 'aloof') for (const 
 // Woven tools: tapestry shields, pins, darning needles, spindles, shears and hooks.
 Object.assign(ENEMIES.shieldbearer, { name: 'Tapestry Shieldbearer', shield: 'weave' });
 Object.assign(ENEMIES.loomguard, { shield: 'weave' });
-Object.assign(ENEMIES.courtier, { name: 'Pinned Courtier' });
-Object.assign(ENEMIES.lurker, { name: 'Burr Lurker' });
+Object.assign(ENEMIES.courtier, { name: 'Pinned Courtier', gear: ['mask', 'pins'] });
+Object.assign(ENEMIES.lurker, { name: 'Burr Lurker', gear: ['pins'] });
 Object.assign(ENEMIES.mourner, { name: 'Darning Mourner' });
 Object.assign(ENEMIES.claimant, { name: 'Patched Claimant' });
 Object.assign(ENEMIES.brute, { name: 'Knotted Brute' });
@@ -996,9 +997,9 @@ function scaledFoe(id, d, tier = 0, hard = false, label = '') {
   const hpM = hard ? 1.35 * Math.pow(1.18, d - 1) : 1.25 * Math.pow(1.15, d - 1);
   const dmM = hard ? 1.2 * Math.pow(1.08, d - 1) : 1.15 * Math.pow(1.07, d - 1);
   const poM = hard ? 1.15 * Math.pow(1.05, d - 1) : 1.1 * Math.pow(1.04, d - 1);
-  const sp = Math.max(0.72, 1 - 0.025 * (d - 1));
+  const sp = hard ? Math.max(0.92, 1 - 0.008 * (d - 1)) : Math.max(0.72, 1 - 0.025 * (d - 1));   // past the end, depth brings longer strings, not speed
   const eM = hard ? 1.6 * Math.pow(1.2, d - 1) : 1.4 * Math.pow(1.18, d - 1);
-  const sa = a => ({ ...a, hits: a.hits.map(h => ({ ...h, wind: Math.round(h.wind * sp), dmg: Math.round(h.dmg * dmM) })), rec: Math.round(a.rec * Math.max(0.8, sp)) });
+  const sa = a => ({ ...a, hits: a.hits.map(h => ({ ...h, wind: Math.round(h.wind * (hard && h.t === 'p' ? 1 : sp)), dmg: Math.round(h.dmg * dmM) })), rec: Math.round(a.rec * Math.max(0.8, sp)) });
   const f = { ...b, hp: Math.round(b.hp * hpM), posture: Math.round(b.posture * poM), parryPost: b.parryPost * Math.pow(1.03, d - 1),
     embers: Math.round((b.boss && hard ? Math.max(b.embers, 1800) : b.embers) * eM), idle: b.idle.map(x => x * Math.max(0.75, sp)), counter: sa(b.counter) };
   const p2 = b.p2 ? b.p2.map(sa) : null;
@@ -1010,8 +1011,27 @@ function scaledFoe(id, d, tier = 0, hard = false, label = '') {
     f.name = pre ? pre + b.name.replace(/^The /, '') : b.name;
     f.title = label + b.title + (tier ? ' · new techniques' : '');
   }
+  const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, d * 7919);
+  if (hard) attacks = deepCombos(attacks, d, seed);
   f.attacks = attacks; f.p2 = p2; f.p3 = b.p3 ? b.p3.map(sa) : null;
+  if (hard && f.p3) f.p3 = deepCombos(f.p3, d, seed + 1);
   return f;
+}
+// Deeper down, foes don't just get faster: their strings grow longer and less even. Some attacks run on into
+// the opening of another, and some hold a blow back a beat to catch a parry made on rhythm.
+function deepCombos(list, d, seed) {
+  if (!list.length) return list;
+  const R = srand(seed), out = list.slice(), n = clamp(Math.floor((d - 3) / 3), 1, list.length);
+  for (let i = 0; i < n; i++) {
+    const a = list[i], b = list[Math.floor(R() * list.length)], hits = a.hits.map(h => ({ ...h }));
+    b.hits.slice(0, 1 + Math.floor(R() * Math.min(2, b.hits.length))).forEach((h, j) =>
+      { const f = R() < 0.5 ? 1.45 : 0.85; hits.push({ ...h, wind: j ? h.wind : Math.round(h.wind * (h.t === 'p' ? Math.max(f, 1) : f)) }); });   // a pause, or a quick run-on (never for a red)
+    if (d >= 9 && hits.length >= 3 && R() < 0.6) { const k = 1 + Math.floor(R() * (hits.length - 1)); hits[k] = { ...hits[k], wind: Math.round(hits[k].wind * 1.7) }; }   // a held blow
+    for (let j = 1; j < hits.length; j++) if (hits[j].t === 'p' && hits[j - 1].t === 'p') hits[j].wind = Math.max(hits[j].wind, 700);
+    hits.length = Math.min(hits.length, 6);
+    out.push({ ...a, name: a === b ? a.name + ', twice' : a.name + ' · ' + b.name, hits, rec: Math.round(Math.max(a.rec, b.rec) * 1.1) });
+  }
+  return out;
 }
 const foeDef = f => typeof f === 'string' ? ENEMIES[f] : f;
 
@@ -1547,6 +1567,8 @@ function sfx(name, o = {}) {
       case 'fire': noise(0.35, 0.25, 'bandpass', 600, 2000); break;
       case 'win': [0, .14, .28].forEach((d, i) => tone('triangle', [392, 523, 659][i], [392, 523, 659][i], 0.9, 0.06, d, 0.3)); break;
       case 'small': tone('triangle', 523, 523, 0.25, 0.05, 0, 0.2); tone('triangle', 784, 784, 0.4, 0.05, 0.1, 0.2); break;
+      case 'stitch': { const f = 740 * Math.pow(2, Math.min(o.n || 1, 7) / 6); tone('triangle', f, f * 1.01, 0.08, 0.05); tone('sine', f * 2, f * 2, 0.06, 0.02, 0.012); noise(0.025, 0.05, 'highpass', 6000, 5000); break; }   // a plucked thread, a step higher each link
+      case 'cross': [0, 0.06, 0.12].forEach((dl, i) => tone('triangle', [988, 1319, 1976][i], [988, 1319, 1976][i], 0.3, 0.045, dl, 0.25)); metal(2400, 0.3, 0.05, 0.02, 0.3); noise(0.09, 0.14, 'highpass', 3000, 9000); break;
       case 'prick': tone('triangle', 1900, 1500, 0.04, 0.05); noise(0.03, 0.05, 'highpass', 5000, 4000); break;
       case 'blip': { const p = o.pitch || 1; tone('triangle', 300 * p, 250 * p, 0.045, 0.02); tone('sine', 600 * p, 520 * p, 0.03, 0.008); break; }
       case 'lose': tone('sine', 220, 110, 1.4, 0.15, 0, 0.3); break;
@@ -1580,7 +1602,7 @@ const G = {
   banner: null, buffer: null, particles: [], texts: [], waves: [],
   stats: null, endTimer: 0, outcome: null, lowStFlash: 0,
 };
-const P = { hp: 100, maxHp: 100, st: 100, maxSt: 100, stWait: 0, state: 'idle', t: 0, combo: 0, hitDone: false, flasks: 3, flash: 0, w: WEAPONS.longsword };
+const P = { hp: 100, maxHp: 100, st: 100, maxSt: 100, stWait: 0, state: 'idle', t: 0, combo: 0, fin: 0, stitches: 0, rushed: false, woven: false, hitT: -1e9, rushT: -1e9, hitDone: false, flasks: 3, flash: 0, w: WEAPONS.longsword };
 const B = {};
 const TIP = { x: 0, y: 0 };
 let last = performance.now();
@@ -1939,7 +1961,7 @@ function startFight(r, n) {
     buffer: null, particles: [], texts: [], waves: [], endTimer: 0, outcome: null, lowStFlash: 0, foeIdx: 0, nextFoe: 0, earned: 0 });
   G.stats = { parries: 0, perfect: 0, dodges: 0, ripostes: 0, taken: 0, staggers: 0, kills: 0 };
   P.w = wpn(); P.rf = reinf(save.weapon); P.rel = new Set(save.relicsOn || []); P.maxHp = maxHp(); P.maxSt = maxSt();
-  Object.assign(P, { hp: curHp(), st: P.maxSt, stWait: 0, state: 'idle', t: 0, combo: 0, hitDone: false, flasks: save.flasks, flash: 0, unr: 0, snag: 0 });
+  Object.assign(P, { hp: curHp(), st: P.maxSt, stWait: 0, state: 'idle', t: 0, combo: 0, hitDone: false, flasks: save.flasks, flash: 0, unr: 0, snag: 0, fin: 0, stitches: 0, rushed: false, woven: false, hitT: -1e9, rushT: -1e9 });
   dress();
   P.dispHp = P.hp;
   setFoe(0);
@@ -1956,7 +1978,7 @@ function setFoe(i) {
   Object.assign(B, { hp: d.hp, dispHp: d.hp, posture: 0, postWait: 0, state: 'intro', t: 0, phase: 1, phasePending: false,
     speed: 1, atk: null, hi: 0, struck: false, strikeT: 0, fromAng: 30, fromOff: 0, lastAtk: null, repeat: 0,
     blockStreak: 0, counterNext: false, idleDur: 0, flash: 0, trail: null, glinted: false, glintT: 0, alpha: 0, peril: 0,
-    introDur: d.boss ? 1700 : 1000, recDur: 0, kb: 0, postFlash: 0, guard: false, guardK: 0, guardPop: 0, blockT: 0, poseWa: 30, unr: 0,
+    introDur: d.boss ? 1700 : 1000, recDur: 0, pinK: 1, pinFlash: 0, kb: 0, postFlash: 0, guard: false, guardK: 0, guardPop: 0, blockT: 0, poseWa: 30, unr: 0,
     farK: d.trait === 'aloof' ? 1 : 0, tension: 0, tenseT: 0, openHits: 0, flinchCD: 0, lastHitT: 0, mendOn: false });
   GUARD_PT.x = 0;
   const hint = !d.boss && d.trait ? TRAITS[d.trait] : '';     // how this one has to be fought
@@ -1969,6 +1991,7 @@ function setFoe(i) {
 // =====================================================================
 function press(act) {
   if (!G.running || G.paused || G.over || G.talk) return;
+  if (act === 'attack' && P.state === 'attack' && !P.fin && P.t < beatOf(curStep(), lastStep())[0] - BEAT_EARLY) P.rushed = true;   // ahead of the beat
   G.buffer = { act, at: performance.now() };
   processBuffer();
 }
@@ -2015,28 +2038,79 @@ function togglePause() {
 // =====================================================================
 const rel = id => P.rel && P.rel.has(id);
 const parryWin = () => clamp(G.mode.parry + P.w.parry + (rel('steady') ? 25 : 0), 90, 425);
-function setP(state) { P.state = state; P.t = 0; P.hitDone = false; }
+function setP(state) { P.state = state; P.t = 0; P.hitDone = false; if (state !== 'attack') P.fin = 0; }
 function spend(n) {
   if (P.st <= 0) { G.lowStFlash = 400; return false; }
   P.st = Math.max(0, P.st - n); P.stWait = PLAYER.stDelay; return true;
 }
 
+// ---- Timed combos ----
+// Every swing in a string has a beat. Press Attack on it for a timed link: it hits harder and rings a step
+// higher each time. A press ahead of the beat rushes the link: it still chains, with no bonus, and the count
+// drops. Time every link of a string, then press on the last beat for a cross-stitch: two cuts in an X.
+const BEAT_EARLY = 50;                         // a press this far ahead of the beat still counts
+const beatW = () => G.mode.ring ? 240 : 170;   // how long the beat stays open
+function lastStep() { return !P.fin && P.combo === P.w.hits.length - 1; }
+function beatOf(a, last) {
+  const b0 = last ? a.hit + Math.max(90, Math.round((a.T - a.hit) * 0.45)) : a.chain;
+  return [b0, b0 + beatW()];
+}
+function finOpen() { return !P.fin && !P.rushed && P.stitches === P.combo; }
+const FIN = new Map();
+function finSteps(W) {             // the cross-stitch, paced to the weapon; longer strings earn more from it
+  let f = FIN.get(W);
+  if (!f) {
+    const k = clamp(W.hits[0].T / 400, 0.75, 1.7), m = 1 + 0.15 * (W.hits.length - 1);
+    f = [{ T: Math.round(300 * k), hit: Math.round(120 * k), auto: Math.round(200 * k), chain: 999, w: -150, s: 60, lunge: 16, mul: 1.1 * m, pmul: 0.8, cut: 1 },
+      { T: Math.round(520 * k), hit: Math.round(170 * k), chain: 999, w: 150, s: -75, lunge: 28, mul: 1.45 * m, pmul: 1, cut: 2 }];
+    FIN.set(W, f);
+  }
+  return f;
+}
+function curStep() { return P.fin ? finSteps(P.w)[P.fin - 1] : P.w.hits[P.combo]; }
+function stepEnd(a) {              // a swing waits out its beat before you drop back to guard
+  if (P.fin || P.rushed || (lastStep() && !finOpen())) return a.T;
+  return Math.max(a.T, beatOf(a, lastStep())[1]);
+}
+function beatCue() {               // how far the beat cue has closed (1 = press now), or null
+  if (P.state !== 'attack' || P.fin || P.rushed) return null;
+  const a = curStep(), last = lastStep();
+  if (last && !finOpen()) return null;
+  const [b0, b1] = beatOf(a, last), lead = 220;
+  if (P.t < b0 - lead || P.t > b1) return null;
+  return { k: clamp((P.t - b0 + lead) / lead, 0, 1), fin: last };
+}
+
 function tryAction(act) {
   const s = P.state, t = P.t, W = P.w;
-  const cur = W.hits[P.combo];
   const free = s === 'idle' || s === 'parryOk';
   switch (act) {
     case 'attack': {
-      const chain = s === 'attack' && P.hitDone && t >= cur.chain && P.combo < W.hits.length - 1;
-      if (!free && !chain) return false;
+      let chain = false, fin = false, timed = false;
+      if (s === 'attack' && P.hitDone && !P.fin) {
+        const a = curStep(), last = lastStep(), [b0, b1] = beatOf(a, last);
+        if (!last) { chain = t >= a.chain; timed = chain && !P.rushed && t <= b1; }
+        else fin = finOpen() && t >= b0 - BEAT_EARLY && t <= b1;
+      }
+      if (!free && !chain && !fin) return false;
       if (!spend(W.cost)) return true;
-      P.combo = chain ? P.combo + 1 : 0;
+      if (fin) {                                   // every link was on the beat: the cross-stitch
+        P.fin = 1; P.woven = false; P.rushed = false; setP('attack'); sfx('stitch', { n: P.stitches + 1 });
+        return true;
+      }
+      if (chain) {
+        P.stitches = timed ? P.stitches + 1 : 0; P.woven = timed; P.combo++;
+        if (timed) { sfx('stitch', { n: P.stitches }); floatText('Stitch' + (P.stitches > 1 ? ' ×' + P.stitches : ''), L.px + 10 * L.S, L.ground - 178 * L.S, '#ecd08a', 15); }
+        else if (P.rushed && G.mode.ring && G.time - P.rushT > 2500) { P.rushT = G.time; floatText('Too soon', L.px + 10 * L.S, L.ground - 178 * L.S, '#a89c88', 13); }
+      } else { P.combo = 0; P.stitches = 0; P.woven = false; }
+      P.rushed = false;
       setP('attack');
       if (B.state === 'stagger' && !chain) riposteWindup(); else sfx(W.cost >= 20 ? 'heavyswing' : 'swing');
       return true;
     }
     case 'dodge': {
-      const ok = free || (s === 'attack' && P.hitDone) || (s === 'recoil' && t > 100) || (s === 'parry' && t > parryWin());
+      const ok = free || (s === 'attack' && P.hitDone) || (s === 'recoil' && t > 100) || (s === 'parry' && t > parryWin())
+        || (s === 'hurt' && t > 160) || (s === 'down' && t > 420);      // you can get out of a hit, just not at once
       if (!ok) return false;
       if (P.snag > 0) { floatText('Snagged', L.px, L.ground - 150 * L.S, '#e0b88a', 14); return true; }
       if (!spend(W.dodge)) return true;
@@ -2044,7 +2118,7 @@ function tryAction(act) {
       return true;
     }
     case 'parry': {
-      const ok = free || (s === 'attack' && P.hitDone) || (s === 'recoil' && t > 100);
+      const ok = free || (s === 'attack' && P.hitDone) || (s === 'recoil' && t > 100) || (s === 'hurt' && t > 160);
       if (!ok) return false;
       P.st = Math.max(0, P.st - PLAYER.parryCost); P.stWait = PLAYER.stDelay;
       setP('parry');
@@ -2070,9 +2144,11 @@ function updatePlayer(dt) {
 
   switch (P.state) {
     case 'attack': {
-      const a = P.w.hits[P.combo];
+      const a = curStep();
       if (!P.hitDone && P.t >= a.hit) { P.hitDone = true; playerStrike(a); }
-      if (P.state === 'attack' && P.t >= a.T) setP('idle');
+      if (P.state !== 'attack') break;
+      if (P.fin === 1 && P.t >= a.auto) { P.fin = 2; setP('attack'); sfx(P.w.cost >= 20 ? 'heavyswing' : 'swing'); }   // the second cut follows on its own
+      else if (P.t >= stepEnd(a)) setP('idle');
       break;
     }
     case 'parry':   if (P.t >= PLAYER.parryT) setP('idle'); break;
@@ -2104,9 +2180,10 @@ function updatePlayer(dt) {
 function contactPoint() { return { x: (L.px + L.bx) / 2 - 6 * L.S, y: L.ground - 78 * L.S }; }
 
 function playerStrike(a) {
-  const W = P.w, mul = a.mul || 1;
+  const W = P.w, mul = (a.mul || 1) * (P.woven && !a.cut ? 1.25 : 1);       // a timed link bites harder
   const dmg = Math.round(W.dmg * mul * strMul() * (1 + 0.12 * P.rf));
-  const post = W.post * mul * (1 + 0.04 * (save.str - 1)) * (1 + 0.08 * P.rf);
+  const post = W.post * (a.pmul || mul) * (1 + 0.04 * (save.str - 1)) * (1 + 0.08 * P.rf);
+  const st0 = B.state, pinsUp = (B.pinK ?? 1) > 0.5;
   const heavy = W.post >= 12;
   const d = G.def;
   const cp = { x: L.bx - 18 * L.S * d.scale, y: L.ground - (d.build === 'beast' ? 40 : 70 * Math.min(d.scale, 1.3)) * L.S };
@@ -2122,7 +2199,7 @@ function playerStrike(a) {
       G.stats.ripostes++;
       B.posture = 0; B.steadyT = G.time + 4500;     // back on its feet, it steadies: blows barely move its posture for a while
       damageBoss(rdmg, cp, true);
-      if (B.state !== 'dead') { B.state = 'recover'; B.t = 0; B.recDur = 700; B.fromAng = 110; B.fromOff = -10; }
+      if (B.state !== 'dead' && B.state !== 'roar') { B.state = 'recover'; B.t = 0; B.recDur = 700; B.fromAng = 110; B.fromOff = -10; }
       G.hitstop = Math.max(G.hitstop, 230); G.shake = 4; G.flash = 110; G.flashCol = '#ffffff';
       floatText('RIPOSTE', L.bx, L.ground - 190 * L.S, '#ffd27a', 30);
       riposteFx(cp);
@@ -2154,15 +2231,27 @@ function playerStrike(a) {
     case 'roar': sparks(cp.x, cp.y, 6, '#e8eeff'); sfx('block'); setP('recoil'); break;
     default: break;
   }
-  if (landed && B.state !== 'dead') traitOnHit(d);
+  if (landed && B.state !== 'dead') traitOnHit(d, pinsUp);
+  if (a.cut && (landed || st0 === 'stagger')) crossFx(a.cut, cp);
+}
+
+// The cross-stitch: each cut leaves a thread across the foe, and the second closes the X.
+function crossFx(n, cp) {
+  particle(cp.x, cp.y, 0, 0, n === 1 ? 700 : 620, '#ecd08a', 120, 0, 'xcut').ang = n === 1 ? 0.8 : -0.8;
+  if (n === 1) return;
+  G.stats.crosses = (G.stats.crosses || 0) + 1;
+  floatText('CROSS-STITCH', L.bx, L.ground - 205 * L.S, '#ecd08a', 26);
+  sfx('cross'); buzz(25);
+  G.hitstop = Math.max(G.hitstop, 140); G.shake = Math.max(G.shake, 6); G.flash = 70; G.flashCol = '#fff3c8';
+  for (let i = 0; i < 20; i++) particle(cp.x, cp.y, rnd(-170, 170), rnd(-170, 60), rnd(400, 800), i % 2 ? '#ecd08a' : '#fff6dc', rnd(1.4, 2.4), 300, 'fibre');
 }
 
 // What a landed blow costs you against some foes.
-function traitOnHit(d) {
-  if (d.trait === 'pins') {                            // its pins prick the hand that strikes
+function traitOnHit(d, pinsUp) {
+  if (d.trait === 'pins' && pinsUp) {                 // its bristling pins prick the hand that strikes
     const n = Math.max(2, Math.round(P.maxHp * 0.03));
-    P.hp = Math.max(1, P.hp - n); G.stats.taken += n; P.flash = 90;
-    floatText('Pricked -' + n, L.px + 10 * L.S, L.ground - 165 * L.S, '#d89a8a', 14);
+    P.hp = Math.max(1, P.hp - n); G.stats.taken += n; P.flash = 90; B.pinFlash = 220;
+    floatText('Its pins prick you -' + n, L.px + 10 * L.S, L.ground - 165 * L.S, '#e8806a', 14);
     for (let i = 0; i < 6; i++) particle(L.px + 12 * L.S, L.ground - 82 * L.S, rnd(-70, 50), rnd(-100, -20), 420, P_PAL.cloak, 1.4, 300, 'fibre');
     sfx('prick');
   }
@@ -2191,21 +2280,24 @@ function tryFlinch(post, heavy) {
 
 function damageBoss(dmg, at, big, heavy) {
   if (rel('eternal')) dmg = Math.round(dmg * 1.15);
-  // a champion can't be cut past its next phase: it holds at half (and a quarter) until it rises into it
-  const d0 = G.def, floor = !d0.boss ? 0 : d0.p2 && B.phase === 1 ? d0.hp * 0.5 : d0.p3 && B.phase === 2 ? d0.hp * 0.25 : 0;
-  const before = B.hp; B.hp = Math.max(floor, B.hp - dmg); dmg = Math.round(before - B.hp); B.lastHitT = G.time; B.mendOn = false;
+  // past a champion's next threshold (half, then a quarter) a blow bites at half, and it rises into that phase at once
+  const d0 = G.def, gate = !d0.boss ? 0 : d0.p2 && B.phase === 1 ? d0.hp * 0.5 : d0.p3 && B.phase === 2 ? d0.hp * 0.25 : 0;
+  const before = B.hp, full = gate ? Math.max(0, Math.min(dmg, B.hp - gate)) : dmg;
+  B.hp = gate ? Math.max(1, B.hp - full - (dmg - full) * 0.5) : Math.max(0, B.hp - dmg);
+  dmg = Math.round(before - B.hp); B.lastHitT = G.time; B.mendOn = false;
   B.flash = 120;
   for (let i = 0; i < (big ? 30 : heavy ? 20 : 12); i++) particle(at.x, at.y, rnd(-60, 160), rnd(-160, 40), rnd(300, 700), foeThread(i), rnd(1.3, 2.6), 420, 'fibre');
-  if (dmg > 0) floatText(String(dmg), at.x + rnd(-10, 10), at.y - 30 * L.S, big ? '#ffd27a' : '#fff', big ? 26 : heavy ? 22 : 18);
-  else floatText('It will not fall yet', at.x, at.y - 30 * L.S, '#cfc4b2', 15);
+  floatText(String(dmg), at.x + rnd(-10, 10), at.y - 30 * L.S, big ? '#ffd27a' : '#fff', big ? 26 : heavy ? 22 : 18);
   if (!big) { sfx(heavy ? 'heavyhit' : 'hit'); G.hitstop = Math.max(G.hitstop, heavy ? 90 : 45); G.shake = Math.max(G.shake, heavy ? 9 : 4); buzz(heavy ? 30 : 15); }
   if (B.hp <= 0) { foeDie(); return; }
-  if (G.def.p2 && B.phase === 1 && B.hp <= G.def.hp * 0.5) B.phasePending = true;
-  else if (G.def.p3 && B.phase === 2 && B.hp <= G.def.hp * 0.25) B.phasePending = true;
+  if (gate && B.hp <= gate && B.state !== 'roar') {
+    B.phasePending = true;
+    if (['idle', 'attack', 'recover', 'flinch', 'stagger'].includes(B.state)) startRoar();    // it doesn't lie stunned through it
+  }
 }
 
 function addPosture(n, blow = false) {
-  if (B.state === 'stagger' || B.state === 'dead') return;
+  if (B.state === 'stagger' || B.state === 'dead' || B.state === 'roar') return;
   if (blow && !G.def.boss && G.time < (B.steadyT || 0)) n *= 0.3;     // steadied after a riposte: parry to break it again
   B.posture = Math.min(G.def.posture, B.posture + n * (rel('crown') ? 1.25 : 1));
   B.postWait = 1600; B.postFlash = 180;
@@ -2224,6 +2316,11 @@ function breakPosture() {
 
 function playerHit(dmg, perilous) {
   if (P.state === 'dead') return;
+  // No one-shots, and no stunlock to the grave: one blow takes at most a share of your health, and a blow
+  // that follows a hit at once lands softer.
+  dmg = Math.min(dmg, Math.round(P.maxHp * (perilous ? 0.4 : 0.25)));
+  if (G.time - P.hitT < 1100) dmg = Math.round(dmg * 0.6);
+  P.hitT = G.time; dmg = Math.max(1, dmg);
   P.hp = Math.max(0, P.hp - dmg);
   G.stats.taken += dmg;
   P.flash = 160;
@@ -2255,13 +2352,15 @@ function pickAttack() {
   return choices[choices.length - 1];
 }
 
+// A champion rises into its next phase: it throws off whatever it was doing, a stun included.
+function startRoar() {
+  B.phasePending = false; B.state = 'roar'; B.t = 0; B.atk = null; B.peril = 0; B.guard = false; B.counterNext = false;
+  B.posture = 0; B.postWait = 0; sfx('roar'); G.shake = 10;
+  G.banner = { big: (B.phase >= 2 ? G.def.roar3 : G.def.roar2) || (B.phase >= 2 ? 'The foe will not yield' : 'The foe grows fierce'), small: '', t: 0, dur: 1800 };
+  G.waves.push({ x: L.bx, y: L.ground, r: 10, life: 700, max: 700, col: G.def.pal.rim });
+}
 function bossIdle(short) {
-  if (B.phasePending) {
-    B.phasePending = false; B.state = 'roar'; B.t = 0; sfx('roar'); G.shake = 10;
-    G.banner = { big: (B.phase >= 2 ? G.def.roar3 : G.def.roar2) || (B.phase >= 2 ? 'The foe will not yield' : 'The foe grows fierce'), small: '', t: 0, dur: 1800 };
-    G.waves.push({ x: L.bx, y: L.ground, r: 10, life: 700, max: 700, col: G.def.pal.rim });
-    return;
-  }
+  if (B.phasePending) { startRoar(); return; }
   B.state = 'idle'; B.t = 0;
   // Each pause, a foe either raises its guard (and blocks every blow until it attacks) or stays open.
   B.guard = false;
@@ -2287,7 +2386,7 @@ function startAttack(a) {
   if (a.hits[0].t === 'p') perilMark();
 }
 function perilMark() { B.peril = 650; sfx('peril'); }
-function curWind() { return B.atk.hits[B.hi].wind * B.speed; }
+function curWind() { const h = B.atk.hits[B.hi]; return h.t === 'p' ? Math.max(520, h.wind * Math.max(B.speed, 0.92)) : h.wind * B.speed; }   // a red strike always gives you time to see it
 
 function updateBoss(dt) {
   B.t += dt;
@@ -2300,6 +2399,10 @@ function updateBoss(dt) {
     if (Math.random() < dt / 90) particle(L.bx + rnd(-22, 22) * L.S, L.ground - rnd(30, 120) * L.S, rnd(-15, 15), rnd(-60, -20), 700, '#a6c896', rnd(1.2, 1.8), -10, 'fibre');
   }
   if (B.peril) B.peril = Math.max(0, B.peril - dt);
+  if (d.trait === 'pins') {                // pins bristle while it waits or winds up, and lie flat once it has struck
+    B.pinK = clamp((B.pinK ?? 1) + (['idle', 'attack', 'intro'].includes(B.state) ? 1 : -1) * dt / 120, 0, 1);
+    if (B.pinFlash > 0) B.pinFlash -= dt;
+  }
   const guardOn = B.state === 'idle' && B.guard;
   B.guardK = guardOn ? Math.min(1, B.guardK + dt / (B.guardPop > 0 ? 140 : 260)) : B.state === 'attack' ? 0 : Math.max(0, B.guardK - dt / 140);
   if (B.guardPop > 0) B.guardPop = Math.max(0, B.guardPop - dt);
@@ -2423,7 +2526,7 @@ function playerDie() {
 // =====================================================================
 function particle(x, y, vx, vy, life, col, size, grav, kind) {
   if (G.particles.length > 400) G.particles.shift();
-  G.particles.push({ x, y, vx, vy, life, max: life, col, size, grav, kind });
+  const o = { x, y, vx, vy, life, max: life, col, size, grav, kind }; G.particles.push(o); return o;
 }
 function sparks(x, y, n, col) {
   for (let i = 0; i < n; i++) {
@@ -2644,7 +2747,7 @@ function playerPose() {
   pose.wa = guard + Math.sin(tt * 2.6) * 3;
   switch (P.state) {
     case 'attack': {
-      const a = P.w.hits[P.combo];
+      const a = curStep();
       const w1 = a.hit * 0.62;
       if (t < w1) { const k = easeOut(t / w1); pose.wa = lerp(guard, a.w, k); pose.lean = -4 * k - (heavyGuard ? 6 * k : 0); }
       else if (t < a.hit) { const k = easeIn((t - w1) / (a.hit - w1)); pose.wa = lerp(a.w, a.s, k); pose.offX = a.lunge * k; pose.lean = 10 * k;
@@ -2693,6 +2796,22 @@ const captureTip = (c, lx, ly) => capturePt(TIP, c, lx, ly);
 const GUARD_PT = { x: 0, y: 0 };     // where a blocked blow meets the guard
 
 // One humanoid in local space: origin at feet, facing +x, ~120 units tall.
+// Pins stuck in a foe. They bristle (stand out, red heads) while it waits or winds up, when a blow pricks you,
+// and lie flat along it (dull) once it has attacked.
+function drawPins(c, pts, pose) {
+  const k = B.pinK ?? 1, hot = (B.pinFlash || 0) > 0 || pose.flash;
+  c.save(); c.lineCap = 'round';
+  for (const [x, y, ang] of pts) {
+    const a0 = ((ang % 360) + 360) % 360, fl = a0 > 90 && a0 < 270 ? a0 - 60 : a0 + 60;
+    const a = rad(lerp(fl, a0, k)), len = 7 + 6 * k, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
+    c.globalAlpha = pose.alpha * (0.6 + 0.4 * k);
+    c.strokeStyle = hot ? '#ffffff' : '#d6d9e0'; c.lineWidth = 1.3;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+    c.fillStyle = hot ? '#ffffff' : mixHex('#7a7068', '#ee5a48', k);
+    c.beginPath(); c.arc(ex, ey, 1.3 + 1.1 * k, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+}
 function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   const sc = L.S * scale;
   c.save();
@@ -2808,6 +2927,8 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   } else {
     c.beginPath(); c.arc(1, headY + 2, hr, 0, Math.PI * 2); c.fill();
   }
+  if (gear.includes('pins')) drawPins(c, [[-tw * 0.7, shY + 5, -150], [-tw * 0.95, shY + 17, -172], [-tw * 0.8, hipY - 9, 168], [-2, shY - 1, -108],
+    [tw * 0.55, shY + 9, -35], [tw * 0.6, hipY - 13, 8], [-tw * 0.25, shY + 27, -140]], pose);
   if (gear.includes('hood')) {         // an executioner's hood
     c.fillStyle = pose.flash ? '#fff' : '#140a12';
     c.beginPath(); c.moveTo(-hr - 5, headY + hr + 4); c.quadraticCurveTo(-hr - 7, headY - hr - 9, -hr * 0.2, headY - hr - 8);
@@ -2943,6 +3064,7 @@ function drawBeast(c, x, facing, scale, pose, pal, capture, gear = NO_GEAR) {
   c.lineWidth = 4; c.beginPath(); c.moveTo(-28, by - 2); c.quadraticCurveTo(-40, by - 6, -46, by - 16 + Math.sin(G.time / 200) * 3); c.stroke();
   c.strokeStyle = pal.rim; c.globalAlpha = pose.alpha * 0.5; c.lineWidth = 1.5;
   c.beginPath(); c.ellipse(0, by, 30, 11, rad(-4), rad(200), rad(330)); c.stroke(); c.globalAlpha = pose.alpha;
+  if (gear.includes('pins')) drawPins(c, [[-22, by - 6, -150], [-14, by - 9, -138], [-5, by - 11, -124], [4, by - 11, -112], [13, by - 9, -102], [20, by - 7, -94]], pose);
   if (gear.includes('glass')) {
     c.strokeStyle = '#ffffff'; c.globalAlpha = pose.alpha * 0.6; c.lineWidth = 1.5;
     c.beginPath(); c.moveTo(-16, by + 4); c.lineTo(-4, by - 7); c.moveTo(-2, by + 6); c.lineTo(12, by - 6); c.stroke(); c.globalAlpha = pose.alpha;
@@ -3287,10 +3409,13 @@ function render() {
       c.lineWidth = 3 * k + 1; c.beginPath(); c.moveTo(p.x - r, p.y); c.lineTo(p.x + r, p.y); c.moveTo(p.x, p.y - r * 0.5); c.lineTo(p.x, p.y + r * 0.5); c.stroke();
       c.beginPath(); c.arc(p.x, p.y, r * 0.2 * k, 0, Math.PI * 2); c.fill();
     }
-    else if (p.kind === 'slash') {           // a clean cut line that snaps across, then thins away
-      const e = 1 - k, len = p.size * L.S * Math.min(1, e * 7), ca = Math.cos(-0.45), sa = Math.sin(-0.45);
+    else if (p.kind === 'slash' || p.kind === 'xcut') {   // a clean cut line that snaps across, then thins away
+      const e = 1 - k, len = p.size * L.S * Math.min(1, e * 7), an = p.ang ?? -0.45, ca = Math.cos(an), sa = Math.sin(an);
       c.globalAlpha = Math.min(1, k * 1.4); c.lineCap = 'round';
       c.lineWidth = 7 * k + 1.5; c.beginPath(); c.moveTo(p.x - ca * len / 2, p.y - sa * len / 2); c.lineTo(p.x + ca * len / 2, p.y + sa * len / 2); c.stroke();
+      if (p.kind === 'xcut') {             // a cross-stitch: a running stitch along each cut
+        c.strokeStyle = '#fff6dc'; c.lineWidth = 1.5 * k + 0.8; c.setLineDash([6 * L.S, 4 * L.S]); c.stroke(); c.setLineDash([]);
+      }
     }
     else if (p.kind === 'shard') {           // pieces of a broken guard
       const a = (p.max - p.life) / 70 + p.size, r = p.size * L.S;
@@ -3306,6 +3431,22 @@ function render() {
   // crisp marks above the cloth: the timing ring, warnings, numbers, the glint and the HUD
   const m = cx;
   m.save(); applyCam(m);
+  const bc = beatCue();
+  if (bc) {        // the beat of a combo: a ring of stitches closes over your head; press as it closes
+    const cxp = L.px + 4 * L.S, cyp = L.ground - 146 * L.S, r = 8 * L.S, on = bc.k >= 1;
+    m.lineCap = 'round';
+    if (!on) {
+      m.globalAlpha = 0.3 + 0.6 * bc.k; m.strokeStyle = '#ecd08a'; m.lineWidth = 2; m.setLineDash([4, 3]);
+      m.beginPath(); m.arc(cxp, cyp, r + (1 - bc.k) * 26 * L.S, 0, Math.PI * 2); m.stroke(); m.setLineDash([]);
+    }
+    m.globalAlpha = on ? 1 : 0.55; m.strokeStyle = on ? '#fff3c8' : '#ecd08a'; m.lineWidth = on ? 3 : 2;
+    m.beginPath();
+    if (bc.fin) { m.moveTo(cxp - r, cyp - r); m.lineTo(cxp + r, cyp + r); m.moveTo(cxp + r, cyp - r); m.lineTo(cxp - r, cyp + r); }   // an X: the cross-stitch
+    else m.arc(cxp, cyp, r * 0.55, 0, Math.PI * 2);
+    m.stroke();
+    if (on) { m.globalAlpha = 0.45; m.lineWidth = 1.5; m.beginPath(); m.arc(cxp, cyp, r * 1.7, 0, Math.PI * 2); m.stroke(); }
+    m.globalAlpha = 1;
+  }
   if (G.mode.ring && h && !B.struck) {
     const rem = curWind() - B.t;
     if (rem < 750) {
@@ -3485,7 +3626,7 @@ function descendFrom(r, loot, statLine) {
   save.depth = d + 1;
   buildBeyond();
   restAt(BEYOND, 0, true);
-  loot.push(`You go deeper, to <b>depth ${d + 1}</b>. Foes there hit harder, last longer and move faster.`);
+  loot.push(`You go deeper, to <b>depth ${d + 1}</b>. Foes there hit harder, last longer, and string their attacks into longer, less even combos.`);
   showDialog({ title: 'VANQUISHED', cls: 'win', sub: `${esc(G.def.name)} falls. Depth ${d} is conquered.`, loot, stats: statLine,
     primary: ['Go deeper', showMap] });
 }
