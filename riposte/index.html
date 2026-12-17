@@ -113,6 +113,8 @@
   .big.ghost { background:rgba(14,12,18,.4); color:var(--ink); border:1px solid rgba(233,223,203,.28); outline-color:rgba(233,223,203,.3); }
   .choice .sw { display:inline-block; width:13px; height:13px; border-radius:2px; margin-right:9px; vertical-align:-1px; border:1px solid rgba(20,14,18,.5); }
   .choice small { display:block; font-size:13px; opacity:.78; margin-top:5px; font-style:italic; letter-spacing:0; }
+  #resSecondary small { display:block; font-size:12px; opacity:.75; margin-top:4px; font-style:italic; letter-spacing:0; text-transform:none; }
+  #resSecondary.on { color:var(--gold); border-color:rgba(232,200,120,.55); }
   details { text-align:left; border-top:1px solid rgba(239,230,212,.12); margin-top:14px; padding-top:10px; }
   summary { color:var(--gold); cursor:pointer; letter-spacing:.1em; text-transform:uppercase; font-size:13px; padding:4px 0; }
   /* the title: each journey is a small painted scene of where it stands */
@@ -1407,6 +1409,10 @@ function buildBeyond() {
 // Hand out a node's loot; returns lines for the result dialog.
 function grantLoot(l, lines) {
   if (l.weapon && !save.weapons.includes(l.weapon)) { save.weapons.push(l.weapon); lines.push(`New weapon: <b>${esc(WEAPONS[l.weapon].name)}</b>`); }
+  if (save.bare) {          // threadbare: relics, relic slots and flasks stay where they lie
+    const left = [l.relic && `the ${esc(RELICS[l.relic].name)}`, l.flask && 'a flask', l.slot && 'a relic slot'].filter(Boolean);
+    if (left.length) lines.push(`<span style="color:var(--dim)">Threadbare: you leave ${left.join(' and ')} where it lies.</span>`);
+  } else {
   if (l.relic && !save.relics.includes(l.relic)) {
     save.relics.push(l.relic);
     const R = RELICS[l.relic];
@@ -1416,6 +1422,7 @@ function grantLoot(l, lines) {
   }
   if (l.slot) { save.extraSlots = (save.extraSlots || 0) + l.slot; lines.push('A new relic slot: <b>' + relicSlots() + ' slots</b>'); }
   if (l.flask && save.maxFlasks < 8) { save.maxFlasks += l.flask; save.flasks += l.flask; lines.push('Another flask: <b>+1 flask</b>'); }
+  }
   if (l.embers) { save.embers += l.embers; lines.push(`<b>+${fmt(l.embers)}</b> thread`); }
 }
 
@@ -3664,9 +3671,9 @@ function endingScreen(id, statLine, first) {
     : id === 'rest' ? `You came to the Loom ${mine.word}. By the end, the champions had made you doubt every colour, your own most of all.`
     : `You came to the Loom ${mine.word}, but the road changed you. You weave the world ${COLOURS[id].word} instead.`;
   showDialog({ title: e.title, cls: 'win', sub: lead + '<br><br>' + e.text,
-    loot: [`Campaign complete at level <b>${save.level}</b>`, `Time in battle <b>${fmtTime(T.time)}</b> · Foes felled <b>${T.kills}</b>`,
+    loot: [save.bare ? 'Campaign complete <b>threadbare</b>: no levels, reinforcing, relics or extra flasks' : `Campaign complete at level <b>${save.level}</b>`, `Time in battle <b>${fmtTime(T.time)}</b> · Foes felled <b>${T.kills}</b>`,
       `Parries <b>${T.parries}</b> · Ripostes <b>${T.ripostes}</b> · Deaths <b>${save.deaths}</b>`,
-      `Relics found <b>${save.relics.length}/${RELIC_ORDER.length}</b> · Endings seen <b>${endingsSeen(save)}/${Object.keys(ENDINGS).length}</b>`,
+      (save.bare ? '' : `Relics found <b>${save.relics.length}/${RELIC_ORDER.length}</b> · `) + `Endings seen <b>${endingsSeen(save)}/${Object.keys(ENDINGS).length}</b>`,
       first ? '<span style="color:var(--gold)">The Frayed Edge is open:</span> endless floors of stronger foes, and old champions with new techniques.'
             : 'Beat the Last Weaver again to choose a different ending.'],
     stats: statLine,
@@ -3708,7 +3715,7 @@ function showDialog({ title, cls, sub, loot, stats, primary, secondary, choices 
   $('#resLoot').innerHTML = loot && loot.length ? `<div class="loot">${loot.join('<br>')}</div>` : '';
   $('#resStats').innerHTML = stats || '';
   const p = $('#resPrimary'); p.textContent = primary[0]; p.onclick = primary[1];
-  const s = $('#resSecondary');
+  const s = $('#resSecondary'); s.classList.remove('on'); s.removeAttribute('aria-pressed');
   if (secondary) { s.style.display = ''; s.textContent = secondary[0]; s.onclick = secondary[1]; } else s.style.display = 'none';
   show('#result');
 }
@@ -3744,7 +3751,7 @@ const fmtTime = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s 
 let armErase = -1;
 const played = ms => ms < 3600e3 ? Math.max(1, Math.round(ms / 60e3)) + ' min' : Math.floor(ms / 3600e3) + ' h ' + Math.floor(ms % 3600e3 / 60e3) + ' min';
 function slotSummary(d) {
-  const T = d.totals || {}, n = (d.relics || []).length, rel = `${n} relic${n === 1 ? '' : 's'}`;
+  const T = d.totals || {}, n = (d.relics || []).length, rel = d.bare ? 'no upgrades' : `${n} relic${n === 1 ? '' : 's'}`;
   const when = d.savedAt ? ' · ' + new Date(d.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
   return d.finished ? `Depth ${d.bestDepth || 1} · Level ${d.level || 1} · ${rel}<br>${endingsSeen(d) || 1} of ${Object.keys(ENDINGS).length} endings${when}`
     : `Chapter ${REGIONS[clamp(d.region || 0, 0, CAMPAIGN - 1)].ch} · Level ${d.level || 1} · ${rel}<br>${played(T.time || 0)} in battle${when}`;
@@ -3789,7 +3796,7 @@ function showTitle() {
     const d = slotData(i), reg = slotRegion(d), act = d ? 'data-go' : 'data-new';
     html += `<div class="slot${d ? '' : ' empty'}${d && i === slot ? ' cur' : ''}" data-slot="${i}" ${act}="${i}"
       role="button" tabindex="0" aria-label="${d ? 'Continue' : 'Begin'} journey ${i + 1}"><canvas></canvas>
-      <div class="txt"><div class="nm">Journey ${i + 1}${d ? ' · ' + COLOURS[myCol(d)].ideal : ''}</div>` +
+      <div class="txt"><div class="nm">Journey ${i + 1}${d ? ' · ' + COLOURS[myCol(d)].ideal : ''}${d && d.bare ? ' · Threadbare' : ''}</div>` +
       (d ? `<div class="rg">${esc(reg.name)}</div><div class="ds">${slotSummary(d)}</div>`
          : `<div class="rg">A new journey</div><div class="ds">The road to the Loom begins<br>at the Sunken Gate.</div>`) + `</div>` +
       (d ? `<button class="del${armErase === i ? ' arm' : ''}" data-del="${i}" aria-label="Erase journey ${i + 1}">${armErase === i ? 'Erase?' : '×'}</button>` : '') +
@@ -3822,7 +3829,7 @@ $('#slots').addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('slot')) { e.preventDefault(); e.target.click(); }
 });
 function newGame(i) {
-  initAudio(); armErase = -1;
+  initAudio(); armErase = -1; bare = false;
   slot = i; meta.last = i; saveMeta();
   save = Object.assign(freshSave(), { mode: meta.mode, sound: meta.sound, started: true });
   buildBeyond();
@@ -3832,8 +3839,19 @@ function newGame(i) {
       For an age the Last Weaver has ruled it. Now its cloth is fraying, and seven champions march on the Loom, each to rule the next age and weave it in the colour of their ideal.<br><br>
       You are a loose thread. When the weave frayed you came free of every pattern, and you mean to reach the Loom too. Every champion on the road will tell you your colour is the wrong one.<br><br>
       <b>What colour is your thread?</b>`,
+    secondary: ['', () => { bare = !bare; bareBtn(); sfx('blip'); }],
     choices: Object.entries(COLOURS).map(([id, c]) => [`<i class="sw" style="background:${c.hex}"></i><b>${c.name}</b> · ${c.ideal}<small>${c.vow}</small>`,
-      () => { save.colour = id; persist(); showMap(); toast('Rest at waystones to heal, level up and buy weapons.'); }]) });
+      () => { save.colour = id; save.bare = bare; persist(); showMap();
+        toast(bare ? 'Threadbare: rest at waystones to heal and buy weapons. Nothing else grows stronger.' : 'Rest at waystones to heal, level up and buy weapons.'); }]) });
+  bareBtn();
+}
+// The Threadbare challenge: a journey with no upgrades. No levels, no reinforcing, no relics, no extra flasks;
+// weapons can still be found and bought, since each trades one strength for another. Chosen once, at the start.
+let bare = false;
+function bareBtn() {
+  const s = $('#resSecondary');
+  s.innerHTML = `Threadbare challenge: <b>${bare ? 'on' : 'off'}</b><small>No levels, reinforcing, relics or extra flasks. Weapons can still be found and bought.</small>`;
+  s.classList.toggle('on', bare); s.setAttribute('aria-pressed', String(bare));
 }
 document.querySelectorAll('#modeSeg button').forEach(bt => bt.addEventListener('click', () => { meta.mode = save.mode = bt.dataset.mode; saveMeta(); showTitle(); }));
 $('#soundBtn').addEventListener('click', () => { meta.sound = save.sound = !meta.sound; saveMeta(); initAudio(); showTitle(); });
@@ -3873,14 +3891,14 @@ function renderMap() {
   $('#regNext').disabled = mapRegion >= REGIONS.length - 1 || !regionOpen(mapRegion + 1);
   const hp = curHp(), W = wpn();
   $('#status').innerHTML = `<div class="bar"><i style="width:${(hp / maxHp() * 100).toFixed(1)}%"></i></div><span><b>${hp}</b> / ${maxHp()} HP</span>
-    <span>Level <b>${save.level}</b> · Flasks <b>${save.flasks}/${save.maxFlasks}</b> · ${esc(W.name)}</span><span class="emb">✦ ${fmt(save.embers)}</span>
-    <span class="prog"><span class="route">${REGIONS.slice(0, CAMPAIGN).map((rg, i) => `<i class="${i < chapterNow() || save.finished ? 'on' : i === chapterNow() ? 'cur' : ''}${i === CAMPAIGN - 1 ? ' end' : ''}"></i>`).join('')}</span>${save.finished ? 'The Loom is reached' : roadLeft()}<br>Bosses <b>${bossesDown().join('/')}</b> · Relics <b>${save.relics.length}/${RELIC_ORDER.length}</b></span>`;
+    <span>${save.bare ? 'Threadbare' : `Level <b>${save.level}</b>`} · Flasks <b>${save.flasks}/${save.maxFlasks}</b> · ${esc(W.name)}</span><span class="emb">✦ ${fmt(save.embers)}</span>
+    <span class="prog"><span class="route">${REGIONS.slice(0, CAMPAIGN).map((rg, i) => `<i class="${i < chapterNow() || save.finished ? 'on' : i === chapterNow() ? 'cur' : ''}${i === CAMPAIGN - 1 ? ' end' : ''}"></i>`).join('')}</span>${save.finished ? 'The Loom is reached' : roadLeft()}<br>Bosses <b>${bossesDown().join('/')}</b> · ${save.bare ? 'No upgrades' : `Relics <b>${save.relics.length}/${RELIC_ORDER.length}</b>`}</span>`;
   $('#nodes').innerHTML = reg.nodes.map((nd, i) => {
     const done = isDone(mapRegion, i), can = reachable(mapRegion, i);
     const here = save.here && save.here.r === mapRegion && save.here.n === i ? ' here' : '';
     const kind = nd.t === 'fight' && nd.foes.length > 1 ? 'pack' : nd.t;
     let ds, tag;
-    if (nd.t === 'shrine') { ds = 'Rest, level up' + (nd.shop ? ', merchant' : ''); tag = save.shrine.r === mapRegion && save.shrine.n === i ? 'Respawn' : done ? 'Visited' : 'Rest'; }
+    if (nd.t === 'shrine') { ds = (save.bare ? 'Rest' : 'Rest, level up') + (nd.shop ? ', merchant' : ''); tag = save.shrine.r === mapRegion && save.shrine.n === i ? 'Respawn' : done ? 'Visited' : 'Rest'; }
     else if (nd.t === 'chest') { ds = done ? 'Looted' : 'Something glints'; tag = done ? '' : 'Open'; }
     else {
       const emb = nd.foes.reduce((s, f) => s + foeDef(f).embers, 0);
@@ -3952,18 +3970,19 @@ function renderChar() {
   const atShrine = !!charShrine;
   stitchTitle($('#charTitle'), atShrine ? charShrine.name : 'Character', 'gold');
   $('#charSub').innerHTML = `Level ${save.level} · <span style="color:var(--gold)">✦ ${fmt(save.embers)}</span>` +
-    (atShrine ? '' : '<br>Level up and buy weapons when you rest at a waystone.');
-  const cost = levelCost();
-  let html = `<div class="sec">Attributes${atShrine ? ` · next level costs ✦ ${fmt(cost)}` : ''}</div>`;
+    (save.bare ? '<br>Threadbare: nothing grows stronger. Weapons can still be found' + (atShrine ? ' and bought.' : ', and bought at waystones.')
+      : atShrine ? '' : '<br>Level up and buy weapons when you rest at a waystone.');
+  const cost = levelCost(), up = atShrine && !save.bare;
+  let html = `<div class="sec">Attributes${up ? ` · next level costs ✦ ${fmt(cost)}` : save.bare ? ' · threadbare' : ''}</div>`;
   html += STATS.map(s => `<div class="stat"><span class="lv">${save[s.k]}</span><span><div class="nm">${s.nm}</div><div class="ds">${s.ds()}</div></span>
-    ${atShrine ? `<button data-lv="${s.k}" ${save.embers >= cost ? '' : 'disabled'}>+1 · ${fmt(cost)}</button>` : ''}</div>`).join('');
+    ${up ? `<button data-lv="${s.k}" ${save.embers >= cost ? '' : 'disabled'}>+1 · ${fmt(cost)}</button>` : ''}</div>`).join('');
   html += `<div class="sec">Weapons</div>`;
   html += WEAPON_ORDER.filter(id => save.weapons.includes(id)).map(id => {
     const W = WEAPONS[id], eq = save.weapon === id, rf = reinf(id), rc = reinfCost(id);
     return `<div class="wcard${eq ? ' eq' : ''}"><div class="top"><span class="nm">${esc(W.name)}${rf ? ` <span style="color:var(--gold)">+${rf}</span>` : ''}</span>
       <button data-eq="${id}" ${eq ? 'disabled' : ''}>${eq ? 'Equipped' : 'Equip'}</button></div>
       <div class="ds">${esc(W.desc)}</div>${wStatsHtml(W, rf)}
-      ${atShrine ? `<div class="top" style="margin-top:8px"><span class="ds" style="margin:0">Reinforce to +${rf + 1}: +12% damage, +8% posture damage</span>
+      ${up ? `<div class="top" style="margin-top:8px"><span class="ds" style="margin:0">Reinforce to +${rf + 1}: +12% damage, +8% posture damage</span>
         <button data-rf="${id}" ${save.embers >= rc ? '' : 'disabled'}>✦ ${fmt(rc)}</button></div>` : ''}</div>`;
   }).join('');
   if (save.relics.length) {

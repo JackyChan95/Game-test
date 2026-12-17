@@ -345,6 +345,22 @@ between the cuts.
   that closes as each strike lands.
 - **Classic**: 155 ms parry window, 300 ms of invulnerability, full damage, no ring.
 
+### Threadbare challenge
+
+A journey with no upgrades. Turn it on with the **Threadbare challenge** button on the prologue,
+before you choose your colour; it can't be switched on or off later. It works with either mode.
+
+- No levels: health, stamina and strength stay where they start (100 HP, 100 stamina).
+- No reinforcing weapons.
+- No relics, relic slots or extra flasks: you leave them where they lie, and you keep 3 flasks.
+- Weapons can still be found and bought, since each one trades one strength for another.
+- Thread still drops; it buys weapons.
+
+The journey card, the map and the character screen say "Threadbare", and the ending records that
+you finished it with no upgrades. It carries on into the Frayed Edge. The cap on a single blow (a
+quarter of your max health, 40% for a red strike) still holds, so nothing one-shots you, but you
+have far less health to spare.
+
 ## Tuning
 
 All the numbers are near the top of the script: `MODES`, `PLAYER`, `WEAPONS`, `ENEMIES`, `RELICS`
