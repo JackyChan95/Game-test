@@ -88,8 +88,13 @@ next age should be made of. The chapters are the places in between, each held by
 - **Tap** to show a line at once or move to the next. Each champion's last line is a challenge
   ("Then come. The gate will decide."), and the fight starts a moment after it. **Skip** jumps
   straight to the challenge. The talk plays only the first time you meet a champion.
-- The map shows the **road**: a pip for each chapter, ending at the Loom, and how many stops are
-  left.
+- **The road climbs**: each chapter's map starts at the bottom and goes up toward its champion.
+  It shows only the stops you've cleared and the next one; the rest stay hidden under "The road
+  climbs on". A pip for each chapter shows how far the Loom is.
+- **The road card** appears when you set out: all seven stops from the Sunken Gate up to the World
+  Loom, each with the ideal its champion holds and what they believe. A champion's name shows once
+  you reach their chapter, and fallen ones are marked. **The road** button on the map opens it
+  again.
 
 ### Foes
 
@@ -117,7 +122,7 @@ The banner names a foe's trait the first time it takes the stage.
 | I | Rust Hound | never | Bites, a double bite and a Pounce *(dodge)*. |
 | I | Gate Pikeman | 30% | Spear thrusts and a Charging Lunge *(dodge)*. |
 | I | Lockwarden | wall | A giant key, and an iron-banded door for a shield. Door Slam *(dodge)*, Turn the Key. |
-| II | Pinned Courtier | 35% | Pins: quick rapier jabs and cuts, and a Low Cut *(dodge)*. |
+| II | Pinned Courtier | 35% | Pins: quick hatpin jabs and cuts, and a Low Cut *(dodge)*. |
 | II | Tapestry Shieldbearer | wall | A sword and a round shield of tight-woven cloth. Shield Bash, Bash and Cut *(dodge)*. |
 | II | Gilt Chorister | never | Out of reach: sings golden notes from across the floor, and a Crescendo. |
 | II | Waltzing Shears | 20% | Shears, in pairs: Snip, Snap; Turn and Snip *(dodge)*; a bow into a lunge. |
@@ -246,25 +251,30 @@ that dies **unravels**: its rows of thread slide apart, sag and fade. Healing th
 stitches. The menus are cloth too: stitched borders, linen buttons and small cloth tags, with no
 glow.
 
+Sound is thread and wood, not bells. A parry knocks wood and plucks a taut thread, a perfect parry
+plucks two notes, a riposte tears cloth over a low thread, and a posture break snaps a handful of
+threads. Each timed link plucks a note higher, and a cross-stitch strums.
+
 ## Weapons
 
-Light weapons are quick and cheap but barely dent posture. Heavy weapons wind up longer, so you're
+Your weapons are a weaver's tools, from a short bodkin to a loom beater. Light weapons are quick
+and cheap but barely dent posture. Heavy weapons wind up longer, so you're
 exposed while they land, and they cost more stamina both to swing and to dodge with. In return
 they deal big damage and posture damage:
 
 - **Crushing guards**: a heavy hit on a guarding foe still does its full posture damage.
 - **Staggering lesser foes**: a hit whose posture damage reaches a lesser foe's poise knocks it
-  out of its attack. Only heavy weapons (axe, greatsword, maul) can do it, once every 4 s, and not
+  out of its attack. Only heavy weapons (shears, weaving sword, beater) can do it, once every 4 s, and not
   while the foe is steadied after a riposte. Bosses and knots can't be staggered this way.
 
 | Weapon | How to get it | Damage | Posture | Stamina / swing | Dodge cost | Lands after | Parry window |
 |---|---|---|---|---|---|---|---|
-| Short Dagger | Chest, Sunken Gate | 7 ×4 | 3 | 8 | 18 | 110 ms | +30 ms |
-| Gilded Rapier | Ysolde | 10 ×3 | 4 | 11 | 20 | 130 ms | +20 ms, parries do 45% more posture |
-| Wanderer's Longsword | Starting weapon | 12 ×3 | 6 | 14 | 22 | 165 ms | +0 |
-| Woodcutter's Axe | Merchant, 450 | 21 ×2 | 12 | 22 | 25 | 310 ms | −15 ms |
-| Sentinel Greatsword | Rusted Sentinel | 26 ×2 | 15 | 27 | 27 | 370 ms | −15 ms |
-| Warmaul | Merchant (Gilded Court on), 1100 | 35 ×1 | 24 | 33 | 30 | 460 ms | −25 ms |
+| Bodkin: a short, thick needle | Chest, Sunken Gate | 7 ×4 | 3 | 8 | 18 | 110 ms | +30 ms |
+| Gilded Hatpin: Ysolde's, pearl-headed | Ysolde | 10 ×3 | 4 | 11 | 20 | 130 ms | +20 ms, parries do 45% more posture |
+| Wanderer's Needle: your own thread through its eye | Starting weapon | 12 ×3 | 6 | 14 | 22 | 165 ms | +0 |
+| Great Shears | Merchant, 450 | 21 ×2 | 12 | 22 | 25 | 310 ms | −15 ms |
+| Sentinel's Weaving Sword: a long wooden beater for packing the weft | Rusted Sentinel | 26 ×2 | 15 | 27 | 27 | 370 ms | −15 ms |
+| Loom Beater | Merchant (Gilded Court on), 1100 | 35 ×1 | 24 | 33 | 30 | 460 ms | −25 ms |
 
 ## How a fight works
 
@@ -316,7 +326,7 @@ chains with no bonus.
 Time every link of a string and an ✕ shows after the last swing: press on it for a
 **cross-stitch**, two extra cuts in an X that follow on their own. They are paced to the weapon,
 cost one swing's stamina, and hit harder the longer the weapon's string. A single-swing weapon like
-the Warmaul can cross-stitch after any swing you don't rush. You can still parry or dodge out
+the Loom Beater can cross-stitch after any swing you don't rush. You can still parry or dodge out
 between the cuts.
 
 ### Guarding
@@ -376,6 +386,10 @@ and `REGIONS` (the chapters).
 - `playerHit` caps a blow's damage and softens follow-up blows; `curWind` keeps red windups at
   least 520 ms; `startRoar` starts a champion's phase change; `deepCombos` builds the post-game's
   longer strings.
+- `CREEDS` holds what each champion believes, for the road card (`showRoad`). `renderMap` shows
+  only cleared and reachable stops, bottom to top.
+- A weapon's `vis` picks how `drawWeapon` draws it (needle, bodkin, hatpin, gshears, wsword,
+  beater, and the foes' own tools). `pluck` and `knock` make the thread and wood sounds in `sfx`.
 - `COLOURS` are the colours you can choose. `TALK` holds each champion's lines: a line's text is one
   string or one per colour (`{ red, blue, undyed }`), and `{ideal}` and `{thread}` are filled in.
   `ENDINGS` has one ending per colour plus `rest`.
