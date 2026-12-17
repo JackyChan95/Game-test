@@ -1,10 +1,11 @@
 # Riposte
 
-A pocket action RPG about parrying and dodging, built for phones. Carry the Shuttle down the road
-to the World Loom, where the next age of the world will be woven. Seven chapters of lesser foes and
-champions stand in the way. Rest at waystones, level up, choose your weapon and relics, and decide
-what goes into the cloth. The whole game is one HTML file (`index.html`): no build step, no
-dependencies, no assets.
+A pocket action RPG about parrying and dodging, built for phones. The world is woven, and whoever
+rules the World Loom weaves it as they wish. You are a loose thread on the road to the Loom: choose
+your colour and what it stands for, then hold on to it while every champion on the way argues that
+it is wrong. Rest at waystones, level up, choose your weapon and relics, and at the end, weave the
+world in your colour or change your mind. The whole game is one HTML file (`index.html`): no build
+step, no dependencies, no assets.
 
 ## Play
 
@@ -20,13 +21,13 @@ It works in portrait and landscape.
 
 ## Saving
 
-There are three save slots ("Journey 1–3") on the title screen. Each is a small painted scene of
-where that journey stands, with the hero holding their current weapon. It shows the chapter (or,
-after the ending, the deepest depth reached and endings seen), level, relics, time in battle and the
-date it was saved. Tap a journey (or its **Play** button) to
-continue it, or **Begin** on an empty one. The **×** erases a journey (tap it twice to confirm).
-Progress saves automatically after every fight, chest, waystone and purchase, and **Save & quit**
-on the map returns to the title screen.
+There are three save slots ("Journey 1–3") on the title screen. Each card is a small woven scene of
+where that journey stands, with the hero in their colour holding their current weapon, inside a
+stitched border. It shows the journey's ideal, the chapter (or, after the ending, the deepest depth
+reached and endings seen), level, relics, time in battle and the date it was saved. Tap a journey
+(or its **Play** tag) to continue it, or **Begin** on an empty one. The **×** erases a journey (tap
+it twice to confirm). Progress saves automatically after every fight, chest, waystone and purchase,
+and **Save & quit** on the map returns to the title screen.
 
 Saves go to the browser's localStorage (`riposte.slot0`–`riposte.slot2`, plus `riposte.meta` for
 settings). When the game runs as a Claude artifact, each slot is also copied to the player's
@@ -46,95 +47,99 @@ Esc or P pauses. From the pause menu you can flee back to the map.
 
 ## The story
 
-The world is a weave, and it is fraying. Every ideal is a thread, and each land on the road wears
-its colour. At the end of the road stands the World Loom, where the next age will be woven, and
-only the Shuttle can pass a new thread through it. You carry the Shuttle. You have no thread of
-your own. Not yet.
+The world is woven. Every land is a pattern and every life a thread, and whoever rules the World
+Loom weaves the world as they wish. For an age the Last Weaver has ruled it. Now its cloth is
+fraying, and champions march on the Loom, each to rule the next age and weave it in the colour of
+their ideal.
+
+You are a loose thread, come free of every pattern. A new game ends its prologue with a choice:
+**what colour is your thread?**
+
+| Colour | Ideal | Your vow |
+|---|---|---|
+| Madder red | Freedom | Every thread should choose its own colour. |
+| Woad blue | Kinship | No thread should have to hold on alone. |
+| Undyed | Mercy | No thread should ever be cut. |
+
+Your cloak and the loose thread trailing from it take that colour, and the save card shows the
+ideal. Journeys begun before this choice existed are red.
 
 Seven champions stand between you and the Loom, each fighting for an ideal: a war over what the
 next age should be made of. The chapters are the places in between, each held by one champion:
 
 | Chapter | Champion | Ideal |
 |---|---|---|
-| I | The Rusted Sentinel | Order: a world that does not move cannot fall |
+| I | The Rusted Sentinel | Order: when nothing moves, no thread comes loose |
 | II | Ysolde, the Gilded Duelist | Glory: a life is worth only as much as it shines |
-| III | The Bellwarden | Memory: nothing should be forgotten, even if remembering drowns the living |
-| IV | Morrow, the Lantern Hunter | Strength: whatever you can't hold onto was never yours |
-| V | The Pretender | Rule: someone must reign, so it may as well be the one who wants it most |
-| VI | The Mirror Wanderer | None: it wears your face and asks what you are fighting for |
-| VII | The Last Weaver | Rest: unweave the world, and there is nothing left to fight over |
+| III | The Bellwarden | Memory: no thread should be unpicked, even if remembering drowns the living |
+| IV | Morrow, the Lantern Hunter | Strength: a thread belongs to whoever is strong enough to hold it |
+| V | The Pretender | Rule: the Loom obeys whoever rules it, and someone must |
+| VI | The Mirror Wanderer | None: it wears your face and asks whether you still believe |
+| VII | The Last Weaver | Rest: unpick the world, and there is nothing left to fight over |
 
-- A **prologue** opens a new game, and each chapter opens with a card about its place and champion.
-- Before the first fight with each champion there is a short exchange. As each champion falls,
-  they speak their last words. The Mirror Wanderer leaves you something: a thread of your own, as
-  red as your scarf.
+- Each chapter opens with a card about its place and champion.
+- **Champions argue with you.** Before the first fight with each champion there is a short exchange
+  in speech bubbles over the arena, typed out letter by letter with a voice blip. You state your
+  vow, and the champion answers *your* colour: the Sentinel says freedom frays, Ysolde that a
+  thousand colours is mud, the Pretender that mercy hands the Loom to the cruellest hand, the
+  Mirror counts the threads you cut to get here. Each has a different answer for each colour.
+- As each champion falls they speak their last words, still needling your ideal. In the Hall of
+  Echoes the three fallen champions stand faintly behind the first and each take their turn.
+- **Tap** to show a line at once or move to the next; **Skip** jumps to the end. After the exchange,
+  **Fight** starts the battle, or **Not yet** goes back to the map. The talk plays only the first
+  time you meet a champion.
 - The map shows the **road**: a pip for each chapter, ending at the Loom, and how many stops are
   left.
 
-## The campaign
-
-The map header also shows how many bosses are down and how many relics you have found.
-
-| Chapter | Region | Boss | Boss reward |
-|---|---|---|---|
-| I | The Sunken Gate | The Rusted Sentinel | Sentinel Greatsword, flask |
-| II | The Gilded Court | Ysolde, the Gilded Duelist | Gilded Rapier, flask |
-| III | The Drowned Belfry | The Bellwarden | Flask |
-| IV | The Lantern Marsh | Morrow, the Lantern Hunter (spear and wisps) | Lantern Oil, flask |
-| V | The Crownless Keep | The Pretender (a crowned knight with a maul) | Paper Crown |
-| VI | The Glass Stair | The Mirror Wanderer (fights like you) | Mirror Shard, a third relic slot, flask |
-| VII | The World Loom | Hall of Echoes, then the Last Weaver | Thread of Echoes, then the ending |
-
-- **Map**: each chapter is a path of nodes: fights (one foe, or several in a row), a chest, two
-  waystones and a boss at the end. Clear a node to unlock the next. You can replay cleared fights
-  to farm thread.
-- **Thread** is the currency. Foes drop it and chests hold it.
-- **Health carries over** between fights, and flasks only refill at a waystone.
-- **Waystones**: resting fully heals you, refills flasks and makes the waystone your respawn point.
-  At a waystone you can spend thread to level up (Vigor = health, Endurance = stamina, Strength =
-  damage and posture damage), reinforce weapons (+12% damage and +8% posture damage per level) and
-  buy weapons from the merchant.
-- **Death**: you wake at your last waystone. Your thread stays where you fell. Win that fight to
-  take it back. Die again first and it's gone.
-- **Getting stronger**: foes in chapters IV to VII are tougher copies (about 15% more health and 7%
-  more damage per chapter, with slightly quicker windups). You keep up through levels, weapon
-  reinforcement, flasks (3 at the start, up to 8 from bosses) and relics.
-
 ### Foes
 
-Every chapter has its own foes, dressed for their place. **Guards** is how often the foe raises
-its guard when it pauses between attacks (see [Guarding](#guarding)). Moves marked *(dodge)* show
-the red **!** and can't be parried.
+Every chapter has its own foes, dressed for their place, and most carry a woven tool that changes
+how they have to be fought. **Guards** is how often the foe raises its guard when it pauses between
+attacks (see [Guarding](#guarding)). Moves marked *(dodge)* show the red **!** and can't be parried.
+The banner names a foe's trait the first time it takes the stage.
+
+**Traits**: each asks for a different plan, not just quicker fingers.
+
+| Trait | Foes | What it does | How to beat it |
+|---|---|---|---|
+| Wall | Lockwarden, Tapestry and Keep Shieldbearers, Pane Knight, Loomguard | Always guards between attacks; every blocked blow is answered at once with a counter, and battering barely dents its posture. | Wait for its attacks and parry them; posture breaks from parries, not from swinging. |
+| Pins | Pinned Courtier, Burr Lurker | Every blow you land pricks you for 3% of your health (never below 1). | Few, heavy blows; or parry until it staggers and riposte (ripostes don't prick). |
+| Mending | Darning Mourner, Patched Claimant, the Bellwarden | Darns its wounds (5% of its health a second; the Bellwarden 2%) whenever it goes 1.5 s without being hit. | Stay on it. Turtling lets it heal. |
+| Out of reach | Gilt Chorister, Wisp Caller, Doubt | Stands back; your blows only cut air. | Parry its throws: each one flies back for 160% of its damage plus posture. A broken posture drags it close for a riposte. |
+| Knot | Knotted Brute, Headsman, Reflection | Never flinches. A third blow within 1.8 s of the last makes it snap back with an unparryable burst. | Two blows, then get ready to dodge. |
+| Hook | Morrow's Trapper, Keep Halberdier | A hook grab *(dodge)*; caught, you can't dodge for 2.4 s while it follows up. | Dodge the hook; if snagged, parry the follow-up. |
+| Spindle whirl | Spinner | A three-turn whirl, every turn unparryable, then a long dizzy recovery. | Dodge each turn, then punish. |
+| Shears | Waltzing Shears, Unravelled | Blades that close twice, the second 130 ms after the first. | Parry twice quickly, or time one dodge to cover both. |
 
 | Chapter | Foe | Guards | How it fights |
 |---|---|---|---|
 | I | Drowned Thrall | 10% | A club: single swings and a two-hit flail. |
 | I | Rust Hound | never | Bites, a double bite and a Pounce *(dodge)*. |
 | I | Gate Pikeman | 30% | Spear thrusts and a Charging Lunge *(dodge)*. |
-| I | Lockwarden | 55% | A giant key, and an iron-banded door for a shield. Door Slam *(dodge)*, Turn the Key. |
-| II | Masked Courtier | 35% | Quick rapier jabs and cuts, and a Low Cut *(dodge)*. |
-| II | Court Shieldbearer | 65% | Sword and shield. Shield Bash and Bash and Cut *(dodge)*. |
-| II | Gilt Chorister | never | Sings golden notes at you from across the floor. Crescendo *(dodge)*. |
-| II | Waltzing Blade | 20% | Masked dancers in pairs: a three-beat combo, a Turn *(dodge)* and a bow into a lunge. |
+| I | Lockwarden | wall | A giant key, and an iron-banded door for a shield. Door Slam *(dodge)*, Turn the Key. |
+| II | Pinned Courtier | 35% | Pins: quick rapier jabs and cuts, and a Low Cut *(dodge)*. |
+| II | Tapestry Shieldbearer | wall | A sword and a round shield of tight-woven cloth. Shield Bash, Bash and Cut *(dodge)*. |
+| II | Gilt Chorister | never | Out of reach: sings golden notes from across the floor. Crescendo *(dodge)*. |
+| II | Waltzing Shears | 20% | Shears, in pairs: Snip, Snap; Turn and Snip *(dodge)*; a bow into a lunge. |
 | III | Belfry Hound | never | Tougher hounds with a three-bite combo and a Pounce *(dodge)*. |
-| III | Veiled Mourner | 15% | Swings a bell-staff and sends out rings of sound. Knell *(dodge)*. |
-| III | Belfry Brute | 15% | A giant with an axe. Overhead Crush *(dodge)*. |
+| III | Darning Mourner | 15% | Mending: a bell-staff and rings of sound. Knell *(dodge)*. |
+| III | Knotted Brute | 15% | Knot: a giant with an axe. Overhead Crush *(dodge)*. |
 | III | Toll Knight | 40% | A greatsword with a Held Cleave that waits before it falls, and a Low Sweep *(dodge)*. |
 | IV | Reed Stalker | 15% | A straw hat and a dagger: quick stabs and an Ambush *(dodge)*. |
-| IV | Wisp Caller | never | Throws wisps from a lantern, three at a time in Wisp Swarm. Snuff *(dodge)*. |
-| IV | Morrow's Trapper | 30% | Spear jabs, a Hook *(dodge)* and a low rake. |
-| IV | Mire Lurker | never | A great beast out of the bog: lunging bites, a three-hit thrash, Drag Under *(dodge)*. |
-| V | Claimant | 30% | A swordsman in a paper crown, sure the throne is theirs. Royal Flourish (four hits), Usurp *(dodge)*. |
-| V | Keep Shieldbearer | 65% | A stronger, violet Court Shieldbearer. |
-| V | Keep Halberdier | 45% | Long reach, a three-hit Drill and Sweep the Hall *(dodge)*. |
-| V | Headsman | 10% | A hooded giant with a greatsword. Execution *(dodge)*. |
-| VI | Reflection | 40% | A glass copy of you, with your own moves: Your Three Cuts, Your Lunge *(dodge)*, Your Patience. |
+| IV | Wisp Caller | never | Out of reach: wisps from a lantern, three at a time in Wisp Swarm. Snuff *(dodge)*. |
+| IV | Morrow's Trapper | 30% | Hook: spear jabs, a Hook *(dodge)* with a jab after it, and a low rake. |
+| IV | Burr Lurker | never | Pins: a great beast out of the bog. Lunging bites, a three-hit thrash, Drag Under *(dodge)*. |
+| V | Patched Claimant | 30% | Mending: a paper crown and a sword. Royal Flourish (four hits), Usurp *(dodge)*. |
+| V | Keep Shieldbearer | wall | A stronger, violet Tapestry Shieldbearer. |
+| V | Keep Halberdier | 45% | Hook: long reach, a three-hit Drill, Hook and Haul *(dodge)*, Sweep the Hall *(dodge)*. |
+| V | Headsman | 10% | Knot: a hooded giant with a greatsword. Execution *(dodge)*. |
+| VI | Reflection | 40% | Knot: a glass copy of you, with your own moves. |
 | VI | Glass Hound | never | Glass hounds in pairs. Splinter Bites, Shatter Pounce *(dodge)*. |
-| VI | Doubt | never | Throws glass shards, three at a time in Splinters. Shatter *(dodge)*. |
-| VI | Pane Knight | 60% | A pane of glass for a shield. Pane Bash *(dodge)*. |
-| VII | Loomguard | 50% | A greatsword trailing threads. Weft Cut, Beat the Weft *(dodge)*, Heddle Thrust. |
-| VII | Spinner | never | A spindle that throws needles trailing thread. Needlework (four), Spin *(dodge)*. |
-| VII | Unravelled | never | Thralls coming apart into thread, with shears. Tangle *(dodge)*, Come Apart (four hits). |
+| VI | Doubt | never | Out of reach: throws glass shards, three at a time in Splinters. Shatter *(dodge)*. |
+| VI | Pane Knight | wall | A pane of glass for a shield. Pane Bash *(dodge)*. |
+| VII | Loomguard | wall | A greatsword and a woven shield. Weft Cut, Beat the Weft *(dodge)*, Heddle Thrust. |
+| VII | Spinner | never | Spindle whirl, Drop Spindle *(dodge)*, and needles trailing thread. |
+| VII | Unravelled | never | Shears: thralls coming apart into thread. Snip, Snap; Tangle *(dodge)*; Come Apart. |
 
 Champions guard too, from 20% (the Pretender) to 50% (the Mirror Wanderer).
 
@@ -168,15 +173,19 @@ Chapter VII ends with two boss nodes:
   phases: it gets a new set of attacks at half health and again at a quarter, and hits harder and
   faster each time.
 
-Beating the Last Weaver leaves the Loom empty and waiting, with the Shuttle in your hand carrying
-every colour you brought down the road. You choose what to weave. There are three endings:
+Beating the Last Weaver leaves the Loom to you. The choice is the one the whole road argued about:
+**stay with your colour, or change your mind.** The first option is always to stay; the others are
+to change to one of the other two colours, or to give up weaving and cut the Loom. Each ending
+opens by saying whether you held to your colour or the road changed you.
 
-- **The Patchwork** (*Weave them all*): every champion's thread goes in with yours. Nothing in the
-  cloth matches, and it holds.
-- **The Red Age** (*Weave your own*): only your thread. No one is at war, because there is nothing
-  left to disagree with, until the next traveller reaches the Loom.
-- **The Loose Threads** (*Cut it loose*): you cut the warp, and no one will weave the whole world
-  again. People tie small knots of their own instead.
+- **The Patchwork** (red, Freedom): every thread in the colour it chose. Nothing matches, it frays
+  at the edges, and no one weaves anyone else.
+- **The Close Weave** (blue, Kinship): every thread bound to its neighbours. Warm, strong and very
+  hard to leave.
+- **The Mended Cloth** (undyed, Mercy): nothing cut, every tear darned. Nothing is lost, nothing
+  ends, and it grows heavier every year.
+- **The Loose Threads** (cut the Loom): no one will weave the whole world again. People tie small
+  knots of their own instead.
 
 Each ending shows your totals (level, time in battle, foes felled, parries, ripostes, deaths, relics
 found and endings seen). Beat the Last Weaver again to choose a different one. The title screen
@@ -199,46 +208,31 @@ weave comes apart.
 
 ## Look
 
-Each chapter has its own mood:
+Everything is **woven**. The world is drawn one thread crossing at a time (3 CSS px each) and then
+blown up with a plain-weave texture laid over it, so the scene, foes and hero read as tapestry.
+Figures are appliqué: each sits inside a dark outline like a stitched-on patch. The colours are
+natural dyes (madder, weld, woad, walnut and undyed wool), desaturated by `dye()`; foes and moods are
+dyed when the script loads.
 
 - I: a golden-hour sunset with drifting petals.
 - II: a moonlit ball with gold motes rising.
-- III: a crimson moon in the rain.
+- III: a red moon in the rain.
 - IV: a firefly dusk over the marsh.
 - V: a violet lightning storm.
 - VI: a bright crystal dawn.
-- VII: a starfield under the Loom: a great frame across the sky holding a patchwork of every
-  champion's colour, with loose warp threads fraying down toward the ground.
+- VII: a starfield under the Loom, with loose warp threads fraying down toward the ground.
 - The Frayed Edge: loose threads hang from the sky.
 
-The hero wears a crimson cloak, and boss phases shift the colour of the scene (red in phase two,
-gold in the final boss's last phase). The moods live in `MOODS`.
+The hero's cloak and the loose thread that trails behind them in the wind are the colour you
+chose. Foes wear their place (masks, veils, straw hats and lanterns, paper crowns, glass, loose
+threads) and carry woven tools: tapestry shields, pins, darning, spindles, shears and hooks. Their
+projectiles match: golden notes, rings of sound, wisps, glass shards and needles that trail thread
+back to the spindle.
 
-Foes wear their place: masks at the court, veils in the belfry, straw hats and lanterns in the
-marsh, paper crowns in the keep, glass on the stair and loose threads at the Loom. Their
-projectiles match too: golden notes, rings of sound, wisps, glass shards and needles that trail
-thread back to the spindle.
-
-## Feel
-
-The three core moves each have their own sound and impact, all synthesized (no audio files):
-
-- **Parry**: an edge scrape, a ring of struck steel and a thump, with sparks spraying from the
-  blades, a hit-pause, a camera punch and both fighters pushed apart. Parries chained within about
-  1.5 s climb a pentatonic scale (shown as "Parry ×3"). A **perfect** parry rings brighter and
-  longer, with a fifth above like a bell, shoves the foe instead of you, and slows time for a moment.
-- **Dodge**: a whoosh with cloth and footsteps, dust as you push off and land, and afterimages
-  while you can't be hit. A **close** dodge (started within 200 ms of the blow) plays the blade
-  passing, slows time briefly and muffles the world.
-- **Riposte**: the swing draws letterbox bars in and darkens the scene. The cut lands with a
-  hit-pause, a deep boom, steel dragging through, a long ring-out, a clean cut line, a spray thrown
-  away from you, slow motion and a big camera kick.
-- **Posture break**: the guard shatters into pieces with a crack, a low gong and ringing shards,
-  and the posture bar flashes as it fills.
-- **Blocked hit**: a dull thud, and a white flare and sparks where your blade meets the foe's weapon
-  or shield, which is jarred back and flashes white.
-
-Phones also vibrate on each of these where the browser supports it.
+When anything is cut, snipped fibres fly in the foe's colours (yours when you are hit), and a foe
+that dies **unravels**: its rows of thread slide apart, sag and fade. Healing throws green
+stitches. The menus are cloth too: stitched borders, linen buttons and small cloth tags, with no
+glow.
 
 ## Weapons
 
@@ -248,7 +242,8 @@ they deal big damage and posture damage:
 
 - **Crushing guards**: a heavy hit on a guarding foe still does its full posture damage.
 - **Staggering lesser foes**: a hit whose posture damage reaches a lesser foe's poise knocks it
-  out of its attack. Bosses can't be staggered this way.
+  out of its attack, once: then it has 2.6 s of poise, so heavy weapons can't stunlock. Bosses and
+  knots can't be staggered this way.
 
 | Weapon | How to get it | Damage | Posture | Stamina / swing | Dodge cost | Lands after | Parry window |
 |---|---|---|---|---|---|---|---|
@@ -271,9 +266,13 @@ they deal big damage and posture damage:
   - *Winding up* an attack: the hit lands with 60% posture damage.
   - A hit that lands on a lesser foe that is winding up or standing open knocks it out of its swing
     if the hit's posture damage reaches the foe's poise. Bosses can't be knocked out this way.
-  - *Standing* between attacks: the hit lands unless the foe is guarding (below).
+  - *Standing* between attacks: the hit lands unless the foe is guarding (below). A lesser foe hit
+    twice in a row while standing hits straight back with its counter, so pressing an idle foe
+    buys you two blows, not a combo.
   - *Roaring* into a new phase: hits bounce off.
   - *Staggered*: your next hit is a riposte.
+- **Counter hits**: a blow that lands while you are mid-swing does 35% more damage, so trading
+  hits costs more than it earns. The way through is to parry or dodge, then punish.
 - **Phase two**: at half health each boss gets faster and adds new attacks. The final boss has a
   third phase at a quarter.
 
@@ -310,11 +309,19 @@ and `REGIONS` (the chapters).
 
 - Each attack in `ENEMIES` is a list of hits: `H(windup ms, 'n' | 'p', damage, animation)`.
 - A foe's `block` value is its chance to guard. `guardHold` sets how it holds its weapon on guard.
+- `TRAITS` holds each trait's banner text and `FOE_TRAITS` gives foes their traits; the woven-tool
+  renames and movesets sit just below. The behaviour is in `playerStrike`, `traitOnHit`,
+  `updateBoss`, `resolveBossHit` and `tryFlinch`.
+- `COLOURS` are the colours you can choose. `TALK` holds each champion's lines: a line's text is one
+  string or one per colour (`{ red, blue, undyed }`), and `{ideal}` and `{thread}` are filled in.
+  `ENDINGS` has one ending per colour plus `rest`.
 - `paintScene` paints a region's scene, both as the fight backdrop and small on the save cards.
+- `WEAVE_CSS` is the size of one thread crossing; `weaveTile` makes the cloth texture; `dye()`
+  sets how far colours are muted.
 - A foe can also carry:
   - `gear`: mask, veil, hat, lantern, hood, glass or threads.
   - `crown`: a crown colour.
-  - `shield`: true, `'door'` or `'pane'`.
+  - `shield`: true, `'door'`, `'pane'` or `'weave'`.
   - `proj`: the look of its projectiles (note, ring, wisp, shard, needle or orb).
 
 Inside the code the currency is still called `embers` and waystones are `shrine` nodes, so older

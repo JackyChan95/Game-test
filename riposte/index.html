@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#0c0a10">
 <title>Riposte</title>
 <style>
-  :root { --tint:#2a1a5e; --tint2:#a23a7c; --gold:#e8b65a; --ink:#efe6d4; --dim:#9a8f7e; --bg:#0c0a10; --red:#d8443a; --green:#9fe39a; }
+  :root { --tint:#2a1a5e; --tint2:#a23a7c; --gold:#c9a868; --ink:#efe6d4; --dim:#9a8f7e; --bg:#0c0a10; --red:#c0564c; --green:#a6c896;
+    --cloth:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1.5px, transparent 1.5px 3px), repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1.5px, transparent 1.5px 3px); }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; min-width:0; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); overflow:hidden;
     font-family: Georgia, 'Times New Roman', serif; touch-action:none; user-select:none; -webkit-user-select:none;
@@ -23,11 +24,11 @@
   .cluster { position:absolute; bottom:calc(14px + env(safe-area-inset-bottom)); width:210px; height:190px; }
   .cluster.left { left:calc(14px + env(safe-area-inset-left)); }
   .cluster.right { right:calc(14px + env(safe-area-inset-right)); }
-  .btn { position:absolute; pointer-events:auto; border-radius:50%; border:2px solid rgba(239,230,212,.35);
-    background:radial-gradient(circle at 50% 35%, rgba(60,52,62,.85), rgba(18,15,22,.88));
+  .btn { position:absolute; pointer-events:auto; border-radius:50%; border:2px solid rgba(233,223,203,.3);
+    background-color:#2c2630; background-image:var(--cloth); outline:1.5px dashed rgba(233,223,203,.4); outline-offset:-8px;
     color:var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
     font:600 11px/1 Georgia, serif; letter-spacing:.12em; text-transform:uppercase; touch-action:none;
-    box-shadow:0 4px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); transition:transform .06s, border-color .1s; }
+    box-shadow:0 4px 12px rgba(0,0,0,.5); transition:transform .06s, border-color .1s; }
   .btn svg { width:44%; height:44%; }
   .btn.down { transform:scale(.92); border-color:rgba(239,230,212,.9); }
   .btn.dim { opacity:.45; }
@@ -35,19 +36,48 @@
   .btn.heal   { left:20px; bottom:116px; width:64px; height:64px; font-size:10px; }
   @media (orientation:landscape) { .btn.heal { left:112px; bottom:56px; } }
   .btn.heal b { color:var(--green); }
-  .btn.attack { right:0; bottom:0; width:104px; height:104px; border-color:rgba(255,120,150,.6);
-    background:radial-gradient(circle at 50% 35%, rgba(170,40,80,.85), rgba(40,10,30,.9)); }
-  .btn.dodge { border-color:rgba(127,230,255,.55); background:radial-gradient(circle at 50% 35%, rgba(40,90,170,.85), rgba(10,20,50,.9)); }
-  .btn.heal { border-color:rgba(159,227,154,.55); background:radial-gradient(circle at 50% 35%, rgba(40,120,70,.85), rgba(10,35,20,.9)); }
-  .btn.parry  { right:112px; bottom:44px; width:92px; height:92px; border-color:rgba(255,214,120,.75);
-    background:radial-gradient(circle at 50% 35%, rgba(190,130,30,.85), rgba(50,30,10,.9)); }
-  .btn.attack.glow { border-color:var(--gold); box-shadow:0 0 24px rgba(232,182,90,.85), 0 4px 14px rgba(0,0,0,.5); animation:pulse .5s infinite alternate; }
+  /* the buttons are patches of dyed cloth: madder, woad, weld and lichen, stitched round the edge */
+  .btn.attack { right:0; bottom:0; width:104px; height:104px; border-color:rgba(214,160,150,.45); background-color:#6a2a2e; }
+  .btn.dodge { border-color:rgba(160,180,214,.45); background-color:#2a3a5e; }
+  .btn.heal { border-color:rgba(170,200,150,.45); background-color:#3a5236; }
+  .btn.parry  { right:112px; bottom:44px; width:92px; height:92px; border-color:rgba(220,196,140,.5); background-color:#6e5626; }
+  .btn.attack.glow { border-color:#e0c890; box-shadow:0 0 16px rgba(220,196,140,.55), 0 4px 12px rgba(0,0,0,.5); animation:pulse .5s infinite alternate; }
   @keyframes pulse { to { transform:scale(1.07); } }
 
   #pauseBtn { position:fixed; top:calc(10px + env(safe-area-inset-top)); right:calc(10px + env(safe-area-inset-right));
     width:40px; height:40px; border-radius:50%; border:1px solid rgba(239,230,212,.3); background:rgba(12,10,16,.6);
     color:var(--ink); font:700 14px Georgia, serif; display:none; }
   #pauseBtn.on { display:block; }
+
+  /* ---------- talk: speech bubbles in the arena ---------- */
+  #talk { position:fixed; inset:0; z-index:4; cursor:pointer; }
+  #talk.hidden { display:none; }
+  .bubble { position:absolute; left:0; top:0; max-width:min(300px, 80vw); padding:11px 16px 14px; border-radius:14px; text-align:left;
+    background:#eee3ca; color:#2a2026; font:16px/1.42 Georgia, serif; box-shadow:0 5px 16px rgba(0,0,0,.5);
+    outline:1.5px dashed rgba(110,72,56,.55); outline-offset:-6px; transform-origin:var(--tx, 50%) 100%; }
+  .bubble::after { content:''; position:absolute; left:var(--tx, 50%); bottom:-8px; width:17px; height:17px; margin-left:-8.5px;
+    background:inherit; transform:rotate(45deg); border-radius:0 0 4px 0; }
+  .bubble.side-l { transform-origin:0 var(--ty, 50%); }
+  .bubble.side-r { transform-origin:100% var(--ty, 50%); }
+  .bubble.side-l::after { left:-7px; top:var(--ty, 50%); bottom:auto; margin:-8.5px 0 0; border-radius:0 0 0 4px; }
+  .bubble.side-r::after { left:auto; right:-7px; top:var(--ty, 50%); bottom:auto; margin:-8.5px 0 0; border-radius:0 4px 0 0; }
+  .bubble.pop { animation:bubIn .26s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes bubIn { from { transform:scale(.55); opacity:0; } }
+  .bubble .who { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#8c3232; margin-bottom:3px; }
+  .bubble.you { background:#dfe2e2; }
+  .bubble.you .who { color:#34406a; }
+  .bubble .off { visibility:hidden; }
+  .bubble .more { position:absolute; right:11px; bottom:4px; font-size:12px; color:#8a6452; opacity:0; }
+  .bubble.done .more { opacity:1; animation:blink 1.1s steps(2, jump-none) infinite; }
+  @keyframes blink { 50% { opacity:.15; } }
+  .talkTitle { position:absolute; left:64px; right:64px; top:calc(env(safe-area-inset-top) + 9px); text-align:center; color:#eee3ca; pointer-events:none; }
+  .talkTitle b { display:block; font-weight:400; font-size:17px; letter-spacing:.08em; line-height:1.2; }
+  .talkTitle i { display:block; font-size:13px; color:#b4a48c; margin-top:3px; }
+  #talkSkip { position:absolute; right:calc(10px + env(safe-area-inset-right)); top:calc(env(safe-area-inset-top) + 9px); min-height:34px; padding:6px 13px; font-size:13px; }
+  #talkEnd { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 16px); display:flex; gap:10px; justify-content:center; padding:0 16px; }
+  #talkEnd.hidden { display:none; }
+  #talkEnd .big { width:auto; min-width:128px; margin:0; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
   /* ---------- overlays ---------- */
   .overlay { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
@@ -61,9 +91,8 @@
   .overlay.hidden { display:none; }
   .overlay { text-shadow:0 1px 6px rgba(0,0,12,.75); }
   .panel { width:100%; max-width:460px; margin:auto 0; text-align:center; }
-  h1 { font-size:min(54px, 13vw); letter-spacing:.22em; margin:6px 0 2px; font-weight:400; color:var(--ink);
-    background:linear-gradient(180deg, #fffbe8 10%, #ffc47a 55%, #ff6a9a); -webkit-background-clip:text; background-clip:text;
-    -webkit-text-fill-color:transparent; text-shadow:none; filter:drop-shadow(0 0 18px rgba(255,140,120,.55)); padding-left:.22em; }
+  h1 { font-size:min(54px, 13vw); letter-spacing:.22em; margin:6px 0 2px; font-weight:400; color:#e9dfcb;
+    text-shadow:0 2px 0 rgba(10,6,12,.6), 0 0 2px rgba(10,6,12,.8); padding-left:.22em; }
   h2 { font-weight:400; }
   .sub { color:var(--dim); font-style:italic; margin:0 0 18px; }
   .row { display:flex; gap:8px; justify-content:center; margin:14px 0 6px; flex-wrap:wrap; }
@@ -74,40 +103,43 @@
   .pill { background:none; border:1px solid rgba(239,230,212,.25); color:var(--ink); border-radius:999px;
     font-size:14px; padding:10px 16px; min-height:42px; }
   .big { display:block; width:100%; margin:10px 0; padding:14px; font-size:18px; letter-spacing:.14em;
-    text-transform:uppercase; color:var(--bg); background:var(--gold); border:0; border-radius:10px; }
-  .big.ghost { background:none; color:var(--ink); border:1px solid rgba(239,230,212,.3); }
+    text-transform:uppercase; color:#1c161c; background-color:#d6c8aa; background-image:var(--cloth); border:0; border-radius:6px;
+    outline:1.5px dashed rgba(40,30,30,.4); outline-offset:-6px; }
+  .big.ghost { background:rgba(14,12,18,.4); color:var(--ink); border:1px solid rgba(233,223,203,.28); outline-color:rgba(233,223,203,.3); }
+  .choice .sw { display:inline-block; width:13px; height:13px; border-radius:2px; margin-right:9px; vertical-align:-1px; border:1px solid rgba(20,14,18,.5); }
+  .choice small { display:block; font-size:13px; opacity:.78; margin-top:5px; font-style:italic; letter-spacing:0; }
   details { text-align:left; border-top:1px solid rgba(239,230,212,.12); margin-top:14px; padding-top:10px; }
   summary { color:var(--gold); cursor:pointer; letter-spacing:.1em; text-transform:uppercase; font-size:13px; padding:4px 0; }
   /* the title: each journey is a small painted scene of where it stands */
-  #title h1 { filter:drop-shadow(0 2px 2px rgba(40,8,40,.6)) drop-shadow(0 0 18px rgba(255,140,120,.55)); }
-  #title .sub { color:#fbeede; text-shadow:0 1px 4px rgba(20,4,24,.9); }
-  .slot { position:relative; height:116px; margin:12px 0; border-radius:16px; overflow:hidden; text-align:left; cursor:pointer;
-    border:2px solid var(--rim, rgba(239,230,212,.4)); background:#120c1c; -webkit-tap-highlight-color:transparent;
-    box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); }
-  .slot.cur { border-color:var(--gold); box-shadow:0 0 0 3px rgba(232,182,90,.3), 0 8px 22px rgba(0,0,0,.45); }
+  #title .sub { color:#d9cfbd; text-shadow:0 1px 4px rgba(10,6,12,.9); }
+  .slot { position:relative; height:116px; margin:12px 0; border-radius:6px; overflow:hidden; text-align:left; cursor:pointer;
+    border:1px solid rgba(233,223,203,.28); background:#141018; -webkit-tap-highlight-color:transparent; box-shadow:0 6px 16px rgba(0,0,0,.45); }
+  .slot::before { content:''; position:absolute; inset:5px; border:1px dashed rgba(233,223,203,.28); border-radius:3px; z-index:2; pointer-events:none; }
+  .slot.cur { border-color:rgba(233,223,203,.6); }
+  .slot.cur::before { border-color:rgba(233,223,203,.5); }
   .slot canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
   .slot.empty canvas { filter:saturate(.4) brightness(.6); }
   .slot::after { content:''; position:absolute; inset:0; pointer-events:none;
-    background:linear-gradient(90deg, rgba(8,4,16,.72), rgba(8,4,16,.28) 55%, rgba(8,4,16,0) 78%); }
+    background:linear-gradient(90deg, rgba(12,9,14,.8), rgba(12,9,14,.4) 55%, rgba(12,9,14,.08) 80%); }
   .slot .txt { position:absolute; left:14px; top:11px; right:118px; z-index:1; text-shadow:0 1px 4px rgba(0,0,0,.9); }
   .slot .nm { font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); }
-  .slot .rg { font-size:19px; line-height:1.2; margin-top:3px; color:#fff; }
-  .slot .ds { font-size:12.5px; line-height:1.4; margin-top:4px; color:#f0e6f2; }
-  .jewel { position:absolute; right:14px; bottom:12px; z-index:1; width:62px; height:62px; border-radius:50%;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
-    font:600 10px/1 Georgia, serif; letter-spacing:.12em; text-transform:uppercase; color:#fff8ea;
-    border:2px solid rgba(255,214,120,.85); background:radial-gradient(circle at 50% 35%, rgba(214,150,40,.97), rgba(70,40,10,.97));
-    box-shadow:0 4px 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18); transition:transform .06s; }
-  .jewel svg { width:22px; height:22px; }
-  .jewel.new { border-color:rgba(255,120,150,.75); background:radial-gradient(circle at 50% 35%, rgba(180,44,84,.97), rgba(44,10,30,.97)); }
+  .slot .rg { font-size:19px; line-height:1.2; margin-top:3px; color:#efe6d4; }
+  .slot .ds { font-size:12.5px; line-height:1.4; margin-top:4px; color:#d6ccba; }
+  /* a small stitched cloth tag in place of a button */
+  .jewel { position:absolute; right:14px; bottom:14px; z-index:3; height:30px; padding:0 12px 0 10px; border-radius:4px;
+    display:flex; align-items:center; gap:6px; font:600 11px/1 Georgia, serif; letter-spacing:.14em; text-transform:uppercase; color:#efe6d4;
+    border:1px solid rgba(233,223,203,.4); background-color:#2c2630; background-image:var(--cloth);
+    outline:1px dashed rgba(233,223,203,.35); outline-offset:-4px; box-shadow:0 2px 8px rgba(0,0,0,.45); transition:transform .06s; }
+  .jewel svg { width:11px; height:11px; }
+  .jewel.new { background-color:#5a2a2e; }
   .slot:active .jewel { transform:scale(.92); }
-  .slot .del { position:absolute; right:10px; top:9px; z-index:2; min-width:28px; height:28px; border-radius:14px; padding:0 8px;
-    border:1px solid rgba(239,230,212,.5); background:rgba(12,8,20,.62); color:#efe6d4; font:15px/1 Georgia, serif; }
-  .slot .del.arm { border-color:#ff8a7a; background:rgba(160,30,36,.9); color:#fff; font-size:12px; letter-spacing:.08em; }
-  #title .seg { border:2px solid rgba(255,214,120,.6); background:rgba(14,10,22,.62); }
-  #title .seg button { color:#d8ccbc; }
-  #title .seg button.sel { background:radial-gradient(circle at 50% 30%, rgba(214,150,40,.97), rgba(90,52,14,.97)); color:#fff8ea; }
-  #title .pill { border:2px solid rgba(127,230,255,.55); background:radial-gradient(circle at 50% 30%, rgba(40,90,170,.85), rgba(10,20,50,.92)); }
+  .slot .del { position:absolute; right:12px; top:11px; z-index:3; min-width:28px; height:26px; border-radius:4px; padding:0 8px;
+    border:1px solid rgba(233,223,203,.35); background:rgba(14,12,18,.62); color:#d6ccba; font:15px/1 Georgia, serif; }
+  .slot .del.arm { border-color:#b8706a; background:rgba(106,42,46,.95); color:#f4ecdc; font-size:12px; letter-spacing:.08em; }
+  #title .seg { border:1px solid rgba(233,223,203,.3); border-radius:6px; background:rgba(14,12,18,.66); }
+  #title .seg button { color:#cfc4b2; }
+  #title .seg button.sel { background:rgba(233,223,203,.17); color:#f4ecdc; box-shadow:inset 0 0 0 1px rgba(233,223,203,.22); }
+  #title .pill { border:1px solid rgba(233,223,203,.3); border-radius:6px; background:rgba(14,12,18,.66); }
   #title details { background:rgba(10,8,18,.58); border:1px solid rgba(239,230,212,.12); border-radius:12px; padding:8px 12px; margin-top:12px; }
   .how p { margin:10px 0; font-size:14px; line-height:1.45; color:#d9cfbd; }
   .how b { color:var(--ink); }
@@ -123,12 +155,6 @@
   #result .panel { background:rgba(8,6,14,.62); border:1px solid rgba(239,230,212,.1); border-radius:14px; padding:20px 16px;
     -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
   #resSub { color:#e4dac8; line-height:1.5; }
-  .resTitle.talkT { font-size:min(30px, 7.5vw); }
-  .talk { text-align:left; margin:4px auto 16px; max-width:420px; }
-  .talk p { margin:0 0 12px; line-height:1.5; font-style:normal; color:var(--ink); }
-  .talk p b { display:block; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:400; margin-bottom:2px; }
-  .talk p.you b { color:#9fd0ff; }
-  .talk .ideal { text-align:center; color:var(--dim); font-style:italic; margin-bottom:14px; }
   .choice { text-transform:none; letter-spacing:.04em; font-size:16px; }
   .route { display:inline-flex; gap:5px; align-items:center; vertical-align:middle; margin-right:6px; }
   .route i { width:9px; height:9px; border-radius:50%; border:1px solid var(--gold); display:inline-block; }
@@ -161,11 +187,11 @@
   .node .nm { font-size:16px; }
   .node .ds { font-size:12.5px; color:var(--dim); margin-top:2px; }
   .node .tag { margin-left:auto; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); white-space:nowrap; text-align:right; }
-  .node.next { border-color:rgba(232,182,90,.45); background:rgba(232,182,90,.08); }
+  .node.next { border:1px dashed rgba(201,168,104,.55); background:rgba(201,168,104,.07); }
   .node.next .ic { border-color:var(--gold); color:var(--gold); }
   .node.done .ic { color:var(--ink); border-color:rgba(239,230,212,.5); }
-  .node.shrine .ic { color:#ffb66b; }
-  .node.boss .ic { border-color:#a0403a; color:#ff8a70; }
+  .node.shrine .ic { color:#d6a870; }
+  .node.boss .ic { border-color:#8a4a44; color:#d6847a; }
   .node.locked { opacity:.35; }
   .node.here::after { content:''; position:absolute; left:2px; top:50%; width:52px; height:52px; margin-top:-26px; border-radius:50%; border:1px dashed var(--gold); animation:spin 8s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
@@ -214,12 +240,19 @@
   </div>
 </div>
 <button id="pauseBtn" aria-label="Pause">II</button>
+<div id="talk" class="hidden">
+  <div class="talkTitle" id="talkTitle"></div>
+  <button class="pill" id="talkSkip">Skip</button>
+  <div class="bubble" id="bubble"><div class="who" id="bubWho"></div><div class="say" id="bubSay"></div><span class="more" aria-hidden="true">&#9662;</span></div>
+  <div id="talkEnd" class="hidden"><button class="big" id="talkFight">Fight</button><button class="big ghost" id="talkBack">Not yet</button></div>
+  <div class="sr" id="talkSr" aria-live="polite"></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <div id="title" class="overlay">
   <div class="panel">
     <h1>RIPOSTE</h1>
-    <p class="sub">seven ideals stand between you and the Loom</p>
+    <p class="sub">whoever rules the Loom weaves the world</p>
     <div id="slots"></div>
     <div class="note" id="saveNote"></div>
     <div class="row">
@@ -305,6 +338,16 @@ const easeIn = k => k * k;
 const easeOutBack = k => 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+// Natural dye: take a colour's saturation down (and its highlights off pure white), so the world
+// reads as dyed thread, not coloured light. Palettes are written bright and dyed down at load.
+function dye(hex, s = 0.55, lmax = 0.88) {
+  const v = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255), mx = Math.max(...v), mn = Math.min(...v), d = mx - mn;
+  const sat = d ? Math.min(1, d / (1 - Math.abs(mx + mn - 1))) * s : 0, l = Math.min((mx + mn) / 2, lmax);
+  const h = !d ? 0 : ((mx === v[0] ? (v[1] - v[2]) / d : mx === v[1] ? (v[2] - v[0]) / d + 2 : (v[0] - v[1]) / d + 4) + 6) % 6;
+  const C = (1 - Math.abs(2 * l - 1)) * sat, X = C * (1 - Math.abs(h % 2 - 1)), m = l - C / 2;
+  const rgb = h < 1 ? [C, X, 0] : h < 2 ? [X, C, 0] : h < 3 ? [0, C, X] : h < 4 ? [0, X, C] : h < 5 ? [X, 0, C] : [C, 0, X];
+  return '#' + rgb.map(x => Math.round(clamp(x + m, 0, 1) * 255).toString(16).padStart(2, '0')).join('');
+}
 
 // =====================================================================
 //  Tuning: modes, player, weapons
@@ -399,8 +442,8 @@ const ANIMS = {
 };
 
 // The colours of the ideals' threads: Order's rust, Glory's gold, Memory's rose, Strength's green,
-// Rule's violet, the glass stair's white, and your own red.
-const THREAD_COLS = ['#ff9a5a', '#ffd24a', '#ff7aa8', '#5ae0a0', '#b07aff', '#dff0ff', '#ff3048'];
+// Rule's violet, the glass stair's white, and a loose red.
+const THREAD_COLS = ['#ff9a5a', '#ffd24a', '#ff7aa8', '#5ae0a0', '#b07aff', '#dff0ff', '#ff3048'].map(c => dye(c, 0.6));
 const NO_GEAR = [], ONE_HAND = ['rapier', 'dagger', 'staff', 'bellstaff', 'spindle', 'shears'];
 
 // =====================================================================
@@ -869,6 +912,53 @@ const ENEMIES = {
 // =====================================================================
 //  Relics: small passive boons, a few equipped at a time
 // =====================================================================
+// What a foe asks of you. A trait changes how it has to be fought, not only how hard it hits.
+// The banner names it when the foe takes the stage.
+const TRAITS = {
+  wall:   'It turns every blow on its guard and bashes back. Parry its attacks to break it open.',
+  pins:   'Stuck full of pins: every blow you land pricks you too. Break it with parries, then riposte.',
+  mend:   'It darns its own wounds whenever you leave it be. Keep up the pressure.',
+  aloof:  'It keeps out of reach. Parry what it throws to send it back, and it will stumble close.',
+  knot:   'It tightens as you strike. Land a third blow in a row and it snaps back: be ready to dodge.',
+  snag:   'Its hook snags you, and snagged you cannot dodge. Dodge the hook, parry what follows.',
+  spin:   'It whirls in long spins you cannot parry, then reels. Dodge every turn, then punish.',
+  shears: 'Its blades close twice, the second hard on the first. Parry both, or dodge them as one.',
+};
+const FOE_TRAITS = { lockwarden: 'wall', shieldbearer: 'wall', paneknight: 'wall', loomguard: 'wall',
+  courtier: 'pins', lurker: 'pins', mourner: 'mend', claimant: 'mend', bell: 'mend',
+  acolyte: 'aloof', wispcaller: 'aloof', doubt: 'aloof', brute: 'knot', headsman: 'knot', reflection: 'knot',
+  trapper: 'snag', halberdier: 'snag', spinner: 'spin', waltzer: 'shears', unravelled: 'shears' };
+for (const [id, t] of Object.entries(FOE_TRAITS)) ENEMIES[id].trait = t;
+// Woven tools: tapestry shields, pins, darning needles, spindles, shears and hooks.
+Object.assign(ENEMIES.shieldbearer, { name: 'Tapestry Shieldbearer', shield: 'weave' });
+Object.assign(ENEMIES.loomguard, { shield: 'weave' });
+Object.assign(ENEMIES.courtier, { name: 'Pinned Courtier' });
+Object.assign(ENEMIES.lurker, { name: 'Burr Lurker' });
+Object.assign(ENEMIES.mourner, { name: 'Darning Mourner' });
+Object.assign(ENEMIES.claimant, { name: 'Patched Claimant' });
+Object.assign(ENEMIES.brute, { name: 'Knotted Brute' });
+Object.assign(ENEMIES.waltzer, { name: 'Waltzing Shears', weapon: 'shears', attacks: [
+  atk('Snip, Snap', 3, [H(720, 'n', 10, 'side'), H(130, 'n', 10, 'rise')], 950),
+  atk('Turn and Snip', 2, [H(650, 'p', 15, 'sweep'), H(560, 'n', 9, 'side'), H(130, 'n', 9, 'rise')], 1050),
+  atk('Bow and Lunge', 2, [H(1150, 'n', 15, 'thrust')], 900)] });
+ENEMIES.unravelled.attacks = [
+  atk('Snip, Snap', 3, [H(650, 'n', 11, 'side'), H(130, 'n', 11, 'rise')], 950),
+  atk('Tangle', 2, [H(820, 'p', 19, 'grab'), H(560, 'n', 11, 'side')], 1100),
+  atk('Come Apart', 2, [H(460, 'n', 8, 'side'), H(130, 'n', 8, 'rise'), H(520, 'n', 8, 'side'), H(130, 'n', 10, 'rise')], 1150)];
+ENEMIES.spinner.attacks = [
+  atk('Needle', 3, [H(850, 'n', 12, 'cast')], 950),
+  atk('Spindle Whirl', 3, [H(800, 'p', 13, 'side'), H(430, 'p', 13, 'side'), H(430, 'p', 15, 'side')], 2000),
+  atk('Drop Spindle', 2, [H(1000, 'p', 19, 'burst')], 1700)];
+ENEMIES.trapper.attacks[1] = atk('Hook', 2, [H(850, 'p', 16, 'grab'), H(560, 'n', 12, 'thrust')], 1100);
+ENEMIES.halberdier.attacks.push(atk('Hook and Haul', 2, [H(850, 'p', 15, 'grab'), H(600, 'n', 15, 'chop')], 1100));
+
+// Foes are dyed like everything else: their trim, eyes, crowns and what they throw.
+for (const e of Object.values(ENEMIES)) {
+  e.pal = { ...e.pal, rim: dye(e.pal.rim, 0.6), eye: dye(e.pal.eye, 0.6) };
+  if (e.crown) e.crown = dye(e.crown, 0.6);
+  if (e.proj) e.proj = { ...e.proj, col: dye(e.proj.col, 0.6), glow: dye(e.proj.glow, 0.6) };
+}
+
 const RELICS = {
   sigil:     { name: 'Silver Thimble',    ds: 'Foes drop 25% more thread.' },
   pact:      { name: 'Drowned Pact',      ds: 'Take 15% less damage.' },
@@ -919,7 +1009,7 @@ const foeDef = f => typeof f === 'string' ? ENEMIES[f] : f;
 const REGIONS = [
   {
     id: 'gate', name: 'The Sunken Gate', sub: 'Where the old road drowns', ch: 'I',
-    lore: 'The road to the Loom begins at a drowned gate, where the sun has been rising for a hundred years and has never got any higher. Its Sentinel fights for Order: the world holds together only if nothing moves, and he has let no one through.',
+    lore: 'The road to the Loom begins at a drowned gate, where the sun has been rising for a hundred years and has never got any higher. Its Sentinel fights for Order: when he rules the Loom, nothing will move again and no thread will ever come loose. He has let no one through.',
     nodes: [
       { t: 'shrine', name: 'Gatehouse Waystone', shop: ['axe'] },
       { t: 'fight', name: 'Flooded Steps', foes: ['thrall'] },
@@ -934,7 +1024,7 @@ const REGIONS = [
   },
   {
     id: 'court', name: 'The Gilded Court', sub: 'A ball that never ended', ch: 'II',
-    lore: "Past the gate, a ball has gone on all night for a hundred years, and the moon stays up to watch. Ysolde, the court's last duelist, fights for Glory: a life is worth only as much as it shines, and she would set the whole world dancing.",
+    lore: "Past the gate, a ball has gone on all night for a hundred years, and the moon stays up to watch. Ysolde, the court's last duelist, fights for Glory: a life is worth only as much as it shines. She would weave the whole world in gold and set it dancing.",
     nodes: [
       { t: 'shrine', name: 'Moonlit Courtyard', shop: ['axe', 'maul'] },
       { t: 'fight', name: 'Hall of Masks', foes: ['courtier'] },
@@ -949,7 +1039,7 @@ const REGIONS = [
   },
   {
     id: 'belfry', name: 'The Drowned Belfry', sub: 'It rings beneath the water', ch: 'III',
-    lore: 'The bell under the water tolls for everyone the flood took, and it rains here for each of them. The Bellwarden fights for Memory: nothing should ever be forgotten, even if remembering drowns the living.',
+    lore: 'The bell under the water tolls for everyone the flood took, and it rains here for each of them. The Bellwarden fights for Memory: no thread should ever be unpicked, even if remembering drowns the living.',
     nodes: [
       { t: 'shrine', name: 'Drowned Nave', shop: ['axe', 'maul'] },
       { t: 'fight', name: 'Flooded Aisle', foes: ['bellhound'] },
@@ -964,7 +1054,7 @@ const REGIONS = [
   },
   {
     id: 'marsh', name: 'The Lantern Marsh', sub: 'Lights that move when you look away', ch: 'IV',
-    lore: "Beyond the belfry the road sinks into marsh. The lights out on the water are lanterns, and the lanterns are hunters. Morrow leads them and fights for Strength: whatever you can't hold onto was never yours. He wants the Shuttle.",
+    lore: "Beyond the belfry the road sinks into marsh. The lights out on the water are lanterns, and the lanterns are hunters. Morrow leads them and fights for Strength: a thread belongs to whoever is strong enough to hold it. He hunts loose threads.",
     nodes: [
       { t: 'shrine', name: 'Reed Waystone', shop: ['axe', 'maul'] },
       { t: 'fight', name: 'Mire Path', foes: [scaledFoe('stalker', 2)] },
@@ -979,7 +1069,7 @@ const REGIONS = [
   },
   {
     id: 'keep', name: 'The Crownless Keep', sub: 'A throne room with no throne', ch: 'V',
-    lore: 'An empty throne room guards the middle of the road, and everyone in it is a claimant. The Pretender fights for Rule: someone must reign, and it may as well be the one who wants it most. He means to weave a crown into the world.',
+    lore: 'An empty throne room guards the middle of the road, and everyone in it is a claimant. The Pretender fights for Rule: the Loom obeys whoever rules it, and someone must. He means it to be him.',
     nodes: [
       { t: 'shrine', name: 'Outer Bailey', shop: ['axe', 'maul'] },
       { t: 'fight', name: "The Pretenders' Hall", foes: [scaledFoe('claimant', 3)] },
@@ -994,7 +1084,7 @@ const REGIONS = [
   },
   {
     id: 'stair', name: 'The Glass Stair', sub: 'Every step looks back at you', ch: 'VI',
-    lore: 'The glass stair reflects whoever climbs it. At the top waits the one champion with no ideal of their own, and so no thread. It wears your face, and it wants to know what you are fighting for.',
+    lore: 'The glass stair reflects whoever climbs it. At the top waits the one champion with no ideal of its own, and so no colour. It wears your face, and it wants to know what you would weave.',
     nodes: [
       { t: 'shrine', name: 'Foot of the Stair', shop: ['axe', 'maul'] },
       { t: 'fight', name: 'First Landing', foes: [scaledFoe('reflection', 4)] },
@@ -1009,7 +1099,7 @@ const REGIONS = [
   },
   {
     id: 'loom', name: 'The World Loom', sub: 'Where every thread ends', ch: 'VII',
-    lore: 'The road ends here. The threads of every ideal climb into the sky and meet at the Loom, which has stood idle since the old weave began to fray. Beside it waits the Last Weaver, who wove this age and now fights for Rest: unweave it all, and there will be nothing left to fight over. The champions you defeated are not quite gone.',
+    lore: 'The road ends here. The threads of every land climb into the sky and meet at the Loom, which has stood idle since the old weave began to fray. Beside it waits the Last Weaver, who has ruled the Loom for an age and now fights for Rest: unpick the world, and there will be nothing left to fight over. The champions you defeated are not quite gone.',
     nodes: [
       { t: 'shrine', name: 'The Last Mile', shop: ['axe', 'maul'] },
       { t: 'fight', name: 'The Warp Bridge', foes: [scaledFoe('loomguard', 5), scaledFoe('spinner', 5)] },
@@ -1042,52 +1132,88 @@ const MOODS = {
   void:   { sky: ['#06041a', '#1a0c40', '#46208a', '#ff6ab0'], sun: '#ffe0f4', sunY: 0.42, sunR: 0.16, moon: true, ruinsFar: '#3a1a6a', ruins: '#100822', rim: '#ff9ad8', light: '#ff9ad8',
             clouds: ['#2a1260', '#ff9ad8'], cloudN: 5, stars: 180, aurora: true, horizon: '#ff6ab0', ground: ['#24104a', '#06040e'], fx: ['motes', 'starfall'] },
 };
+// Dye every mood down to the colours of natural dyes: madder, weld, woad, walnut and undyed wool.
+for (const m of Object.values(MOODS)) {
+  m.sky = m.sky.map(c => dye(c, 0.5, 0.8));
+  if (m.clouds) m.clouds = m.clouds.map(c => dye(c, 0.5, 0.82));
+  m.ground = m.ground.map(c => dye(c, 0.5));
+  for (const k of ['sun', 'ruinsFar', 'ruins', 'rim', 'light', 'horizon', 'fog']) if (m[k]) m[k] = dye(m[k], k === 'sun' ? 0.45 : 0.5, k === 'sun' ? 0.9 : 0.84);
+}
 REGIONS.forEach(r => Object.assign(r, MOODS[r.id]));
 // ---------- the story ----------
-// The world is a weave, and it is fraying. Every champion on the road to the Loom fights for an
-// ideal that wants to be the next age's thread. Boss nodes speak before the first fight (pre)
-// and as they fall (post).
+// The world is woven on the World Loom, and whoever rules the Loom weaves the world as they wish.
+// Every champion on the road marches on it to weave the next age in the colour of their ideal. You
+// are a loose thread, and you choose your own colour when you set out; every champion argues that
+// it is the wrong one. Champions speak in the arena before the first fight (pre) and as they fall
+// (post). A line is [speaker, text, which foe of the node's queue says it (default: the one on
+// stage)], where text can be one string or one per colour, with {ideal} and {thread} filled in.
+const COLOURS = {
+  red:    { name: 'Madder red', word: 'red', ideal: 'Freedom', hex: '#b4343c', dark: '#5c1a22', vow: 'Every thread should choose its own colour.' },
+  blue:   { name: 'Woad blue', word: 'blue', ideal: 'Kinship', hex: '#3e5c9a', dark: '#1a2648', vow: 'No thread should have to hold on alone.' },
+  undyed: { name: 'Undyed', word: 'undyed', ideal: 'Mercy', hex: '#cdc3ad', dark: '#6a6252', vow: 'No thread should ever be cut.' },
+};
+const myCol = (s = save) => COLOURS[s && s.colour] ? s.colour : 'red';   // journeys begun before the choice were red
+function sayFor(t) {
+  const k = myCol(), c = COLOURS[k];
+  return (typeof t === 'string' ? t : t[k]).replace('{ideal}', c.ideal.toLowerCase()).replace('{thread}', c.word + ' thread');
+}
 const YOU = 'You';
 const TALK = {
   '0:8': { who: 'The Rusted Sentinel', ideal: 'Order', pre: [
-      ['The Rusted Sentinel', 'Turn back. Every traveller who passed this gate carried something that set the world moving.'],
-      [YOU, 'I carry the Shuttle. That is all.'],
-      ['The Rusted Sentinel', 'Then you carry the next war. A world that does not move cannot fall.']],
-    post: 'Go, then. But close the gate behind you. Someone should keep the world still.' },
+      ['The Rusted Sentinel', 'Halt, loose thread. Nothing passes this gate unbound. When I rule the Loom, nothing will move again, and no thread will ever come loose.'],
+      [YOU, { red: 'Every thread should choose its own colour.', blue: 'Every thread should hold the next one. That is enough.', undyed: 'I would not cut a single thread to keep them still.' }],
+      ['The Rusted Sentinel', { red: 'Threads that choose, wander. Threads that wander, fray. I have watched a whole road come apart that way.',
+        blue: 'Hands tire, little thread. Hands let go. Only a pattern that cannot move will hold forever.',
+        undyed: 'Says the thread with a blade in its hand. Mercy that cuts its way to the Loom is only a slower kind of order.' }]],
+    post: [['The Rusted Sentinel', 'Go, then. When your {ideal} comes loose, remember the gate.']] },
   '1:8': { who: 'Ysolde, the Gilded Duelist', ideal: 'Glory', pre: [
-      ['Ysolde', 'Another hopeful for the Loom! Will you dance? A world should shine, even if only for a moment.'],
-      [YOU, 'And when the music stops?'],
-      ['Ysolde', 'Then it was beautiful. Draw.']],
-    post: 'You fight without a single flourish. How dull. How honest.' },
+      ['Ysolde', 'A loose thread at my ball! When I rule the Loom, every thread will be gold, and the dance will never end.'],
+      [YOU, { red: 'Let every thread shine in a colour of its own.', blue: 'No thread should have to shine alone.', undyed: 'And the threads that will not shine? I would keep them too.' }],
+      ['Ysolde', { red: 'A thousand colours is mud, darling. When everything shines, nothing does. Only one can be gold.',
+        blue: 'Tied to everyone, so no one ever rises? That is not kinship, it is a crowd. Crowds do not dance. They trample.',
+        undyed: 'Every dull grey thread, kept forever? Mercy is such a drab colour, darling. Now, draw.' }]],
+    post: [['Ysolde', 'You fight without a single flourish. How dull. How honest. No one will ever sing about your {ideal}, you know.']] },
   '2:8': { who: 'The Bellwarden', ideal: 'Memory', pre: [
-      ['The Bellwarden', 'Every toll is a name. If I stop ringing, they are forgotten.'],
-      [YOU, 'The living are drowning under your bell.'],
-      ['The Bellwarden', 'Better drowned than forgotten.']],
-    post: 'The bell is quiet. Will anyone remember them now? Will you?' },
+      ['The Bellwarden', 'Every toll is a name. When I rule the Loom, no thread will ever be unpicked, and no one forgotten.'],
+      [YOU, { red: 'The living should be free to forget.', blue: 'The living need each other more than the drowned need us.', undyed: 'I would keep every thread too. Even the drowned.' }],
+      ['The Bellwarden', { red: 'Free to forget is free to lose. Every thread that goes its own way leaves someone behind, and someone has to toll for them.',
+        blue: 'Bind them together, then, and watch them drown together. I have rung for whole towns that held hands.',
+        undyed: 'Then you are me, without the courage to say so. Mercy keeps everything, and everything is very heavy.' }]],
+    post: [['The Bellwarden', 'The bell is quiet. Who will remember them now? Not your {ideal}.']] },
   '3:8': { who: 'Morrow, the Lantern Hunter', ideal: 'Strength', pre: [
-      ['Morrow', "I've tracked that Shuttle across the whole marsh. Anything worth carrying is worth taking. That is the only law out here."],
-      [YOU, 'There are other laws.'],
-      ['Morrow', 'Not ones that last the night.']],
-    post: 'Strong enough, then. Take the road. It will take you too, in the end.' },
+      ['Morrow', 'A loose thread, out on my marsh. Out here a thread belongs to whoever is strong enough to hold it.'],
+      [YOU, { red: 'Mine belongs to me.', blue: 'Threads are stronger together.', undyed: 'I do not want to cut anyone.' }],
+      ['Morrow', { red: 'Free threads are loose threads, and loose threads get taken. Your freedom lasts exactly as long as your arm.',
+        blue: 'Then I only have to cut one strand, and the rest come with it. A knot is just a bigger thing to pull.',
+        undyed: 'Then you will be cut. Mercy is a luxury of the strong, and you are not strong yet.' }]],
+    post: [['Morrow', 'Strong enough, then. Notice how you won: by being stronger. Not by {ideal}.']] },
   '4:8': { who: 'The Pretender', ideal: 'Rule', pre: [
-      ['The Pretender', 'Kneel, and hand me the Shuttle. A world without a ruler is a world at war.'],
-      [YOU, 'You are the war.'],
-      ['The Pretender', 'I am the end of it. Every war ends with someone on a throne.']],
-    post: 'The crown was always empty. I only wanted something to fill it.' },
+      ['The Pretender', 'Kneel. The Loom obeys whoever rules it, and someone must rule.'],
+      [YOU, { red: 'No one should weave anyone else.', blue: 'We could rule it together.', undyed: 'I would rule no one, and harm no one.' }],
+      ['The Pretender', { red: 'And who stops them, when one does? Freedom always needs a guard, and every guard ends up a king.',
+        blue: 'Together needs someone to say what together means. Every council ends in a crown. I am only skipping ahead.',
+        undyed: 'An empty throne fills itself, with someone worse. Your mercy hands the Loom to the cruellest hand that reaches.' }]],
+    post: [['The Pretender', 'The crown was always empty. You will want it too, the first time your {ideal} needs defending.']] },
   '5:8': { who: 'The Mirror Wanderer', ideal: '?', pre: [
-      ['The Mirror Wanderer', 'You have broken Order, Glory, Memory, Strength and Rule. What is left?'],
-      [YOU, '...'],
-      ['The Mirror Wanderer', "Exactly. You carry everyone's thread but your own. So do I. Let us find out what we are."]],
-    post: 'Look: a thread of your own, as red as your scarf. Carry it. Do not let anyone tell you it was nothing.' },
+      ['The Mirror Wanderer', 'Order, Glory, Memory, Strength, Rule. Every one of them told you your colour was wrong. Were they?'],
+      [YOU, { red: 'Every thread should choose its own colour.', blue: 'Every thread should hold the next.', undyed: 'No thread should be cut.' }],
+      ['The Mirror Wanderer', { red: 'Even if they choose a crown? Even if they choose your throat? I wear your face. I know you have wondered.',
+        blue: 'Even the ones who want to let go? I wear your face, and I have felt how tightly you hold.',
+        undyed: 'Count the threads you cut to get here. I wear your face. I counted.' }]],
+    post: [['The Mirror Wanderer', 'Carry your {thread} to the Loom, then, if it is still yours. Or choose again. The Loom will not mind.']] },
   '6:5': { who: 'Echoes', ideal: 'All of them', pre: [
       ['The Rusted Sentinel', 'An ideal does not die with its champion.'],
-      ['Ysolde', 'We linger in every thread you carry.'],
-      ['The Bellwarden', 'Prove that yours is worth more than ours.']],
-    post: 'The echoes fade. The Loom is very close now.' },
+      ['Ysolde', 'We linger in every thread of this world.', 1],
+      ['The Bellwarden', 'And not one of us believes in your {ideal}. Prove us wrong.', 2]],
+    post: [['The Bellwarden', 'Go on, then. Whatever you weave, we will be in the cloth.']] },
   '6:8': { who: 'The Last Weaver', ideal: 'Rest', pre: [
-      ['The Last Weaver', 'I wove this age. Every pattern I have ever woven began a war over its colours.'],
-      [YOU, "Then weave the next one from everyone's."],
-      ['The Last Weaver', 'That is an ideal too. Show me it is worth the weaving.']],
+      ['The Last Weaver', 'I have ruled this Loom for an age. Every pattern I wove began a war over its colours.'],
+      ['The Last Weaver', 'So I will weave nothing. I will unpick the world, thread by thread, and let it rest.'],
+      [YOU, { red: 'Then let every thread choose its own colour.', blue: 'Then bind every thread so close that none of them can fight.', undyed: 'Then cut nothing. Mend it.' }],
+      ['The Last Weaver', { red: "I let them choose, once. They chose each other's throats. That is how this age began.",
+        blue: 'I did that too. A cloth so tight no one could breathe. They tore it apart to get out.',
+        undyed: 'I mended it for a thousand years. Mending is how a wound learns to last.' }],
+      ['The Last Weaver', 'Take the Loom from me, little thread, and find out what your colour costs.']],
     post: '' },
 };
 const CAMPAIGN = 7;   // regions 0..6 are the story; REGIONS[7] is the post-game
@@ -1403,6 +1529,8 @@ function sfx(name, o = {}) {
       case 'fire': noise(0.35, 0.25, 'bandpass', 600, 2000); break;
       case 'win': [0, .14, .28].forEach((d, i) => tone('triangle', [392, 523, 659][i], [392, 523, 659][i], 0.9, 0.06, d, 0.3)); break;
       case 'small': tone('triangle', 523, 523, 0.25, 0.05, 0, 0.2); tone('triangle', 784, 784, 0.4, 0.05, 0.1, 0.2); break;
+      case 'prick': tone('triangle', 1900, 1500, 0.04, 0.05); noise(0.03, 0.05, 'highpass', 5000, 4000); break;
+      case 'blip': { const p = o.pitch || 1; tone('triangle', 300 * p, 250 * p, 0.045, 0.02); tone('sine', 600 * p, 520 * p, 0.03, 0.008); break; }
       case 'lose': tone('sine', 220, 110, 1.4, 0.15, 0, 0.3); break;
       case 'level': tone('sine', 660, 990, 0.3, 0.06, 0, 0.2); break;
       case 'rest': tone('sine', 330, 330, 0.8, 0.06, 0, 0.3); tone('sine', 495, 495, 0.9, 0.04, 0.2, 0.3); break;
@@ -1417,9 +1545,14 @@ const buzz = ms => { if (navigator.vibrate) try { navigator.vibrate(ms); } catch
 // =====================================================================
 const cv = $('#c'), cx = cv.getContext('2d');
 const controls = $('#controls');
-const L = { W: 0, H: 0, dpr: 1, ground: 0, S: 1, px: 0, bx: 0, wide: false };
-let bgCanvas = null, bgFor = null;
+const L = { W: 0, H: 0, dpr: 1, ground: 0, S: 1, px: 0, bx: 0, wide: false, cell: 6, wk: 1 / 3, LW: 0, LH: 0 };
+let bgCanvas = null, bgFor = null, bgPad = 48;
 const BG_PAD = 48;      // the backdrop extends past the screen so camera kicks never reveal its edge
+// The weave: the world is drawn into a small canvas, one pixel for each crossing of threads, then
+// blown up without smoothing under a woven texture. Sky, foes, blades and sparks all come out as cloth.
+const WEAVE_CSS = 3;                                   // CSS px per crossing of threads
+const WV = document.createElement('canvas'), wctx = WV.getContext('2d');
+let weaveTileCv = null, weavePat = null;
 
 const G = {
   running: false, paused: false, over: false, def: null, regionIdx: 0, nodeIdx: 0, node: null, mode: MODES.guided,
@@ -1437,6 +1570,10 @@ function layout() {
   L.W = innerWidth; L.H = innerHeight; L.dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(L.W * L.dpr); cv.height = Math.round(L.H * L.dpr);
   cv.style.width = L.W + 'px'; cv.style.height = L.H + 'px';
+  L.cell = Math.max(2, Math.round(WEAVE_CSS * L.dpr)); L.wk = L.dpr / L.cell;
+  WV.width = Math.ceil(cv.width / L.cell); WV.height = Math.ceil(cv.height / L.cell);
+  L.LW = WV.width / L.wk; L.LH = WV.height / L.wk;
+  weaveTileCv = weaveTile(L.cell); weavePat = cx.createPattern(weaveTileCv, 'repeat');
   L.wide = L.W > L.H;
   const ctrlTop = controls.getBoundingClientRect().top || (L.H - 210);
   if (L.wide) {
@@ -1453,17 +1590,50 @@ addEventListener('orientationchange', () => setTimeout(layout, 200));
 
 function srand(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
+// One tile of plain weave: threads pass over and under each other, each rounded across its middle
+// and dipping at its ends, a little uneven thread to thread as hand-woven cloth is. The shading
+// averages out to nothing, so the cloth darkens and lightens the picture without dimming it.
+function weaveTile(cell) {
+  const n = 8, sz = n * cell, t = document.createElement('canvas'); t.width = t.height = sz;
+  const q = t.getContext('2d'), im = q.createImageData(sz, sz), d = im.data, R = srand(91);
+  const jit = Array.from({ length: n * n }, () => (R() - 0.5) * 0.2), sh = new Float32Array(sz * sz);
+  let mean = 0;
+  for (let y = 0; y < sz; y++) for (let x = 0; x < sz; x++) {
+    const ci = Math.floor(x / cell), cj = Math.floor(y / cell), u = (x % cell + 0.5) / cell, v = (y % cell + 0.5) / cell;
+    const across = (ci + cj) % 2 ? u : v, along = (ci + cj) % 2 ? v : u;
+    const s = 0.85 * Math.sin(Math.PI * across) + 0.15 * Math.sin(Math.PI * along) + jit[cj * n + ci];
+    sh[y * sz + x] = s; mean += s;
+  }
+  mean /= sz * sz;
+  for (let i = 0; i < sz * sz; i++) {
+    const s = sh[i] - mean, o = i * 4;
+    d[o] = d[o + 1] = d[o + 2] = s >= 0 ? 255 : 0; d[o + 3] = Math.round(Math.min(1, Math.abs(s) * (s >= 0 ? 0.5 : 0.75)) * 255);
+  }
+  q.putImageData(im, 0, 0);
+  return t;
+}
+// Blow the woven layer up onto the screen, thread by thread, and lay the cloth's texture over it.
+function present() {
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.imageSmoothingEnabled = false;
+  cx.drawImage(WV, 0, 0, WV.width * L.cell, WV.height * L.cell);
+  cx.imageSmoothingEnabled = true;
+  if (weavePat) { cx.fillStyle = weavePat; cx.fillRect(0, 0, cv.width, cv.height); }
+  cx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+}
+
 function buildBackground() {
   const reg = REGIONS[G.regionIdx] || REGIONS[0];
   bgFor = reg.id;
   document.documentElement.style.setProperty('--tint', reg.sky[1]);
   document.documentElement.style.setProperty('--tint2', reg.sky[2]);
   bgCanvas = document.createElement('canvas');
-  bgCanvas.width = cv.width; bgCanvas.height = cv.height;
+  bgCanvas.width = WV.width; bgCanvas.height = WV.height;          // painted a thread at a time
   const c = bgCanvas.getContext('2d');
-  c.scale(L.dpr, L.dpr);
-  paintScene(c, reg, L.W, L.H, L.ground, L.S);
-  const Mp = Math.round(BG_PAD * L.dpr), w = cv.width, h = cv.height, src = bgCanvas;
+  c.scale(L.wk, L.wk);
+  paintScene(c, reg, L.LW, L.LH, L.ground, L.S);
+  const Mp = Math.round(BG_PAD * L.wk), w = WV.width, h = WV.height, src = bgCanvas;
+  bgPad = Mp / L.wk;
   const pc = document.createElement('canvas'); pc.width = w + 2 * Mp; pc.height = h + 2 * Mp;
   const q = pc.getContext('2d');
   q.drawImage(src, Mp, Mp);
@@ -1495,12 +1665,12 @@ function paintScene(c, reg, W, Ht, ground, S) {
     c.globalCompositeOperation = 'lighter';
     for (let b = 0; b < 3; b++) {
       const y0 = ground * (0.12 + b * 0.09), amp = ground * 0.05, ph = R() * 6;
-      const cols = [['#30ffb0', '#3060ff'], ['#a050ff', '#ff50c0'], ['#40e0ff', '#60ff90']][b];
+      const cols = [['#30ffb0', '#3060ff'], ['#a050ff', '#ff50c0'], ['#40e0ff', '#60ff90']][b].map(x => dye(x, 0.4, 0.6));
       for (let x = 0; x < W; x += 3) {
         const y = y0 + Math.sin(x / W * 5 + ph) * amp + Math.sin(x / W * 13 + ph * 2) * amp * 0.3;
         const h = ground * (0.12 + 0.06 * Math.sin(x / W * 7 + ph));
         const ag = c.createLinearGradient(0, y - h, 0, y);
-        ag.addColorStop(0, cols[1] + '00'); ag.addColorStop(0.7, cols[0] + '40'); ag.addColorStop(1, cols[0] + '00');
+        ag.addColorStop(0, cols[1] + '00'); ag.addColorStop(0.7, cols[0] + '30'); ag.addColorStop(1, cols[0] + '00');
         c.fillStyle = ag; c.fillRect(x, y - h, 3, h);
       }
     }
@@ -1643,12 +1813,12 @@ function spawnAmb(k, anywhere) {
   const W = L.W, H = L.H, gy = L.ground, S = L.S;
   const p = { k, t: 0, ph: Math.random() * 6.28, rot: Math.random() * 6.28, spin: rnd(-3, 3) };
   if (k === 'petals' || k === 'petalsW') Object.assign(p, { x: rnd(0, W + 120), y: anywhere ? rnd(-20, H) : -20, vx: rnd(-45, -15), vy: rnd(22, 48), s: rnd(2.5, 4.5) * S,
-    col: k === 'petals' ? (Math.random() < 0.5 ? '#ffb4cc' : '#ff8ab4') : (Math.random() < 0.5 ? '#ffffff' : '#dce8ff') });
+    col: k === 'petals' ? (Math.random() < 0.5 ? '#d8aab2' : '#c08a94') : (Math.random() < 0.5 ? '#eee8dc' : '#cfd5de') });
   else if (k === 'rain') Object.assign(p, { x: rnd(-40, W + 80), y: anywhere ? rnd(-H, H) : rnd(-60, -10), vx: -140, vy: rnd(800, 1000), s: rnd(10, 18) * S });
-  else if (k === 'fireflies') Object.assign(p, { x: rnd(0, W), y: rnd(gy * 0.45, gy + 40 * S), vx: rnd(-12, 12), vy: rnd(-8, 8), s: rnd(1.6, 2.6) * S, life: rnd(5000, 9000), col: Math.random() < 0.7 ? '#eaff8a' : '#ffd070' });
+  else if (k === 'fireflies') Object.assign(p, { x: rnd(0, W), y: rnd(gy * 0.45, gy + 40 * S), vx: rnd(-12, 12), vy: rnd(-8, 8), s: rnd(1.6, 2.6) * S, life: rnd(5000, 9000), col: Math.random() < 0.7 ? '#d6dc8c' : '#dcc078' });
   else if (k === 'sparkle') Object.assign(p, { x: rnd(0, W), y: rnd(0, gy * 0.95), s: rnd(3, 7) * S, life: rnd(900, 1800) });
   else Object.assign(p, { x: rnd(0, W), y: anywhere ? rnd(gy * 0.2, gy + 30 * S) : gy + rnd(0, 30) * S, vx: rnd(-10, 10), vy: -rnd(18, 55), s: rnd(1.2, 2.8) * S, life: rnd(3000, 6500),
-    col: k === 'embers' ? (Math.random() < 0.6 ? '#ff8a3a' : '#ffd070') : k === 'gold' ? (Math.random() < 0.6 ? '#ffe6a0' : '#fff6e0') : (Math.random() < 0.6 ? '#d0a0ff' : '#ff9ad8') });
+    col: k === 'embers' ? (Math.random() < 0.6 ? '#d08a58' : '#dcc078') : k === 'gold' ? (Math.random() < 0.6 ? '#e4d09a' : '#eee4cc') : (Math.random() < 0.6 ? '#b4a0c4' : '#c49aae') });
   if (anywhere && p.life) p.t = rnd(0, p.life * 0.8);
   return p;
 }
@@ -1670,7 +1840,7 @@ function ambient(c) {
       c.beginPath(); c.ellipse(0, 0, p.s, p.s * 0.6, 0, 0, Math.PI * 2); c.fill(); c.restore();
     } else if (p.k === 'rain') {
       p.x += p.vx * s; p.y += p.vy * s; dead = p.y > H;
-      c.globalAlpha = 0.35; c.strokeStyle = '#ffd0d8'; c.lineWidth = 1;
+      c.globalAlpha = 0.35; c.strokeStyle = '#d6c2c6'; c.lineWidth = 1;
       c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.018, p.y - p.s); c.stroke();
     } else if (p.k === 'sparkle') {
       dead = p.t > p.life;
@@ -1706,9 +1876,9 @@ function ambient(c) {
     }
     if (AMB.flash > 0) {
       c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = AMB.flash * 0.22; c.fillStyle = '#c8a0ff'; c.fillRect(0, 0, W, L.ground);
+      c.globalAlpha = AMB.flash * 0.2; c.fillStyle = '#a89ab8'; c.fillRect(0, 0, W, L.ground);
       if (AMB.bolt && AMB.flash > 0.4) {
-        c.globalAlpha = AMB.flash; c.strokeStyle = '#f4e8ff'; c.lineWidth = 2.2; c.shadowColor = '#c8a0ff'; c.shadowBlur = 14;
+        c.globalAlpha = AMB.flash; c.strokeStyle = '#ece6f0'; c.lineWidth = 3; c.shadowColor = '#a89ab8'; c.shadowBlur = 14;
         c.beginPath(); AMB.bolt.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.shadowBlur = 0;
       }
       c.globalCompositeOperation = 'source-over';
@@ -1745,11 +1915,13 @@ function startFight(r, n) {
   Object.assign(G, { slow: 0, slowK: 1, zoom: 0, zoomTo: 0, zoomHold: 0, zx: 0, zy: 0, kAmpX: 0, kAmpY: 0, kT: 9999,
     bars: 0, barsHold: 0, dim: 0, dimTo: 0, dimHold: 0, chain: 0, chainT: -9999 });
   P.after = []; P.kb = 0; P.afterT = 0;
-  Object.assign(G, { running: true, paused: false, over: false, time: 0, hitstop: 0, timeScale: 1, shake: 0, flash: 0,
+  if (G.talk) endTalk();
+  Object.assign(G, { running: true, paused: false, over: false, lastWords: null, time: 0, hitstop: 0, timeScale: 1, shake: 0, flash: 0,
     buffer: null, particles: [], texts: [], waves: [], endTimer: 0, outcome: null, lowStFlash: 0, foeIdx: 0, nextFoe: 0, earned: 0 });
   G.stats = { parries: 0, perfect: 0, dodges: 0, ripostes: 0, taken: 0, staggers: 0, kills: 0 };
   P.w = wpn(); P.rf = reinf(save.weapon); P.rel = new Set(save.relicsOn || []); P.maxHp = maxHp(); P.maxSt = maxSt();
-  Object.assign(P, { hp: curHp(), st: P.maxSt, stWait: 0, state: 'idle', t: 0, combo: 0, hitDone: false, flasks: save.flasks, flash: 0 });
+  Object.assign(P, { hp: curHp(), st: P.maxSt, stWait: 0, state: 'idle', t: 0, combo: 0, hitDone: false, flasks: save.flasks, flash: 0, unr: 0, snag: 0 });
+  dress();
   P.dispHp = P.hp;
   setFoe(0);
   hideAll();
@@ -1765,17 +1937,19 @@ function setFoe(i) {
   Object.assign(B, { hp: d.hp, dispHp: d.hp, posture: 0, postWait: 0, state: 'intro', t: 0, phase: 1, phasePending: false,
     speed: 1, atk: null, hi: 0, struck: false, strikeT: 0, fromAng: 30, fromOff: 0, lastAtk: null, repeat: 0,
     blockStreak: 0, counterNext: false, idleDur: 0, flash: 0, trail: null, glinted: false, glintT: 0, alpha: 0, peril: 0,
-    introDur: d.boss ? 1700 : 1000, recDur: 0, kb: 0, postFlash: 0, guard: false, guardK: 0, guardPop: 0, blockT: 0, poseWa: 30 });
+    introDur: d.boss ? 1700 : 1000, recDur: 0, kb: 0, postFlash: 0, guard: false, guardK: 0, guardPop: 0, blockT: 0, poseWa: 30, unr: 0,
+    farK: d.trait === 'aloof' ? 1 : 0, tension: 0, tenseT: 0, openHits: 0, flinchCD: 0, lastHitT: 0, mendOn: false });
   GUARD_PT.x = 0;
+  const hint = !d.boss && d.trait ? TRAITS[d.trait] : '';     // how this one has to be fought
   G.banner = d.boss ? { big: d.name, small: d.title, t: 0, dur: 2400 }
-    : { big: d.name, small: G.queue.length > 1 ? `Foe ${i + 1} of ${G.queue.length}` : '', t: 0, dur: 1500 };
+    : { big: d.name, small: hint || (G.queue.length > 1 ? `Foe ${i + 1} of ${G.queue.length}` : ''), t: 0, dur: hint ? 3800 : 1500 };
 }
 
 // =====================================================================
 //  Input
 // =====================================================================
 function press(act) {
-  if (!G.running || G.paused || G.over) return;
+  if (!G.running || G.paused || G.over || G.talk) return;
   G.buffer = { act, at: performance.now() };
   processBuffer();
 }
@@ -1799,6 +1973,11 @@ const KEYS = { j: 'attack', z: 'attack', k: 'parry', x: 'parry', ' ': 'dodge', l
 addEventListener('keydown', e => {
   if (e.repeat) return;
   const k = e.key.toLowerCase();
+  if (G.talk && !G.paused) {
+    if (k === 'escape') talkSkip();
+    else if (!G.talk.ending && (k === 'enter' || k === ' ' || KEYS[k])) { e.preventDefault(); talkTap(); }
+    return;
+  }
   if (k === 'escape' || k === 'p') { if (G.running && !G.over) togglePause(); return; }
   if (KEYS[k] && G.running) { e.preventDefault(); press(KEYS[k]); }
 });
@@ -1840,6 +2019,7 @@ function tryAction(act) {
     case 'dodge': {
       const ok = free || (s === 'attack' && P.hitDone) || (s === 'recoil' && t > 100) || (s === 'parry' && t > parryWin());
       if (!ok) return false;
+      if (P.snag > 0) { floatText('Snagged', L.px, L.ground - 150 * L.S, '#e0b88a', 14); return true; }
       if (!spend(W.dodge)) return true;
       setP('dodge'); sfx('dodge'); dust(L.px, 7, 1);
       return true;
@@ -1864,6 +2044,7 @@ function tryAction(act) {
 function updatePlayer(dt) {
   P.t += dt;
   P.flash = Math.max(0, P.flash - dt);
+  if (P.snag > 0) P.snag -= dt;
   if (P.stWait > 0) P.stWait -= dt;
   else if (P.state !== 'attack' && P.state !== 'dodge') P.st = Math.min(P.maxSt, P.st + PLAYER.stRegen * (rel('heart') ? 1.3 : 1) * dt / 1000);
   P.dispHp = lerp(P.dispHp, P.hp, Math.min(1, dt / 400));
@@ -1892,7 +2073,7 @@ function updatePlayer(dt) {
         P.hitDone = true; P.flasks--;
         const before = P.hp; P.hp = Math.min(P.maxHp, P.hp + Math.round(P.maxHp * (PLAYER.healFrac + (rel('oil') ? 0.15 : 0))));
         sfx('heal');
-        for (let i = 0; i < 18; i++) particle(L.px + rnd(-20, 20) * L.S, L.ground - rnd(10, 110) * L.S, rnd(-20, 20), rnd(-90, -30), 900, '#9fe39a', 2.5, -10, 'dot');
+        for (let i = 0; i < 18; i++) particle(L.px + rnd(-20, 20) * L.S, L.ground - rnd(10, 110) * L.S, rnd(-20, 20), rnd(-90, -30), 900, i % 2 ? '#a6c896' : '#d6e2b8', rnd(1.2, 2), -10, 'fibre');   // mending stitches
         floatText('+' + (P.hp - before), L.px, L.ground - 150 * L.S, '#9fe39a', 20);
       }
       if (P.t >= PLAYER.healT) setP('idle');
@@ -1910,6 +2091,11 @@ function playerStrike(a) {
   const heavy = W.post >= 12;
   const d = G.def;
   const cp = { x: L.bx - 18 * L.S * d.scale, y: L.ground - (d.build === 'beast' ? 40 : 70 * Math.min(d.scale, 1.3)) * L.S };
+  if (B.farK > 0.5 && B.state !== 'stagger') {       // it stands out of reach: the blow cuts air
+    floatText('Out of reach', L.bx - 30 * L.S, L.ground - 150 * L.S, '#b5a88f', 14);
+    return;
+  }
+  let landed = false;
   switch (B.state) {
     case 'stagger': {
       const rdmg = Math.round((W.riposte * strMul() * (1 + 0.12 * P.rf) + (d.boss ? d.hp * 0.08 : 0)) * (rel('edge') ? 1.5 : 1));
@@ -1931,39 +2117,63 @@ function playerStrike(a) {
         particle(gp.x, gp.y, 0, 0, 90, '#ffffff', heavy ? 34 : 24, 0, 'flare');
         sfx('block'); G.hitstop = heavy ? 80 : 55; G.shake = Math.max(G.shake, heavy ? 5 : 3);
         if (heavy) floatText('Guard crushed', L.bx, L.ground - 160 * L.S, '#d8e2ff', 16);
-        addPosture(post * (heavy ? 1.0 : 0.6));
+        addPosture(post * (heavy ? 1.0 : 0.6) * (d.trait === 'wall' ? 0.4 : 1));   // a wall shrugs off battering
         if (B.state === 'stagger') break;
         setP('recoil');
-        if (B.blockStreak >= 2 || Math.random() < 0.35) { B.counterNext = true; B.idleDur = Math.min(B.idleDur, B.t + 140); }
+        if (d.trait === 'wall' || B.blockStreak >= 2 || Math.random() < 0.35) { B.counterNext = true; B.idleDur = Math.min(B.idleDur, B.t + 140); }
       } else {                       // open: the blow lands, and a foe that can guard may raise it now
-        damageBoss(dmg, cp, false, heavy); addPosture(post); tryFlinch(post);
+        damageBoss(dmg, cp, false, heavy); addPosture(post); tryFlinch(post); landed = true;
         if (B.state === 'idle' && !B.guard && d.block > 0 && Math.random() < 0.2 + d.block * 0.5) guardUp(true);
+        // a lesser foe pressed twice in a row hits straight back: wait for its attacks and punish those instead
+        if (B.state === 'idle' && !d.boss && ++B.openHits >= 2) { B.openHits = 0; B.counterNext = true; B.idleDur = Math.min(B.idleDur, B.t + 120); }
       }
       break;
     }
-    case 'attack': damageBoss(dmg, cp, false, heavy); addPosture(post * 0.6); tryFlinch(post); break;
-    case 'recover': case 'flinch': damageBoss(dmg, cp, false, heavy); addPosture(post * 1.3); break;
+    case 'attack': damageBoss(dmg, cp, false, heavy); addPosture(post * 0.6); tryFlinch(post); landed = true; break;
+    case 'recover': case 'flinch': damageBoss(dmg, cp, false, heavy); addPosture(post * 1.3); landed = true; break;
     case 'roar': sparks(cp.x, cp.y, 6, '#e8eeff'); sfx('block'); setP('recoil'); break;
     default: break;
+  }
+  if (landed && B.state !== 'dead') traitOnHit(d);
+}
+
+// What a landed blow costs you against some foes.
+function traitOnHit(d) {
+  if (d.trait === 'pins') {                            // its pins prick the hand that strikes
+    const n = Math.max(2, Math.round(P.maxHp * 0.03));
+    P.hp = Math.max(1, P.hp - n); G.stats.taken += n; P.flash = 90;
+    floatText('Pricked -' + n, L.px + 10 * L.S, L.ground - 165 * L.S, '#d89a8a', 14);
+    for (let i = 0; i < 6; i++) particle(L.px + 12 * L.S, L.ground - 82 * L.S, rnd(-70, 50), rnd(-100, -20), 420, P_PAL.cloak, 1.4, 300, 'fibre');
+    sfx('prick');
+  }
+  if (d.trait === 'knot') {                            // it tightens; a third blow in a row and it snaps
+    B.tension = G.time - B.tenseT < 1800 ? B.tension + 1 : 1; B.tenseT = G.time;
+    if (B.tension === 2) floatText('It tightens', L.bx, L.ground - 165 * L.S, '#d8b48a', 14);
+    if (B.tension >= 3 && B.state !== 'stagger') {
+      B.tension = 0;
+      const top = Math.max(...d.attacks.flatMap(a => a.hits.map(h => h.dmg)));
+      startAttack(atk('Snap Back', 0, [H(520, 'p', Math.round(top * 1.15), 'burst')], 900));
+      floatText('It snaps!', L.bx, L.ground - 185 * L.S, '#e89a7a', 17);
+    }
   }
 }
 
 // Heavy hits knock lesser foes out of their attacks (poise).
 function tryFlinch(post) {
   const d = G.def;
-  if (d.boss || B.state === 'dead' || B.state === 'stagger') return;
+  if (d.boss || d.trait === 'knot' || B.state === 'dead' || B.state === 'stagger' || G.time < B.flinchCD) return;
   const canFlinch = B.state === 'idle' || (B.state === 'attack' && !B.struck);
   if (!canFlinch || post < d.poise) return;
-  B.state = 'flinch'; B.t = 0; B.atk = null; B.peril = 0;
+  B.state = 'flinch'; B.t = 0; B.atk = null; B.peril = 0; B.flinchCD = G.time + 2600;
   G.stats.staggers++;
   floatText('Staggered', L.bx, L.ground - 175 * L.S, '#ffb070', 16);
 }
 
 function damageBoss(dmg, at, big, heavy) {
   if (rel('eternal')) dmg = Math.round(dmg * 1.15);
-  B.hp = Math.max(0, B.hp - dmg);
+  B.hp = Math.max(0, B.hp - dmg); B.lastHitT = G.time; B.mendOn = false;
   B.flash = 120;
-  for (let i = 0; i < (big ? 30 : heavy ? 20 : 12); i++) particle(at.x, at.y, rnd(-60, 160), rnd(-160, 40), rnd(300, 700), i % 3 ? '#b8323a' : '#e8574e', rnd(2, 4), 420, 'dot');
+  for (let i = 0; i < (big ? 30 : heavy ? 20 : 12); i++) particle(at.x, at.y, rnd(-60, 160), rnd(-160, 40), rnd(300, 700), foeThread(i), rnd(1.3, 2.6), 420, 'fibre');
   floatText(String(dmg), at.x + rnd(-10, 10), at.y - 30 * L.S, big ? '#ffd27a' : '#fff', big ? 26 : heavy ? 22 : 18);
   if (!big) { sfx(heavy ? 'heavyhit' : 'hit'); G.hitstop = Math.max(G.hitstop, heavy ? 90 : 45); G.shake = Math.max(G.shake, heavy ? 9 : 4); buzz(heavy ? 30 : 15); }
   if (B.hp <= 0) { foeDie(); return; }
@@ -1982,7 +2192,7 @@ function breakPosture() {
   B.state = 'stagger'; B.t = 0; B.atk = null; B.peril = 0;
   G.hitstop = 140; G.shake = 5; G.flash = 90; G.flashCol = '#ffe2a0';
   const bxp = L.bx, byp = L.ground - 90 * L.S * Math.min(G.def.scale, 1.3);
-  for (let i = 0; i < 18; i++) { const a = rnd(-Math.PI, 0.2), sp = rnd(150, 520); particle(bxp, byp, Math.cos(a) * sp, Math.sin(a) * sp, rnd(500, 1000), i % 3 ? '#fff3c8' : '#e8b65a', rnd(3, 6), 1100, 'shard'); }
+  for (let i = 0; i < 18; i++) { const a = rnd(-Math.PI, 0.2), sp = rnd(150, 520); particle(bxp, byp, Math.cos(a) * sp, Math.sin(a) * sp, rnd(500, 1000), i % 3 ? '#efe4c8' : '#d6ae6c', rnd(3, 6), 1100, 'shard'); }
   kick(12, 4); punch(0.04, bxp, byp); B.kb = 20;
   floatText('POSTURE BROKEN', L.bx, L.ground - 210 * L.S, '#ffd27a', 22);
   sfx('break'); buzz([30, 40, 30]);
@@ -1997,7 +2207,7 @@ function playerHit(dmg, perilous) {
   G.hitstop = perilous ? 110 : 75; G.shake = perilous ? 14 : 8;
   G.flash = 80; G.flashCol = '#a01818';
   const at = { x: L.px + 6 * L.S, y: L.ground - 70 * L.S };
-  for (let i = 0; i < 16; i++) particle(at.x, at.y, rnd(-180, 40), rnd(-160, 30), rnd(300, 700), i % 2 ? '#b8323a' : '#7a1820', rnd(2, 4), 420, 'dot');
+  for (let i = 0; i < 16; i++) particle(at.x, at.y, rnd(-180, 40), rnd(-160, 30), rnd(300, 700), i % 3 ? P_PAL.cloak : '#46507a', rnd(1.3, 2.6), 420, 'fibre');   // your own thread, snipped
   floatText('-' + dmg, at.x, at.y - 50 * L.S, '#ff6a5a', 20);
   sfx('hurt'); buzz(perilous ? 90 : 45);
   if (P.hp <= 0) playerDie();
@@ -2028,7 +2238,7 @@ function bossIdle(short) {
   B.state = 'idle'; B.t = 0;
   // Each pause, a foe either raises its guard (and blocks every blow until it attacks) or stays open.
   B.guard = false;
-  if (Math.random() < G.def.block) guardUp(false);
+  if (G.def.trait === 'wall' || Math.random() < G.def.block) guardUp(false);
   const [a, b] = G.def.idle;
   B.idleDur = rnd(a, b) * (B.phase >= 3 ? 0.6 : B.phase === 2 ? 0.7 : 1) * (short ? 0.5 : 1);
 }
@@ -2045,7 +2255,7 @@ const guardHolds = () => B.state === 'idle' && B.guard && B.guardK > 0.35;
 function startAttack(a) {
   if (a === B.lastAtk) B.repeat++; else B.repeat = 0;
   B.lastAtk = a; B.atk = a; B.hi = 0; B.struck = false; B.strikeT = 0; B.t = 0; B.state = 'attack';
-  B.glinted = false; B.blockStreak = 0; B.guard = false; B.fromAng = B.poseWa ?? 30; B.fromOff = 0;
+  B.glinted = false; B.blockStreak = 0; B.openHits = 0; B.guard = false; B.fromAng = B.poseWa ?? 30; B.fromOff = 0;
   B.fromHa = B.poseHa ?? B.fromAng; B.fromCr = B.poseCr || 0; B.fromLean = B.poseLean || 0; B.fromGuard = B.poseGuard || 0;
   if (a.hits[0].t === 'p') perilMark();
 }
@@ -2055,6 +2265,13 @@ function curWind() { return B.atk.hits[B.hi].wind * B.speed; }
 function updateBoss(dt) {
   B.t += dt;
   B.flash = Math.max(0, B.flash - dt);
+  const d = G.def;
+  if (d.trait === 'aloof') B.farK = clamp(B.farK + (B.state === 'stagger' || B.state === 'dead' ? -1 : 1) * dt / 260, 0, 1);
+  if (d.trait === 'mend' && B.hp < d.hp && !['dead', 'stagger', 'talk'].includes(B.state) && G.time - B.lastHitT > 1500) {
+    if (!B.mendOn) { B.mendOn = true; floatText('Mending', L.bx, L.ground - 170 * L.S, '#a6c896', 14); }
+    B.hp = Math.min(d.hp, B.hp + d.hp * (d.boss ? 0.02 : 0.05) * dt / 1000);
+    if (Math.random() < dt / 90) particle(L.bx + rnd(-22, 22) * L.S, L.ground - rnd(30, 120) * L.S, rnd(-15, 15), rnd(-60, -20), 700, '#a6c896', rnd(1.2, 1.8), -10, 'fibre');
+  }
   if (B.peril) B.peril = Math.max(0, B.peril - dt);
   const guardOn = B.state === 'idle' && B.guard;
   B.guardK = guardOn ? Math.min(1, B.guardK + dt / (B.guardPop > 0 ? 140 : 260)) : B.state === 'attack' ? 0 : Math.max(0, B.guardK - dt / 140);
@@ -2121,7 +2338,7 @@ function resolveBossHit(h) {
     return;
   }
   if (P.state === 'parry' && P.t <= parryWin()) {
-    if (h.t === 'p') { floatText("Can't parry!", L.px, L.ground - 170 * L.S, '#ff6a5a', 16); playerHit(dmg, true); return; }
+    if (h.t === 'p') { floatText("Can't parry!", L.px, L.ground - 170 * L.S, '#ff6a5a', 16); snagged(h, d); playerHit(dmg, true); return; }
     const perfect = P.t <= parryWin() * 0.45;
     G.stats.parries++; if (perfect) G.stats.perfect++;
     if (perfect && rel('bellshard') && P.hp < P.maxHp) { const hb = Math.max(1, Math.round(P.maxHp * 0.04)); P.hp = Math.min(P.maxHp, P.hp + hb); floatText('+' + hb, L.px, L.ground - 150 * L.S, '#9fe39a', 15); }
@@ -2132,26 +2349,38 @@ function resolveBossHit(h) {
     G.flash = perfect ? 60 : 30; G.flashCol = '#fff3c8';
     floatText((perfect ? 'PERFECT' : 'Parry') + (chain > 1 ? ` ×${chain}` : ''), cp.x, cp.y - 50 * L.S, perfect ? '#fff6d0' : '#ffd27a', perfect ? 22 : 17);
     addPosture(d.parryPost * P.w.parryPost * (perfect ? 1.2 : 1));
+    if (an.proj && d.trait === 'aloof') {           // a parried throw flies back at the thrower
+      damageBoss(Math.round(h.dmg * 1.6), { x: L.bx + 50 * L.S * B.farK, y: L.ground - 95 * L.S }, false);
+      if (B.state !== 'dead') floatText('Returned', L.bx, L.ground - 185 * L.S, '#e8dcc4', 15);
+    }
     return;
   }
   if (P.state === 'heal') floatText('Interrupted', L.px, L.ground - 170 * L.S, '#aaa', 14);
   if (an.proj) for (let i = 0; i < 14; i++) particle(cp.x, cp.y, rnd(-120, 60), rnd(-120, 40), 500, i % 2 ? projOf(d).col : projOf(d).glow, 3, 100, 'dot');
-  playerHit(dmg, h.t === 'p');
+  let hurt = dmg;
+  if (P.state === 'attack') { hurt = Math.round(dmg * 1.35); floatText('Counter hit', L.px, L.ground - 190 * L.S, '#e8806a', 15); }   // trading blows costs more
+  snagged(h, d);
+  playerHit(hurt, h.t === 'p');
+}
+function snagged(h, d) {
+  if (h.anim === 'grab' && d.trait === 'snag') { P.snag = 2400; floatText('Snagged!', L.px, L.ground - 205 * L.S, '#e0b88a', 16); }
 }
 
 function foeDie() {
   const d = G.def;
-  B.state = 'dead'; B.t = 0; B.atk = null; B.peril = 0;
+  B.state = 'dead'; B.t = 0; B.atk = null; B.peril = 0; B.flash = Math.min(B.flash, 110);   // it unravels in its own colours
   const emb = Math.round(d.embers * (rel('sigil') ? 1.25 : 1));
   G.earned += emb; G.stats.kills++;
   floatText('+' + fmt(emb) + ' thread', L.bx, L.ground - 220 * L.S, '#e8b65a', 18);
-  for (let i = 0; i < (d.boss ? 60 : 30); i++) particle(L.bx, L.ground - 80 * L.S, rnd(-200, 200), rnd(-260, 20), rnd(600, 1500), i % 4 ? d.pal.rim : '#fff', rnd(2, 4), 120, 'dot');
+  for (let i = 0; i < (d.boss ? 60 : 30); i++) particle(L.bx, L.ground - 80 * L.S, rnd(-200, 200), rnd(-260, 20), rnd(600, 1500), foeThread(i), rnd(1.4, 3), 120, 'fibre');
   if (G.foeIdx < G.queue.length - 1) {
     G.hitstop = 160; G.shake = 10; sfx('riposte');
     G.nextFoe = 1500;
     return;
   }
   G.over = true; G.outcome = 'win'; G.endTimer = 0; G.timeScale = d.boss ? 0.35 : 0.5;
+  const tk = TALK[key(G.regionIdx, G.nodeIdx)];
+  if (G.node.t === 'boss' && tk && tk.post && !isDone(G.regionIdx, G.nodeIdx)) G.lastWords = tk.post;   // it has something to say
   G.hitstop = d.boss ? 260 : 160; G.shake = d.boss ? 18 : 10; G.flash = d.boss ? 200 : 80; G.flashCol = '#fff';
   sfx('riposte'); setTimeout(() => sfx(d.boss ? 'win' : 'small'), 500); buzz(d.boss ? [40, 60, 120] : 40);
 }
@@ -2175,6 +2404,8 @@ function sparks(x, y, n, col) {
     particle(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 60, rnd(180, 480), i % 3 ? col : '#ffffff', rnd(1.5, 2.6), 600, 'spark');
   }
 }
+// A foe's thread: its trim, its cloth and a little undyed wool.
+const foeThread = i => { const p = G.def.pal; return i % 3 === 0 ? '#e8dcc4' : i % 3 === 1 ? p.rim : mixHex(p.body, p.rim, 0.45); };
 function floatText(text, x, y, col, size) { G.texts.push({ text, x, y, col, size, life: 900, max: 900 }); }
 
 // ---------- impact feel: slow motion, camera punch and kick, letterbox, dust and sparks ----------
@@ -2201,9 +2432,9 @@ function parryFx(cp, perfect) {
   sfx(perfect ? 'perfect' : 'parry', { pitch: Math.pow(2, LADDER[Math.min(G.chain, LADDER.length) - 1] / 12) });
   for (let i = 0; i < (perfect ? 34 : 20); i++) {           // sparks fly up and out from the meeting blades
     const a = rnd(-Math.PI * 0.95, -Math.PI * 0.05), sp = rnd(220, perfect ? 820 : 620);
-    particle(cp.x, cp.y, Math.cos(a) * sp, Math.sin(a) * sp, rnd(160, 420), i % 4 === 0 ? '#ffffff' : i % 3 ? '#ffe39a' : '#ffad4a', rnd(1.4, 2.4), 1100, 'spark');
+    particle(cp.x, cp.y, Math.cos(a) * sp, Math.sin(a) * sp, rnd(160, 420), i % 4 === 0 ? '#ffffff' : i % 3 ? '#f0dcaa' : '#d8a464', rnd(1.6, 2.6), 1100, 'spark');
   }
-  for (let i = 0; i < (perfect ? 8 : 4); i++) particle(cp.x, cp.y, rnd(-160, 160), rnd(-260, -60), rnd(600, 1100), '#ffb347', rnd(1.2, 2), 900, 'dot');
+  for (let i = 0; i < (perfect ? 8 : 4); i++) particle(cp.x, cp.y, rnd(-160, 160), rnd(-260, -60), rnd(600, 1100), '#d8a464', rnd(1.2, 2), 900, 'dot');
   particle(cp.x, cp.y, 0, 0, perfect ? 150 : 100, '#ffffff', perfect ? 46 : 30, 0, 'flare');
   G.waves.push({ kind: 'ring', x: cp.x, y: cp.y, r: 6 * L.S, life: perfect ? 220 : 160, max: perfect ? 220 : 160, col: '#fff6dc' });
   P.kb = perfect ? 5 : 10; B.kb = Math.max(B.kb, perfect ? 16 : 8);   // a perfect parry shoves them, not you
@@ -2232,9 +2463,9 @@ function riposteFx(cp) {
   particle(cp.x, cp.y, 0, 0, 320, '#ffffff', 150, 0, 'slash');        // the cut
   for (let i = 0; i < 40; i++) {                                        // thrown away from you
     const a = rnd(-0.9, 0.35), sp = rnd(200, 760);
-    particle(cp.x, cp.y, Math.cos(a) * sp, Math.sin(a) * sp - 120, rnd(400, 1000), i % 5 ? '#c4202e' : '#ff5a4a', rnd(2, 4.2), 1000, 'dot');
+    particle(cp.x, cp.y, Math.cos(a) * sp, Math.sin(a) * sp - 120, rnd(400, 1000), i % 5 ? foeThread(i) : P_PAL.cloak, rnd(1.6, 3.2), 1000, 'fibre');
   }
-  for (let i = 0; i < 14; i++) { const a = rnd(-Math.PI, 0), sp = rnd(300, 900); particle(cp.x, cp.y, Math.cos(a) * sp, Math.sin(a) * sp, rnd(150, 350), i % 2 ? '#ffffff' : '#ffe39a', rnd(1.4, 2.2), 900, 'spark'); }
+  for (let i = 0; i < 14; i++) { const a = rnd(-Math.PI, 0), sp = rnd(300, 900); particle(cp.x, cp.y, Math.cos(a) * sp, Math.sin(a) * sp, rnd(150, 350), i % 2 ? '#ffffff' : '#f0dcaa', rnd(1.6, 2.4), 900, 'spark'); }
   buzz([50, 40, 90]);
 }
 
@@ -2272,16 +2503,19 @@ function frame(now) {
     if (G.hitstop > 0) { G.hitstop -= real; dt = 0; }
     else dt = real * G.timeScale * (G.slow > 0 ? G.slowK : 1);
     camUpdate(real);
+    if (B.state === 'dead' && !G.talk && !G.lastWords) B.unr = (B.unr || 0) + real;     // the fallen come apart
+    if (P.state === 'dead') P.unr = (P.unr || 0) + real;
+    updateTalk(real);
     if (dt > 0) {
       G.time += dt;
-      updatePlayer(dt);
-      updateBoss(dt);
+      if (!G.talk || G.talk.kind !== 'pre') { updatePlayer(dt); updateBoss(dt); }
       updateFx(dt);
       if (G.nextFoe > 0) { G.nextFoe -= dt; if (G.nextFoe <= 0) setFoe(G.foeIdx + 1); }
     }
     if (G.over) {
-      G.endTimer += real;
-      if (G.endTimer > (G.def.boss || G.outcome === 'lose' ? 2200 : 1300) && G.running) endFight();
+      if (!G.talk) G.endTimer += real;
+      if (G.lastWords && !G.talk && G.endTimer > 650) { const lw = G.lastWords; G.lastWords = null; G.timeScale = 1; beginTalk(lw, 'post'); }
+      else if (!G.talk && !G.lastWords && G.endTimer > (G.def.boss || G.outcome === 'lose' ? 2200 : 1300) && G.running) endFight();
     }
     refreshButtons();
   }
@@ -2305,6 +2539,7 @@ function bossPose() {
   const tt = G.time / 1000;
   switch (B.state) {
     case 'intro': pose.wa = REST_B + Math.sin(tt * 2) * 3; pose.offX = -(1 - B.alpha) * 40; break;
+    case 'talk': pose.wa = REST_B + Math.sin(tt * 2) * 3; pose.crouch = 0.04 + Math.sin(tt * 2.2) * 0.03; break;
     case 'idle': {
       const sw = Math.sin(tt * 2.2), gk = B.guardK || 0, ge = easeOutBack(gk), rest = REST_B + sw * 4;
       const [gw, gh] = guardHold(G.def);
@@ -2359,19 +2594,21 @@ function bossPose() {
     case 'stagger': pose.wa = 105; pose.lean = -14 + Math.sin(G.time * 0.012) * 3; pose.crouch = 0.6; pose.offX = -12; break;
     case 'roar': pose.wa = -110 + Math.sin(G.time * 0.05) * 4; pose.lean = -18; pose.offX = Math.sin(G.time * 0.07) * 2; pose.jaw = 1; break;
     case 'dead': {
-      const k = clamp(B.t / 1400, 0, 1);
-      pose.wa = 110; pose.crouch = 0.6 + 0.4 * k; pose.lean = -20 - 40 * k; pose.alpha = 1 - k * 0.9;
+      const k = easeOut(clamp(B.t / 700, 0, 1));          // down on one knee; then it unravels
+      pose.wa = 110; pose.crouch = 0.6 + 0.3 * k; pose.lean = -12 - 14 * k;
       break;
     }
   }
   if (B.trail) pose.trail = { a0: B.trail.a0, a1: B.trail.a1, alpha: B.trail.life / 220 };
   pose.offX -= B.kb || 0;
-  pose.flash = B.flash > 0;
+  if (talking(false)) { pose.offY -= Math.abs(Math.sin(G.time / 95)) * 1.6; pose.jaw = Math.abs(Math.sin(G.time / 70)) * 0.5; }
+  pose.flash = B.flash > 0 && !(B.state === 'dead' && B.unr > 90);
   B.poseWa = pose.wa;            // attacks wind up from wherever the weapon is now
   B.poseHa = pose.ha ?? pose.wa; B.poseCr = pose.crouch; B.poseLean = pose.lean; B.poseGuard = pose.guard || 0;
   return pose;
 }
 
+const talking = you => !!(G.talk && G.talk.typing && G.talk.wait <= 0 && (G.talk.who === YOU) === you && !G.talk.at);
 function playerPose() {
   const pose = { wa: GUARD_P, offX: 0, offY: 0, crouch: 0.08, lean: 0, arm: 0, alpha: 1, trail: null };
   const tt = G.time / 1000, t = P.t;
@@ -2404,9 +2641,10 @@ function playerPose() {
     case 'down': { const k = t / PLAYER.downT; const d = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4; pose.crouch = 0.9 * d; pose.lean = -32 * d; pose.offX = -30 * d; pose.wa = 95; break; }
     case 'recoil': { const k = t / PLAYER.recoilT; pose.wa = lerp(-120, guard, k); pose.offX = -10 * (1 - k); pose.lean = -10 * (1 - k); break; }
     case 'heal': { pose.wa = 75; pose.lean = 4; pose.crouch = 0.12; pose.flask = true; pose.flaskK = clamp(t / PLAYER.healAt, 0, 1); break; }
-    case 'dead': { const k = clamp(t / 1200, 0, 1); pose.wa = 110; pose.crouch = 0.6 + 0.4 * k; pose.lean = -25 - 45 * k; pose.alpha = 1 - 0.7 * k; break; }
+    case 'dead': { const k = easeOut(clamp(t / 700, 0, 1)); pose.wa = 110; pose.crouch = 0.6 + 0.3 * k; pose.lean = -14 - 14 * k; break; }
   }
   pose.offX -= P.kb || 0;
+  if (talking(true)) pose.offY -= Math.abs(Math.sin(G.time / 95)) * 1.6;
   pose.flash = P.flash > 0;
   return pose;
 }
@@ -2414,14 +2652,15 @@ function playerPose() {
 // =====================================================================
 //  Figure drawing
 // =====================================================================
-const AFTER_PAL = { body: '#6a88d8', rim: '#dfe8ff', eye: '#dfe8ff' };
-const P_PAL = { body: '#22305e', rim: '#fff0d0', eye: '#7fe6ff', cloak: '#d02a44', cloakIn: '#7a1030' };
+const AFTER_PAL = { body: '#5c6c96', rim: '#d8dce6', eye: '#d8dce6' };
+const P_PAL = { body: '#2a3352', rim: '#eadcc0', eye: '#a8d2d0', cloak: '#b4343c', cloakIn: '#5c1a22' };
+function dress(s = save) { const c = COLOURS[myCol(s)]; P_PAL.cloak = c.hex; P_PAL.cloakIn = c.dark; }   // you wear your colour
 // Mix two #rrggbb colours.
 const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
 
 function capturePt(o, c, lx, ly) {
   const m = c.getTransform();
-  o.x = (m.a * lx + m.c * ly + m.e) / L.dpr; o.y = (m.b * lx + m.d * ly + m.f) / L.dpr;
+  o.x = (m.a * lx + m.c * ly + m.e) / L.wk; o.y = (m.b * lx + m.d * ly + m.f) / L.wk;
 }
 const captureTip = (c, lx, ly) => capturePt(TIP, c, lx, ly);
 const GUARD_PT = { x: 0, y: 0 };     // where a blocked blow meets the guard
@@ -2505,6 +2744,16 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
   if (build === 'player') {      // a bright scarf at the collar
     c.fillStyle = pose.flash ? '#fff' : pal === P_PAL ? P_PAL.cloak : pal.rim; c.globalAlpha = pose.alpha;
     c.beginPath(); c.ellipse(0, shY + 1, tw + 2, 4.5, 0, 0, Math.PI * 2); c.fill();
+    if (pal === P_PAL) {         // and its loose end: your own thread, in the colour you chose, trailing in the wind
+      const t = G.time / 1000, n = 14, len = 78, x0 = -tw * 0.4, y0 = shY + 3;
+      c.strokeStyle = pose.flash ? '#fff' : P_PAL.cloak; c.lineWidth = 3.2; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(x0, y0);
+      for (let i = 1; i <= n; i++) {
+        const k = i / n;
+        c.lineTo(x0 - k * len, y0 + k * k * 26 + Math.sin(t * 4.4 - k * 5.5) * 7 * k + Math.sin(t * 1.7 - k * 2) * 3 * k);
+      }
+      c.stroke();
+    }
   }
   c.globalAlpha = pose.alpha;
 
@@ -2602,6 +2851,15 @@ function drawFigure(c, x, facing, scale, pose, pal, build, weapon, opt = {}) {
       c.globalAlpha = pose.alpha * 0.7;
       c.beginPath(); c.moveTo(sx2 + 1, sy2 + 14); c.lineTo(sx2 + 9, sy2 + 4); c.moveTo(sx2 + 1, sy2 + 24); c.lineTo(sx2 + 10, sy2 + 13); c.stroke();
       c.globalAlpha = pose.alpha;
+    } else if (opt.shield === 'weave') { // a round shield of tight-woven cloth on a hoop
+      c.fillStyle = lit ? '#fff' : mixHex(pal.body, pal.rim, 0.45);
+      c.beginPath(); c.ellipse(sx2 + 5, sy2 + 19, 11, 24, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      if (!lit) {
+        c.save(); c.clip(); c.strokeStyle = pal.body; c.lineWidth = 1.5; c.globalAlpha = pose.alpha * 0.6;
+        for (let k = -26; k <= 26; k += 5) { c.beginPath(); c.moveTo(sx2 - 7, sy2 + 19 + k); c.lineTo(sx2 + 17, sy2 + 22 + k); c.stroke(); }
+        for (let k = -6; k <= 16; k += 5) { c.beginPath(); c.moveTo(sx2 + k, sy2 - 6); c.lineTo(sx2 + k + 1, sy2 + 44); c.stroke(); }
+        c.restore();
+      }
     } else {
       c.fillStyle = lit ? '#fff' : '#20283a';
       c.beginPath(); c.moveTo(sx2, sy2); c.lineTo(sx2 + 10, sy2 + 2); c.lineTo(sx2 + 10, sy2 + 30); c.lineTo(sx2 + 3, sy2 + 42); c.lineTo(sx2 - 3, sy2 + 30); c.closePath(); c.fill(); c.stroke();
@@ -2758,14 +3016,57 @@ function drawWeapon(c, hx, hy, a, w, pal, capture) {
 }
 
 const brightPal = new Map();     // foes get a lifted, more colourful body tone
+// Every figure is woven alone into a buffer first, so it can be edged in dark thread like an
+// appliqué, and so that when it falls it can come apart a row of thread at a time.
+const FB = document.createElement('canvas'), fbx = FB.getContext('2d');
+const FO = document.createElement('canvas'), fox = FO.getContext('2d');
+const OUTLINE = 'rgba(14,10,16,.9)', UNRAVEL_MS = 1300;
+function wovenFigure(c, draw, unravel = 0, dir = 1) {
+  if (FB.width !== WV.width || FB.height !== WV.height) { FB.width = FO.width = WV.width; FB.height = FO.height = WV.height; }
+  fbx.setTransform(1, 0, 0, 1, 0, 0); fbx.clearRect(0, 0, FB.width, FB.height); fbx.globalAlpha = 1;
+  fbx.setTransform(c.getTransform());
+  draw(fbx);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
+  if (unravel > 0) {
+    // it comes apart: each row of thread slides away at its own pace, sags and fades
+    const k = unravel, W = FB.width;
+    for (let y = 0; y < FB.height; y++) {
+      const r = ((y * 7919) % 97) / 97, a = 1 - k * (0.5 + r * 0.9);
+      if (a <= 0) continue;
+      c.globalAlpha = a;
+      c.drawImage(FB, 0, y, W, 1, Math.round(dir * (k * k * (20 + 110 * r) + k * 4)), Math.round(y + k * k * r * 8), W, 1);
+    }
+  } else {
+    fox.setTransform(1, 0, 0, 1, 0, 0); fox.globalCompositeOperation = 'copy'; fox.drawImage(FB, 0, 0);
+    fox.globalCompositeOperation = 'source-in'; fox.fillStyle = OUTLINE; fox.fillRect(0, 0, FO.width, FO.height);
+    fox.globalCompositeOperation = 'source-over';
+    c.drawImage(FO, -1, 0); c.drawImage(FO, 1, 0); c.drawImage(FO, 0, -1); c.drawImage(FO, 0, 1);
+    c.drawImage(FB, 0, 0);
+  }
+  c.restore();
+}
 function drawFoe(c, pose) {
   const d = G.def;
   let pal = brightPal.get(d.pal);
   if (!pal) { pal = { ...d.pal, body: mixHex(d.pal.body, d.pal.rim, 0.3) }; brightPal.set(d.pal, pal); }
   const gear = d.gear || NO_GEAR;
   if (gear.includes('glass')) pose.alpha *= 0.86;     // glass foes are a little see-through
-  if (d.build === 'beast') drawBeast(c, L.bx, -1, d.scale, pose, pal, true, gear);
-  else drawFigure(c, L.bx, -1, d.scale, pose, pal, d.build, d.weapon, { shield: d.shield, capture: true, gear, crown: d.crown });
+  const un = B.state === 'dead' ? clamp((B.unr || 0) / UNRAVEL_MS, 0, 1) : 0;
+  if (B.farK) pose.offX = (pose.offX || 0) - B.farK * 95;    // standing back, out of reach
+  wovenFigure(c, q => {
+    if (d.build === 'beast') drawBeast(q, L.bx, -1, d.scale, pose, pal, true, gear);
+    else drawFigure(q, L.bx, -1, d.scale, pose, pal, d.build, d.weapon, { shield: d.shield, capture: true, gear, crown: d.crown });
+  }, un, 1);
+}
+function drawGhost(c, g) {
+  const d = g.def, pal = { ...d.pal, body: mixHex(d.pal.body, d.pal.rim, 0.3) }, tt = G.time / 1000 + g.x;
+  const pose = { wa: REST_B + Math.sin(tt * 2) * 3, offX: 0, offY: g.dy, crouch: 0.04, lean: 0, arm: 0, alpha: 0.5, trail: null, jaw: 0 };
+  if (G.talk && G.talk.typing && G.talk.wait <= 0 && G.talk.at && G.talk.ghosts[G.talk.at - 1] === g) { pose.offY -= Math.abs(Math.sin(G.time / 95)) * 1.6; pose.alpha = 0.75; }
+  drawFigure(c, g.x, -1, d.scale * 0.88, pose, pal, d.build, d.weapon, { shield: d.shield, gear: d.gear, crown: d.crown });
+}
+function drawHero(c, pose) {
+  const un = P.state === 'dead' ? clamp((P.unr || 0) / UNRAVEL_MS, 0, 1) : 0;
+  wovenFigure(c, q => drawFigure(q, L.px, 1, 1, pose, P_PAL, 'player', P.w.vis), un, -1);
 }
 
 // What a foe throws: a gilded note, a ring of sound, a marsh wisp, a glass shard, a needle on its thread.
@@ -2871,17 +3172,26 @@ function drawHUDInner(c) {
   c.fillStyle = 'rgba(239,230,212,.6)'; c.fillRect(pcx - 0.5, py - 2, 1, 9);
 }
 
-function render() {
-  const c = cx;
-  c.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
-  if (!G.running) { renderBackdrop(c); return; }
-  c.save();
-  // camera: a punch-in toward the action, a damped directional kick, and a little shake
-  if (G.zoom > 0.0005) { const z = 1 + G.zoom; c.translate(G.zx, G.zy); c.scale(z, z); c.translate(-G.zx, -G.zy); }
+// The camera: a punch-in toward the action, a damped directional kick and a little shake. It is
+// worked out once a frame and applied to both the woven layer and the crisp marks above it.
+const CAM = { tx: 0, ty: 0 };
+function camFrame() {
   const kd = Math.exp(-G.kT / 90);
-  c.translate(G.kAmpX * kd * Math.cos(G.kT / 16), G.kAmpY * kd * Math.cos(G.kT / 13));
-  if (G.shake > 0) c.translate(rnd(-G.shake, G.shake) * 0.5, rnd(-G.shake, G.shake) * 0.5);
-  if (bgCanvas) c.drawImage(bgCanvas, -BG_PAD, -BG_PAD, L.W + 2 * BG_PAD, L.H + 2 * BG_PAD);
+  CAM.tx = G.kAmpX * kd * Math.cos(G.kT / 16); CAM.ty = G.kAmpY * kd * Math.cos(G.kT / 13);
+  if (G.shake > 0) { CAM.tx += rnd(-G.shake, G.shake) * 0.5; CAM.ty += rnd(-G.shake, G.shake) * 0.5; }
+}
+function applyCam(c) {
+  if (G.zoom > 0.0005) { const z = 1 + G.zoom; c.translate(G.zx, G.zy); c.scale(z, z); c.translate(-G.zx, -G.zy); }
+  c.translate(CAM.tx, CAM.ty);
+}
+
+function render() {
+  const c = wctx;                        // the woven layer: everything in the world
+  c.setTransform(L.wk, 0, 0, L.wk, 0, 0);
+  if (!G.running) { renderBackdrop(c); present(); return; }
+  camFrame();
+  c.save(); applyCam(c);
+  if (bgCanvas) c.drawImage(bgCanvas, -bgPad, -bgPad, L.LW + 2 * bgPad, L.LH + 2 * bgPad);
   ambient(c);
   const d = G.def;
   // boss phases change the mood: phase two burns red, the final phase breaks into gold
@@ -2889,16 +3199,16 @@ function render() {
     const k = 0.75 + 0.25 * Math.sin(G.time / 400);
     c.save(); c.globalCompositeOperation = B.phase >= 3 ? 'lighter' : 'source-over';
     const pg = c.createLinearGradient(0, 0, 0, L.ground);
-    pg.addColorStop(0, B.phase >= 3 ? 'rgba(255,200,90,0)' : 'rgba(120,0,30,0.28)');
-    pg.addColorStop(1, B.phase >= 3 ? `rgba(255,190,80,${0.22 * k})` : `rgba(255,40,60,${0.2 * k})`);
-    c.fillStyle = pg; c.fillRect(0, 0, L.W, L.ground); c.restore();
+    pg.addColorStop(0, B.phase >= 3 ? 'rgba(230,190,110,0)' : 'rgba(110,20,30,0.26)');
+    pg.addColorStop(1, B.phase >= 3 ? `rgba(220,180,100,${0.2 * k})` : `rgba(200,60,60,${0.18 * k})`);
+    c.fillStyle = pg; c.fillRect(0, 0, L.LW, L.ground); c.restore();
   }
 
-  if (G.dim > 0.01) { c.fillStyle = '#05030a'; c.globalAlpha = G.dim; c.fillRect(-BG_PAD, -BG_PAD, L.W + 2 * BG_PAD, L.H + 2 * BG_PAD); c.globalAlpha = 1; }
+  if (G.dim > 0.01) { c.fillStyle = '#05030a'; c.globalAlpha = G.dim; c.fillRect(-bgPad, -bgPad, L.LW + 2 * bgPad, L.LH + 2 * bgPad); c.globalAlpha = 1; }
   for (const w of G.waves) {
     const k = w.life / w.max;
     if (w.kind === 'ring') {               // a thin shockwave of air from the clash
-      c.strokeStyle = w.col; c.globalAlpha = k * 0.7; c.lineWidth = 2.5 * k + 0.5;
+      c.strokeStyle = w.col; c.globalAlpha = k * 0.7; c.lineWidth = 2.5 * k + 1.5;
       c.beginPath(); c.arc(w.x, w.y, w.r, 0, Math.PI * 2); c.stroke(); continue;
     }
     c.strokeStyle = w.col; c.globalAlpha = k * 0.8; c.lineWidth = 3;
@@ -2909,24 +3219,15 @@ function render() {
   const bp = bossPose(), pp = playerPose();
   const h = B.state === 'attack' ? B.atk.hits[B.hi] : null;
 
-  if (G.mode.ring && h && !B.struck) {
-    const rem = curWind() - B.t;
-    if (rem < 750) {
-      const k = clamp(rem / 750, 0, 1);
-      const cxp = L.px, cyp = L.ground - 62 * L.S, r0 = 34 * L.S;
-      c.lineWidth = 2;
-      c.strokeStyle = h.t === 'p' ? 'rgba(216,68,58,.35)' : 'rgba(239,230,212,.25)';
-      c.beginPath(); c.arc(cxp, cyp, r0, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = h.t === 'p' ? '#ff5a4a' : '#fff6dc';
-      c.globalAlpha = 0.35 + 0.65 * (1 - k); c.lineWidth = 3;
-      c.beginPath(); c.arc(cxp, cyp, r0 + k * 110 * L.S, 0, Math.PI * 2); c.stroke();
-      c.globalAlpha = 1;
-    }
-  }
-
+  if (G.talk && G.talk.ghosts) for (const g of G.talk.ghosts) drawGhost(c, g);
   drawFoe(c, bp);
   for (const a of P.after) drawFigure(c, L.px, 1, 1, Object.assign({}, a.pose, { alpha: 0.3 * a.life / 220, flash: false }), AFTER_PAL, 'player', P.w.vis);
-  drawFigure(c, L.px, 1, 1, pp, P_PAL, 'player', P.w.vis);
+  drawHero(c, pp);
+  if (P.snag > 0 && B.state !== 'dead') {               // the hook's line, still taut between you
+    const sx = L.px + 10 * L.S, sy = L.ground - 72 * L.S, ex = L.bx - 24 * L.S * d.scale, ey = L.ground - 84 * L.S;
+    c.save(); c.strokeStyle = d.pal.rim; c.globalAlpha = Math.min(1, P.snag / 300); c.lineWidth = 2;
+    c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo((sx + ex) / 2, Math.max(sy, ey) + 12 * L.S, ex, ey); c.stroke(); c.restore();
+  }
 
   // projectiles: charge at the staff, then fly to arrive exactly as the hit lands
   if (h && !B.struck && ANIMS[h.anim].proj) {
@@ -2939,53 +3240,32 @@ function render() {
     }
     const ps = projOf(d), tx = L.px + 14 * L.S, ty = L.ground - 74 * L.S;
     if (ps.shape === 'needle' && (ox !== TIP.x || oy !== TIP.y)) {     // a needle trails its thread back to the spindle
-      c.save(); c.strokeStyle = ps.glow; c.globalAlpha = 0.5; c.lineWidth = 1.2;
+      c.save(); c.strokeStyle = ps.glow; c.globalAlpha = 0.6; c.lineWidth = 2.4;
       c.beginPath(); c.moveTo(TIP.x, TIP.y); c.quadraticCurveTo((TIP.x + ox) / 2, Math.max(TIP.y, oy) + 18 * L.S, ox, oy); c.stroke(); c.restore();
     }
     drawProj(c, ox, oy, r, ps, Math.atan2(ty - TIP.y, tx - TIP.x));
   }
 
-  // glint (white = parry, red = dodge)
-  if (h && B.glinted && !B.struck) {
-    const k = clamp(B.glintT / 260, 0, 1);
-    const size = (10 + 22 * Math.sin(Math.PI * k)) * L.S;
-    const col = h.t === 'p' ? '#ff5a4a' : '#ffffff';
-    c.save(); c.translate(TIP.x, TIP.y); c.rotate(G.time / 200);
-    c.fillStyle = col; c.globalAlpha = 1 - k * 0.6; c.shadowColor = col; c.shadowBlur = 16;
-    c.beginPath();
-    for (let i = 0; i < 8; i++) { const r = i % 2 ? size * 0.16 : size; const an = i * Math.PI / 4; c.lineTo(Math.cos(an) * r, Math.sin(an) * r); }
-    c.closePath(); c.fill(); c.restore();
-  }
-  const headH = (d.build === 'beast' ? 70 : 150) * d.scale + 30;
-  if (B.peril > 0 && B.state === 'attack') {
-    const k = 1 - B.peril / 650, pop = 1 + 0.3 * Math.sin(Math.min(1, k * 3) * Math.PI);
-    c.save(); c.globalAlpha = Math.min(1, B.peril / 200);
-    c.translate(L.bx, L.ground - headH * L.S - k * 10 * L.S); c.scale(L.S * pop, L.S * pop);
-    c.fillStyle = '#d8443a'; c.shadowColor = '#ff2a1a'; c.shadowBlur = 20;
-    c.beginPath(); c.moveTo(0, -24); c.lineTo(20, 0); c.lineTo(0, 24); c.lineTo(-20, 0); c.closePath(); c.fill();
-    c.shadowBlur = 0; c.fillStyle = '#fff'; c.font = 'bold 26px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('!', 0, 2); c.restore();
-  }
-  if (B.state === 'stagger') {
-    const s = (1 + 0.15 * Math.sin(G.time / 90)) * L.S;
-    c.save(); c.translate(L.bx, L.ground - (headH - 4) * L.S); c.scale(s, s); c.rotate(Math.PI / 4);
-    c.strokeStyle = '#ffd27a'; c.lineWidth = 3; c.shadowColor = '#ffd27a'; c.shadowBlur = 18;
-    c.strokeRect(-12, -12, 24, 24); c.fillStyle = '#ffd27a'; c.fillRect(-5, -5, 10, 10); c.restore();
-  }
   for (const p of G.particles) {
     c.globalAlpha = clamp(p.life / p.max, 0, 1); c.strokeStyle = c.fillStyle = p.col;
     const k = clamp(p.life / p.max, 0, 1);
     if (p.kind === 'spark') { c.lineWidth = p.size; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); c.stroke(); }
+    else if (p.kind === 'fibre') {           // a snipped length of thread, curling as it tumbles
+      const a = (p.max - p.life) / 120 + p.size * 7, r = p.size * 2.6 * L.S;
+      c.lineWidth = 2.2 * L.S; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(p.x - Math.cos(a) * r, p.y - Math.sin(a) * r);
+      c.quadraticCurveTo(p.x + Math.cos(a + 1.6) * r * 0.7, p.y + Math.sin(a + 1.6) * r * 0.7, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); c.stroke();
+    }
     else if (p.kind === 'puff') { c.globalAlpha = 0.3 * k; c.beginPath(); c.arc(p.x, p.y, p.size * L.S * (1 + (1 - k) * 2.2), 0, Math.PI * 2); c.fill(); }
     else if (p.kind === 'flare') {           // the instant of contact: a hard white cross
       const r = p.size * L.S * (0.7 + 0.3 * (1 - k));
-      c.lineWidth = 2.4 * k + 0.4; c.beginPath(); c.moveTo(p.x - r, p.y); c.lineTo(p.x + r, p.y); c.moveTo(p.x, p.y - r * 0.5); c.lineTo(p.x, p.y + r * 0.5); c.stroke();
+      c.lineWidth = 3 * k + 1; c.beginPath(); c.moveTo(p.x - r, p.y); c.lineTo(p.x + r, p.y); c.moveTo(p.x, p.y - r * 0.5); c.lineTo(p.x, p.y + r * 0.5); c.stroke();
       c.beginPath(); c.arc(p.x, p.y, r * 0.2 * k, 0, Math.PI * 2); c.fill();
     }
     else if (p.kind === 'slash') {           // a clean cut line that snaps across, then thins away
       const e = 1 - k, len = p.size * L.S * Math.min(1, e * 7), ca = Math.cos(-0.45), sa = Math.sin(-0.45);
       c.globalAlpha = Math.min(1, k * 1.4); c.lineCap = 'round';
-      c.lineWidth = 7 * k + 0.5; c.beginPath(); c.moveTo(p.x - ca * len / 2, p.y - sa * len / 2); c.lineTo(p.x + ca * len / 2, p.y + sa * len / 2); c.stroke();
+      c.lineWidth = 7 * k + 1.5; c.beginPath(); c.moveTo(p.x - ca * len / 2, p.y - sa * len / 2); c.lineTo(p.x + ca * len / 2, p.y + sa * len / 2); c.stroke();
     }
     else if (p.kind === 'shard') {           // pieces of a broken guard
       const a = (p.max - p.life) / 70 + p.size, r = p.size * L.S;
@@ -2995,47 +3275,107 @@ function render() {
     else { c.beginPath(); c.arc(p.x, p.y, p.size * L.S, 0, Math.PI * 2); c.fill(); }
   }
   c.globalAlpha = 1;
-  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.restore();
+  present();
+
+  // crisp marks above the cloth: the timing ring, warnings, numbers, the glint and the HUD
+  const m = cx;
+  m.save(); applyCam(m);
+  if (G.mode.ring && h && !B.struck) {
+    const rem = curWind() - B.t;
+    if (rem < 750) {
+      const k = clamp(rem / 750, 0, 1);
+      const cxp = L.px, cyp = L.ground - 62 * L.S, r0 = 34 * L.S;
+      m.lineWidth = 2;
+      m.strokeStyle = h.t === 'p' ? 'rgba(200,80,70,.35)' : 'rgba(239,230,212,.25)';
+      m.beginPath(); m.arc(cxp, cyp, r0, 0, Math.PI * 2); m.stroke();
+      m.strokeStyle = h.t === 'p' ? '#e0604e' : '#f4ecd8';
+      m.globalAlpha = 0.35 + 0.65 * (1 - k); m.lineWidth = 3; m.setLineDash([7, 5]);     // a ring of running stitches
+      m.beginPath(); m.arc(cxp, cyp, r0 + k * 110 * L.S, 0, Math.PI * 2); m.stroke();
+      m.setLineDash([]); m.globalAlpha = 1;
+    }
+  }
+  const headH = (d.build === 'beast' ? 70 : 150) * d.scale + 30;
+  if (B.peril > 0 && B.state === 'attack') {
+    const k = 1 - B.peril / 650, pop = 1 + 0.3 * Math.sin(Math.min(1, k * 3) * Math.PI);
+    m.save(); m.globalAlpha = Math.min(1, B.peril / 200);
+    m.translate(L.bx, L.ground - headH * L.S - k * 10 * L.S); m.scale(L.S * pop, L.S * pop);
+    m.fillStyle = '#c8443a'; m.shadowColor = '#e0402a'; m.shadowBlur = 16;
+    m.beginPath(); m.moveTo(0, -24); m.lineTo(20, 0); m.lineTo(0, 24); m.lineTo(-20, 0); m.closePath(); m.fill();
+    m.shadowBlur = 0; m.strokeStyle = 'rgba(255,240,224,.7)'; m.lineWidth = 1.5; m.setLineDash([3, 3]);
+    m.beginPath(); m.moveTo(0, -18); m.lineTo(15, 0); m.lineTo(0, 18); m.lineTo(-15, 0); m.closePath(); m.stroke(); m.setLineDash([]);
+    m.fillStyle = '#fff'; m.font = 'bold 26px Georgia, serif'; m.textAlign = 'center'; m.textBaseline = 'middle';
+    m.fillText('!', 0, 2); m.restore();
+  }
+  if (B.state === 'stagger') {
+    const s = (1 + 0.15 * Math.sin(G.time / 90)) * L.S;
+    m.save(); m.translate(L.bx, L.ground - (headH - 4) * L.S); m.scale(s, s); m.rotate(Math.PI / 4);
+    m.strokeStyle = '#e8c27a'; m.lineWidth = 3; m.shadowColor = '#e8c27a'; m.shadowBlur = 14;
+    m.strokeRect(-12, -12, 24, 24); m.fillStyle = '#e8c27a'; m.fillRect(-5, -5, 10, 10); m.restore();
+  }
+  m.textAlign = 'center'; m.textBaseline = 'middle';
   for (const t of G.texts) {
     const pop = 1 + 0.55 * Math.max(0, 1 - (t.max - t.life) / 140);
-    c.globalAlpha = clamp(t.life / t.max * 1.6, 0, 1); c.font = `${Math.round(t.size * Math.max(0.85, L.S) * pop)}px Georgia, serif`;
-    const half = c.measureText(t.text).width / 2, tx = clamp(t.x, half + 8, Math.max(half + 8, L.W - half - 8));   // stay on screen
-    c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(t.text, tx, t.y);
-    c.fillStyle = t.col; c.fillText(t.text, tx, t.y);
+    m.globalAlpha = clamp(t.life / t.max * 1.6, 0, 1); m.font = `${Math.round(t.size * Math.max(0.85, L.S) * pop)}px Georgia, serif`;
+    const half = m.measureText(t.text).width / 2, tx = clamp(t.x, half + 8, Math.max(half + 8, L.W - half - 8));   // stay on screen
+    m.lineWidth = 4; m.strokeStyle = 'rgba(0,0,0,.7)'; m.strokeText(t.text, tx, t.y);
+    m.fillStyle = t.col; m.fillText(t.text, tx, t.y);
   }
-  c.globalAlpha = 1;
-  c.restore();
+  m.globalAlpha = 1;
+  m.restore();
+
+  // glint (white = parry, red = dodge), where the blade's tip is on screen
+  if (h && B.glinted && !B.struck) {
+    const k = clamp(B.glintT / 260, 0, 1);
+    const size = (10 + 22 * Math.sin(Math.PI * k)) * L.S;
+    const col = h.t === 'p' ? '#ff5a4a' : '#ffffff';
+    m.save(); m.translate(TIP.x, TIP.y); m.rotate(G.time / 200);
+    m.fillStyle = col; m.globalAlpha = 1 - k * 0.6; m.shadowColor = col; m.shadowBlur = 16;
+    m.beginPath();
+    for (let i = 0; i < 8; i++) { const r = i % 2 ? size * 0.16 : size; const an = i * Math.PI / 4; m.lineTo(Math.cos(an) * r, Math.sin(an) * r); }
+    m.closePath(); m.fill(); m.restore();
+  }
 
   if (P.hp > 0 && P.hp < P.maxHp * 0.3) {
     const pulse = 0.35 + 0.15 * Math.sin(G.time / 180);
-    const vg = c.createRadialGradient(L.W / 2, L.H / 2, Math.min(L.W, L.H) * 0.3, L.W / 2, L.H / 2, Math.max(L.W, L.H) * 0.7);
-    vg.addColorStop(0, 'rgba(120,0,0,0)'); vg.addColorStop(1, `rgba(120,0,0,${pulse})`);
-    c.fillStyle = vg; c.fillRect(0, 0, L.W, L.H);
+    const vg = m.createRadialGradient(L.W / 2, L.H / 2, Math.min(L.W, L.H) * 0.3, L.W / 2, L.H / 2, Math.max(L.W, L.H) * 0.7);
+    vg.addColorStop(0, 'rgba(110,10,10,0)'); vg.addColorStop(1, `rgba(110,10,10,${pulse})`);
+    m.fillStyle = vg; m.fillRect(0, 0, L.W, L.H);
   }
-  if (G.flash > 0) { c.fillStyle = G.flashCol; c.globalAlpha = Math.min(0.35, G.flash / 300); c.fillRect(0, 0, L.W, L.H); c.globalAlpha = 1; }
-  if (G.bars > 0.01) {                       // letterbox for the riposte
+  if (G.flash > 0) { m.fillStyle = G.flashCol; m.globalAlpha = Math.min(0.35, G.flash / 300); m.fillRect(0, 0, L.W, L.H); m.globalAlpha = 1; }
+  if (G.bars > 0.01) {                       // letterbox for the riposte and for talk
     const bh = L.H * 0.085 * easeOut(Math.min(1, G.bars));
-    c.fillStyle = '#000'; c.fillRect(0, 0, L.W, bh); c.fillRect(0, L.H - bh, L.W, bh);
+    m.fillStyle = '#000'; m.fillRect(0, 0, L.W, bh); m.fillRect(0, L.H - bh, L.W, bh);
   }
 
-  drawHUD(c);
+  if (!G.talk) drawHUD(m);
 
   if (G.banner) {
     const b = G.banner, k = b.t / b.dur;
     const a = k < 0.15 ? k / 0.15 : k > 0.75 ? (1 - k) / 0.25 : 1;
     const y = L.wide ? L.H * 0.36 : L.H * 0.3;
-    c.globalAlpha = a; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(0, y - 34, L.W, b.small ? 78 : 56);
-    c.fillStyle = '#efe6d4'; c.font = `${Math.round(Math.min(30, L.W / 14))}px Georgia, serif`; c.fillText(b.big, L.W / 2, y - 6);
-    if (b.small) { c.fillStyle = '#b5a88f'; c.font = 'italic 14px Georgia, serif'; c.fillText(b.small, L.W / 2, y + 24); }
-    c.globalAlpha = 1;
+    m.font = 'italic 14px Georgia, serif';
+    const sm = b.small ? wrapText(m, b.small, Math.min(L.W - 40, 560)) : [];
+    m.globalAlpha = a; m.textAlign = 'center'; m.textBaseline = 'middle';
+    m.fillStyle = 'rgba(0,0,0,.45)'; m.fillRect(0, y - 34, L.W, 56 + (sm.length ? 4 + 20 * sm.length : 0));
+    m.fillStyle = '#efe6d4'; m.font = `${Math.round(Math.min(30, L.W / 14))}px Georgia, serif`; m.fillText(b.big, L.W / 2, y - 6);
+    m.fillStyle = '#b5a88f'; m.font = 'italic 14px Georgia, serif';
+    sm.forEach((s, j) => m.fillText(s, L.W / 2, y + 24 + j * 20));
+    m.globalAlpha = 1;
   }
-  if (G.over) { c.fillStyle = `rgba(0,0,0,${0.55 * clamp(G.endTimer / 1600, 0, 1)})`; c.fillRect(0, 0, L.W, L.H); }
+  if (G.over) { m.fillStyle = `rgba(0,0,0,${0.55 * clamp(G.endTimer / 1600, 0, 1)})`; m.fillRect(0, 0, L.W, L.H); }
 }
 
+function wrapText(c, s, w) {
+  return s.split(' ').reduce((ls, word) => {
+    const t = ls.length ? ls[ls.length - 1] + ' ' + word : word;
+    if (ls.length && c.measureText(t).width <= w) ls[ls.length - 1] = t; else ls.push(word);
+    return ls;
+  }, []);
+}
 function renderBackdrop(c) {
-  if (bgCanvas) { c.drawImage(bgCanvas, -BG_PAD, -BG_PAD, L.W + 2 * BG_PAD, L.H + 2 * BG_PAD); ambient(c); }
-  else { c.fillStyle = '#0c0a10'; c.fillRect(0, 0, L.W, L.H); }
+  if (bgCanvas) { c.drawImage(bgCanvas, -bgPad, -bgPad, L.LW + 2 * bgPad, L.LH + 2 * bgPad); ambient(c); }
+  else { c.fillStyle = '#0c0a10'; c.fillRect(0, 0, L.LW, L.LH); }
 }
 
 // =====================================================================
@@ -3062,7 +3402,7 @@ function endFight() {
     if (boss && node.loot && node.loot.final) { const first = !save.finished; save.finished = true; persist(); showEnding(statLine, first); return; }
     let sub = boss ? `${esc(G.def.name)} falls.` : 'The path ahead is clear.';
     const tk = TALK[key(r, n)];
-    if (boss && firstClear && tk && tk.post) sub = `<i>“${esc(tk.post)}”</i><br><br>` + (n === REGIONS[r].nodes.length - 1 ? `The champion of ${esc(tk.ideal === '?' ? 'nothing' : tk.ideal)} falls.` : sub);
+    if (boss && firstClear && tk && n === REGIONS[r].nodes.length - 1) sub = `The champion of ${esc(tk.ideal === '?' ? 'nothing' : tk.ideal)} falls.`;
     if (boss && n === REGIONS[r].nodes.length - 1 && firstClear && r < CAMPAIGN - 1) { sub += ` Chapter ${REGIONS[r + 1].ch}, ${esc(REGIONS[r + 1].name)}, opens.`; save.region = r + 1; }
     persist();
     showDialog({ title: boss ? 'VANQUISHED' : 'VICTORY', cls: 'win', sub, loot, stats: boss ? statLine : '',
@@ -3097,31 +3437,41 @@ function descendFrom(r, loot, statLine) {
 }
 
 const ENDINGS = {
-  shared: { label: 'Weave them all', title: 'THE PATCHWORK',
-    text: `You pass every thread through the Loom: the Sentinel's rust, Ysolde's gold, the Bellwarden's rose, Morrow's green, the Pretender's violet, and your own red running through all of them.<br><br>
-      The cloth that comes off the Loom is a patchwork. Nothing in it matches, and it holds.<br><br>People will argue about the pattern forever. That, you think, is the point.` },
-  crown: { label: 'Weave your own', title: 'THE RED AGE',
-    text: `You pass only your own thread through the Loom. The world comes off it in one perfect red, and nobody is at war any more, because there is nothing left to disagree with.<br><br>
-      Behind you, travellers are already setting out, each with a thread of their own.<br><br>One day one of them will reach the Loom, and the war will begin again.` },
-  rest: { label: 'Cut it loose', title: 'THE LOOSE THREADS',
-    text: `You cut the warp and step back. The Loom falls still, and no one will ever weave the whole world again.<br><br>
-      All along the road, people pick up the loose ends and start tying small knots of their own: a house, a friendship, a song.<br><br>It isn't a pattern. Maybe it never needed to be.` },
+  red: { title: 'THE PATCHWORK',
+    text: `You weave every thread back in, each in the colour it chose. Nothing matches. The cloth argues with itself from one edge to the other, and no one weaves anyone else.<br><br>
+      It frays at the edges, and the edges are where people go to be free. The champions were right that it would never be tidy.` },
+  blue: { title: 'THE CLOSE WEAVE',
+    text: `You bind every thread to its neighbours, warp to weft, so that no one ever has to hold on alone. The cloth that comes off the Loom is warm, and strong, and very hard to leave.<br><br>
+      Some nights you hear one thread pulling at its knot. You hold it a little tighter. That is what kinship costs.` },
+  undyed: { title: 'THE MENDED CLOTH',
+    text: `You cut nothing. You darn every tear and keep every thread: the frayed, the drowned, the dull. Nothing in the new age is lost.<br><br>
+      Nothing in it ends, either. The cloth grows heavier every year, and you keep mending. Somebody has to.` },
+  rest: { title: 'THE LOOSE THREADS',
+    text: `You will not rule it. You cut the warp, and every thread falls free of the Loom, and of you. No one will ever weave the whole world again.<br><br>
+      All along the road, people pick up the loose ends and tie small knots of their own: a house, a friendship, a song. It isn't a pattern. Maybe it never needed to be.` },
 };
+const endingsSeen = s => (s.endings || []).filter(k => ENDINGS[k]).length;
 function showEnding(statLine, first) {
+  const mine = myCol(), c = COLOURS[mine], low = x => x.toLowerCase();
   showDialog({ title: 'THE LOOM', cls: 'win',
-    sub: `The Last Weaver lets go of the threads. The Loom stands empty and waiting, and the Shuttle in your hand carries every colour you brought down the road.<br><br>
-      Every champion told you what the world should be woven from. Now it is your turn.`,
-    choices: Object.entries(ENDINGS).map(([id, e]) => [e.label, () => endingScreen(id, statLine, first)]) });
+    sub: `The Last Weaver lets go of the threads. The Loom is yours now, and whoever rules it weaves the world as they wish.<br><br>
+      You came to the Loom ${c.word}, for ${low(c.ideal)}, and every champion on the road told you it was the wrong colour. Stay with it, or change your mind.`,
+    choices: [[`Stay ${c.word}: weave it for ${low(c.ideal)}`, () => endingScreen(mine, statLine, first)]]
+      .concat(Object.keys(COLOURS).filter(k => k !== mine).map(k => [`Change to ${COLOURS[k].word}: weave it for ${low(COLOURS[k].ideal)}`, () => endingScreen(k, statLine, first)]))
+      .concat([['Change your mind entirely: cut the Loom', () => endingScreen('rest', statLine, first)]]) });
 }
 function endingScreen(id, statLine, first) {
-  const T = save.totals, e = ENDINGS[id];
+  const T = save.totals, e = ENDINGS[id], mine = COLOURS[myCol()];
   save.endings = save.endings || [];
   if (!save.endings.includes(id)) save.endings.push(id);
   persist();
-  showDialog({ title: e.title, cls: 'win', sub: e.text,
+  const lead = id === myCol() ? `You came to the Loom ${mine.word}, and ${mine.word} is how you weave it. Every champion argued with you. None of them changed your mind.`
+    : id === 'rest' ? `You came to the Loom ${mine.word}. By the end, the champions had made you doubt every colour, your own most of all.`
+    : `You came to the Loom ${mine.word}, but the road changed you. You weave the world ${COLOURS[id].word} instead.`;
+  showDialog({ title: e.title, cls: 'win', sub: lead + '<br><br>' + e.text,
     loot: [`Campaign complete at level <b>${save.level}</b>`, `Time in battle <b>${fmtTime(T.time)}</b> · Foes felled <b>${T.kills}</b>`,
       `Parries <b>${T.parries}</b> · Ripostes <b>${T.ripostes}</b> · Deaths <b>${save.deaths}</b>`,
-      `Relics found <b>${save.relics.length}/${RELIC_ORDER.length}</b> · Endings seen <b>${save.endings.length}/3</b>`,
+      `Relics found <b>${save.relics.length}/${RELIC_ORDER.length}</b> · Endings seen <b>${endingsSeen(save)}/${Object.keys(ENDINGS).length}</b>`,
       first ? '<span style="color:var(--gold)">The Frayed Edge is open:</span> endless floors of stronger foes, and old champions with new techniques.'
             : 'Beat the Last Weaver again to choose a different ending.'],
     stats: statLine,
@@ -3152,7 +3502,7 @@ function toast(msg) {
 function showDialog({ title, cls, sub, loot, stats, primary, secondary, choices }) {
   $('#resChoices').innerHTML = '';
   (choices || []).forEach(([label, fn]) => {
-    const b = document.createElement('button'); b.className = 'big choice'; b.textContent = label; b.onclick = fn;
+    const b = document.createElement('button'); b.className = 'big choice'; b.innerHTML = label; b.onclick = fn;
     $('#resChoices').appendChild(b);
   });
   $('#resPrimary').style.display = primary ? '' : 'none';
@@ -3176,7 +3526,7 @@ const played = ms => ms < 3600e3 ? Math.max(1, Math.round(ms / 60e3)) + ' min' :
 function slotSummary(d) {
   const T = d.totals || {}, n = (d.relics || []).length, rel = `${n} relic${n === 1 ? '' : 's'}`;
   const when = d.savedAt ? ' · ' + new Date(d.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
-  return d.finished ? `Depth ${d.bestDepth || 1} · Level ${d.level || 1} · ${rel}<br>${(d.endings || []).length || 1} of 3 endings${when}`
+  return d.finished ? `Depth ${d.bestDepth || 1} · Level ${d.level || 1} · ${rel}<br>${endingsSeen(d) || 1} of ${Object.keys(ENDINGS).length} endings${when}`
     : `Chapter ${REGIONS[clamp(d.region || 0, 0, CAMPAIGN - 1)].ch} · Level ${d.level || 1} · ${rel}<br>${played(T.time || 0)} in battle${when}`;
 }
 // Where a journey stands: its chapter, or the Frayed Edge after the ending.
@@ -3186,23 +3536,31 @@ const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 
 const NEW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const sceneCache = new Map();
 // Paint a slot's card: the scene of where that journey stands, with the traveller on the road.
+const tiles = new Map(), tileFor = c => tiles.get(c) || tiles.set(c, weaveTile(c)).get(c);
 function slotScene(el, d) {
   const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   if (!w || !h) return;
   el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
-  const c = el.getContext('2d'), reg = slotRegion(d), ground = Math.round(h * 0.8), key = `${reg.id}:${w}x${h}@${dpr}`;
+  // painted a thread to a cell, then blown up and given the weave's texture, like the arena
+  const cell = Math.max(2, Math.round(WEAVE_CSS * dpr)), k = dpr / cell, lw = Math.ceil(el.width / cell), lh = Math.ceil(el.height / cell);
+  const reg = slotRegion(d), ground = Math.round(h * 0.8), key = `${reg.id}:${w}x${h}@${dpr}`;
   let img = sceneCache.get(key);
   if (!img) {
-    img = document.createElement('canvas'); img.width = el.width; img.height = el.height;
-    const q = img.getContext('2d'); q.scale(dpr, dpr); paintScene(q, reg, w, h, ground, 0.5);
+    img = document.createElement('canvas'); img.width = lw; img.height = lh;
+    const q = img.getContext('2d'); q.scale(k, k); paintScene(q, reg, w, h, ground, 0.5);
     sceneCache.set(key, img);
   }
-  c.drawImage(img, 0, 0);
-  if (!d) return;
-  const keep = [L.ground, L.S], wv = WEAPONS[d.weapon] || WEAPONS.longsword;
-  c.setTransform(dpr, 0, 0, dpr, 0, 0); L.ground = ground; L.S = 1;
-  drawFigure(c, w - 108, 1, 0.42, { wa: wv.post >= 12 ? 25 : GUARD_P, offX: 0, offY: 0, crouch: 0.05, lean: 0, arm: 0, alpha: 1, trail: null }, P_PAL, 'player', wv.vis);
-  [L.ground, L.S] = keep;
+  const lo = document.createElement('canvas'); lo.width = lw; lo.height = lh;
+  const q = lo.getContext('2d'); q.drawImage(img, 0, 0);
+  if (d) {                                       // the traveller on the road, in the colour they chose
+    const keep = [L.ground, L.S], wv = WEAPONS[d.weapon] || WEAPONS.longsword;
+    q.setTransform(k, 0, 0, k, 0, 0); L.ground = ground; L.S = 1; dress(d);
+    drawFigure(q, w - 128, 1, 0.42, { wa: wv.post >= 12 ? 25 : GUARD_P, offX: 0, offY: 0, crouch: 0.05, lean: 0, arm: 0, alpha: 1, trail: null }, P_PAL, 'player', wv.vis);
+    [L.ground, L.S] = keep; dress();
+  }
+  const c = el.getContext('2d'); c.imageSmoothingEnabled = false;
+  c.drawImage(lo, 0, 0, lw * cell, lh * cell);
+  c.fillStyle = c.createPattern(tileFor(cell), 'repeat'); c.fillRect(0, 0, el.width, el.height);
 }
 const paintSlots = () => document.querySelectorAll('#slots .slot').forEach(el => slotScene(el.querySelector('canvas'), slotData(+el.dataset.slot)));
 addEventListener('resize', () => { sceneCache.clear(); if (!$('#title').classList.contains('hidden')) paintSlots(); });   // keep only the current size
@@ -3211,9 +3569,9 @@ function showTitle() {
   let html = '';
   for (let i = 0; i < SLOTS; i++) {
     const d = slotData(i), reg = slotRegion(d), act = d ? 'data-go' : 'data-new';
-    html += `<div class="slot${d ? '' : ' empty'}${d && i === slot ? ' cur' : ''}" data-slot="${i}" ${act}="${i}" style="--rim:${reg.rim}b0"
+    html += `<div class="slot${d ? '' : ' empty'}${d && i === slot ? ' cur' : ''}" data-slot="${i}" ${act}="${i}"
       role="button" tabindex="0" aria-label="${d ? 'Continue' : 'Begin'} journey ${i + 1}"><canvas></canvas>
-      <div class="txt"><div class="nm">Journey ${i + 1}</div>` +
+      <div class="txt"><div class="nm">Journey ${i + 1}${d ? ' · ' + COLOURS[myCol(d)].ideal : ''}</div>` +
       (d ? `<div class="rg">${esc(reg.name)}</div><div class="ds">${slotSummary(d)}</div>`
          : `<div class="rg">A new journey</div><div class="ds">The road to the Loom begins<br>at the Sunken Gate.</div>`) + `</div>` +
       (d ? `<button class="del${armErase === i ? ' arm' : ''}" data-del="${i}" aria-label="Erase journey ${i + 1}">${armErase === i ? 'Erase?' : '×'}</button>` : '') +
@@ -3252,10 +3610,12 @@ function newGame(i) {
   buildBeyond();
   restAt(0, 0, true);
   showDialog({ title: 'PROLOGUE', cls: 'win',
-    sub: `The world is a weave, and it is fraying. At the end of a long road stands the Loom, where the next age will be woven, and every ideal wants to be its thread.<br><br>
-      Each land on that road wears the colour of the ideal that holds it, and a champion stands in each one.<br><br>
-      You carry the Shuttle, the one thing that can pass a new thread through the Loom. You have no thread of your own. Not yet.`,
-    primary: ['Set out', () => { showMap(); toast('Rest at waystones to heal, level up and buy weapons.'); }] });
+    sub: `The world is woven. Every land is a pattern and every life a thread, and whoever rules the World Loom weaves the world as they wish.<br><br>
+      For an age the Last Weaver has ruled it. Now its cloth is fraying, and seven champions march on the Loom, each to rule the next age and weave it in the colour of their ideal.<br><br>
+      You are a loose thread. When the weave frayed you came free of every pattern, and you mean to reach the Loom too. Every champion on the road will tell you your colour is the wrong one.<br><br>
+      <b>What colour is your thread?</b>`,
+    choices: Object.entries(COLOURS).map(([id, c]) => [`<i class="sw" style="background:${c.hex}"></i><b>${c.name}</b> · ${c.ideal}<small>${c.vow}</small>`,
+      () => { save.colour = id; persist(); showMap(); toast('Rest at waystones to heal, level up and buy weapons.'); }]) });
 }
 document.querySelectorAll('#modeSeg button').forEach(bt => bt.addEventListener('click', () => { meta.mode = save.mode = bt.dataset.mode; saveMeta(); showTitle(); }));
 $('#soundBtn').addEventListener('click', () => { meta.sound = save.sound = !meta.sound; saveMeta(); initAudio(); showTitle(); });
@@ -3337,16 +3697,12 @@ function tapNode(r, n) {
     return;
   }
   const tk = TALK[key(r, n)];
+  startFight(r, n);
   if (nd.t === 'boss' && tk && tk.pre && !(save.talked || {})[key(r, n)]) {
     save.talked = save.talked || {}; save.talked[key(r, n)] = true; persist();
-    showDialog({ title: nd.name.toUpperCase(), cls: 'talkT', sub: talkHtml(tk), primary: ['Fight', () => startFight(r, n)], secondary: ['Not yet', showMap] });
-    return;
+    const ideal = tk.ideal === '?' ? 'The champion of nothing' : tk.who === 'Echoes' ? 'Champions you have already cut down' : `The champion of ${esc(tk.ideal)}`;
+    beginTalk(tk.pre, 'pre', `<b>${esc(tk.who === 'Echoes' ? nd.name : G.def.name)}</b><i>${ideal}</i>`);
   }
-  startFight(r, n);
-}
-function talkHtml(tk) {
-  return `<div class="talk"><div class="ideal">${tk.ideal === '?' ? 'The champion of nothing' : `The champion${tk.who === 'Echoes' ? 's' : ''} of ${esc(tk.ideal)}`}</div>` +
-    tk.pre.map(([who, line]) => `<p class="${who === YOU ? 'you' : ''}"><b>${esc(who)}</b>${esc(line)}</p>`).join('') + '</div>';
 }
 
 // ---------- character / shrine ----------
@@ -3467,6 +3823,117 @@ function refreshButtons(force) {
   btnEls.heal.classList.toggle('dim', P.flasks <= 0);
   $('#flaskN').textContent = P.flasks;
 }
+
+// =====================================================================
+//  Talk: champions speak in the arena, in speech bubbles over the speaker's head
+// =====================================================================
+const TALK_CPS = 44;                          // letters a second
+const bubEl = $('#bubble'), talkEl = $('#talk');
+// A champion's lines before the fight: the arena is set, the fight waits behind letterbox bars.
+function beginTalk(lines, kind, title) {
+  lines = lines.map(l => [l[0], sayFor(l[1]), l[2]]);     // each champion answers the colour you chose
+  const T = G.talk = { lines, kind, i: -1, text: '', shown: 0, acc: 0, wait: 0, typing: false, blip: 0, banner: G.banner, ghosts: null };
+  G.banner = null; G.barsHold = 1e9;
+  controls.classList.remove('on'); $('#pauseBtn').classList.remove('on');
+  if (kind === 'pre') {
+    B.state = 'talk'; B.alpha = 1; B.t = 0;
+    // the rest of a gauntlet stand behind the first, faint, so they can have their say too
+    if (lines.some(l => l[2])) T.ghosts = G.queue.slice(1).map((def, j) => ({ def, x: Math.min(L.W - 22, L.bx + (40 + 34 * j) * L.S), dy: -10 * (j + 1) }));
+  }
+  $('#talkTitle').innerHTML = title || '';
+  $('#talkEnd').classList.add('hidden'); $('#talkSkip').classList.remove('hidden');
+  talkEl.classList.remove('hidden'); bubEl.classList.remove('hidden');
+  nextLine();
+}
+function nextLine() {
+  const T = G.talk;
+  if (++T.i >= T.lines.length) { talkDone(); return; }
+  const [who, text, at] = T.lines[T.i];
+  Object.assign(T, { who, text, at: at || 0, shown: 0, acc: 0, wait: 260, typing: true });   // a breath before the first word
+  $('#bubWho').textContent = who;
+  bubEl.classList.toggle('you', who === YOU);
+  bubEl.classList.remove('done', 'pop'); void bubEl.offsetWidth; bubEl.classList.add('pop');
+  renderSay(); placeBubble();
+  $('#talkSr').textContent = `${who}: ${text}`;
+}
+function renderSay() {
+  const T = G.talk;
+  $('#bubSay').innerHTML = `${esc(T.text.slice(0, T.shown))}<span class="off">${esc(T.text.slice(T.shown))}</span>`;
+}
+// Who is speaking and where their head is, on screen.
+function speaker(T) {
+  if (T.who === YOU) return { d: null, x: L.px + 2 * L.S, y: L.ground - 134 * L.S, dir: 1 };
+  const g = T.at && T.ghosts ? T.ghosts[T.at - 1] : null, d = g ? g.def : G.def;
+  const top = (d.build === 'beast' ? 74 : 124) * d.scale * (g ? 0.88 : 1) + 8 - (g ? g.dy : 0);
+  return { d, x: (g ? g.x : L.bx) - 2 * L.S, y: L.ground - top * L.S, dir: -1 };
+}
+const voiceOf = d => !d ? 1 : ({ giant: 0.62, heavy: 0.74, beast: 0.7, robed: 0.86, thrall: 0.8, slim: 1.18, player: 1.06 })[d.build] || 0.94;
+// Above the speaker's head, or beside it when there is no room above.
+function placeBubble() {
+  const T = G.talk; if (!T || !T.text) return;
+  const a = speaker(T), bw = bubEl.offsetWidth, bh = bubEl.offsetHeight, m = 10;
+  const top0 = safeTop() + L.H * 0.085 + 8, left0 = safeLeft() + m, right0 = L.W - safeRight() - m;
+  let x = clamp(a.x - bw / 2, left0, right0 - bw), y = a.y - 12 - bh, side = '';
+  if (y < top0) {
+    side = a.dir > 0 ? 'side-l' : 'side-r';
+    x = a.dir > 0 ? a.x + 26 * L.S : a.x - 26 * L.S - bw;
+    x = clamp(x, left0, right0 - bw);
+    y = clamp(a.y - bh * 0.4, top0, L.H - bh - m);
+    bubEl.style.setProperty('--ty', clamp(a.y - y, 16, bh - 16) + 'px');
+  }
+  bubEl.classList.remove('side-l', 'side-r'); if (side) bubEl.classList.add(side);
+  bubEl.style.setProperty('--tx', clamp(a.x - x, 18, bw - 18) + 'px');
+  bubEl.style.left = Math.round(x) + 'px'; bubEl.style.top = Math.round(y) + 'px';
+}
+// Type the line out a letter at a time, with a beat at each comma and full stop.
+function updateTalk(real) {
+  const T = G.talk; if (!T || !T.typing) return;
+  T.acc += real;
+  const per = 1000 / TALK_CPS, n0 = T.shown;
+  while (T.typing && T.acc > 0) {
+    if (T.wait > 0) { const w = Math.min(T.wait, T.acc); T.wait -= w; T.acc -= w; continue; }
+    if (T.acc < per) break;
+    T.acc -= per;
+    const ch = T.text[T.shown++], nx = T.text[T.shown] || ' ';
+    if (/[a-z0-9]/i.test(ch) && ++T.blip % 2) sfx('blip', { pitch: voiceOf(speaker(T).d) });
+    if (',;:'.includes(ch)) T.wait = 150;
+    else if ('.?!'.includes(ch) && !'.?!'.includes(nx)) T.wait = 320;
+    if (T.shown >= T.text.length) T.typing = false;
+  }
+  if (T.shown !== n0) renderSay();
+  if (!T.typing) bubEl.classList.add('done');
+}
+function talkTap() {
+  const T = G.talk; if (!T || T.ending) return;
+  if (T.typing) { T.shown = T.text.length; T.typing = false; T.wait = 0; renderSay(); bubEl.classList.add('done'); return; }
+  nextLine();
+}
+function talkDone() {
+  const T = G.talk;
+  if (T.kind === 'pre') { T.ending = true; $('#talkEnd').classList.remove('hidden'); $('#talkSkip').classList.add('hidden'); return; }
+  endTalk();
+}
+function talkSkip() {
+  const T = G.talk; if (!T) return;
+  if (T.kind === 'pre') { T.i = T.lines.length - 2; nextLine(); talkTap(); talkDone(); }
+  else endTalk();
+}
+function endTalk() {
+  const T = G.talk; G.talk = null; G.barsHold = 0;
+  talkEl.classList.add('hidden');
+  return T;
+}
+$('#talk').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); talkTap(); });
+$('#talkSkip').addEventListener('click', e => { e.stopPropagation(); talkSkip(); });
+$('#talkFight').addEventListener('click', () => {
+  const T = endTalk();
+  controls.classList.add('on'); $('#pauseBtn').classList.add('on');
+  B.state = 'intro'; B.t = 700; B.alpha = 1;            // already on stage: straight into its stance
+  if (T && T.banner) { G.banner = T.banner; G.banner.t = 0; }
+  last = performance.now(); refreshButtons(true);
+});
+$('#talkBack').addEventListener('click', () => { endTalk(); G.running = false; showMap(); });
+addEventListener('resize', () => { if (G.talk) requestAnimationFrame(placeBubble); });
 
 // Debug/test hook (harmless in play).
 window.__riposte = { G, P, B, L, REGIONS, ENEMIES, WEAPONS, RELICS, press, startFight, showMap, tapNode, sfx, initAudio, getSave: () => save,
