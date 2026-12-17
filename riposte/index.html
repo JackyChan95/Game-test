@@ -91,8 +91,14 @@
   .overlay.hidden { display:none; }
   .overlay { text-shadow:0 1px 6px rgba(0,0,12,.75); }
   .panel { width:100%; max-width:460px; margin:auto 0; text-align:center; }
-  h1 { font-size:min(54px, 13vw); letter-spacing:.22em; margin:6px 0 2px; font-weight:400; color:#e9dfcb;
-    text-shadow:0 2px 0 rgba(10,6,12,.6), 0 0 2px rgba(10,6,12,.8); padding-left:.22em; }
+  h1 { margin:6px 0 2px; font-weight:400; line-height:0; }
+  h1 .stitched { width:min(400px, 92%); height:auto; font-family:Georgia, 'Times New Roman', serif; filter:drop-shadow(0 3px 3px rgba(8,5,10,.55)); }
+  /* lettering is embroidered: a satin-stitch fill, ribbed with light and shade, on a dark backing */
+  .resTitle, .regName, .slot .rg, .talkTitle b {
+    --thread:#efe6d4; color:var(--thread); text-shadow:none; -webkit-text-fill-color:transparent;
+    background-image:repeating-linear-gradient(125deg, rgba(255,255,255,.32) 0 1.6px, rgba(255,255,255,0) 1.6px 3.2px, rgba(0,0,0,.24) 3.2px 4.8px),
+      linear-gradient(var(--thread), color-mix(in srgb, var(--thread) 74%, #000));
+    -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 1.5px 0 rgba(8,5,10,.8)) drop-shadow(0 0 3px rgba(8,5,10,.5)); }
   h2 { font-weight:400; }
   .sub { color:var(--dim); font-style:italic; margin:0 0 18px; }
   .row { display:flex; gap:8px; justify-content:center; margin:14px 0 6px; flex-wrap:wrap; }
@@ -148,8 +154,8 @@
   .chip.r { background:var(--red); color:#fff; }
   .chip.g { background:var(--gold); color:#111; }
   .resTitle { font-size:min(44px, 10vw); letter-spacing:.16em; font-weight:400; margin:0 0 4px; padding-left:.16em; }
-  .resTitle.lose { color:var(--red); }
-  .resTitle.win { color:var(--gold); }
+  .resTitle.lose { --thread:var(--red); }
+  .resTitle.win { --thread:var(--gold); }
   .stats { color:var(--dim); margin:10px 0 18px; line-height:1.7; font-size:15px; }
   .stats b { color:var(--ink); font-weight:400; }
   #result .panel { background:rgba(8,6,14,.62); border:1px solid rgba(239,230,212,.1); border-radius:14px; padding:20px 16px;
@@ -251,7 +257,12 @@
 
 <div id="title" class="overlay">
   <div class="panel">
-    <h1>RIPOSTE</h1>
+    <h1 aria-label="Riposte"><svg class="stitched" viewBox="0 0 420 74" role="img" aria-hidden="true">
+      <defs><pattern id="satin" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+        <rect width="6" height="6" fill="#e6dbc4"/><rect width="2" height="6" fill="#fbf4e4"/><rect x="4" width="2" height="6" fill="#bfae8c"/></pattern></defs>
+      <text x="214" y="57" text-anchor="middle" font-size="58" letter-spacing="13" fill="url(#satin)" stroke="#1a1218" stroke-width="5" paint-order="stroke" stroke-linejoin="round">RIPOSTE</text>
+      <text x="214" y="57" text-anchor="middle" font-size="58" letter-spacing="13" fill="none" stroke="#f6eedc" stroke-opacity=".75" stroke-width="1.1" stroke-dasharray="3.2 2.4">RIPOSTE</text>
+    </svg></h1>
     <p class="sub">whoever rules the Loom weaves the world</p>
     <div id="slots"></div>
     <div class="note" id="saveNote"></div>
@@ -1550,7 +1561,8 @@ let bgCanvas = null, bgFor = null, bgPad = 48;
 const BG_PAD = 48;      // the backdrop extends past the screen so camera kicks never reveal its edge
 // The weave: the world is drawn into a small canvas, one pixel for each crossing of threads, then
 // blown up without smoothing under a woven texture. Sky, foes, blades and sparks all come out as cloth.
-const WEAVE_CSS = 3;                                   // CSS px per crossing of threads
+const WEAVE_CSS = 3;                                   // CSS px per thread of the cloth texture
+const WEAVE_ALPHA = 0.36;                              // how strongly the cloth shows through the shading
 const WV = document.createElement('canvas'), wctx = WV.getContext('2d');
 let weaveTileCv = null, weavePat = null;
 
@@ -1570,8 +1582,9 @@ function layout() {
   L.W = innerWidth; L.H = innerHeight; L.dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(L.W * L.dpr); cv.height = Math.round(L.H * L.dpr);
   cv.style.width = L.W + 'px'; cv.style.height = L.H + 'px';
-  L.cell = Math.max(2, Math.round(WEAVE_CSS * L.dpr)); L.wk = L.dpr / L.cell;
-  WV.width = Math.ceil(cv.width / L.cell); WV.height = Math.ceil(cv.height / L.cell);
+  // The world is drawn at full resolution with all its shading; the cloth is a texture laid over it.
+  L.cell = Math.max(2, Math.round(WEAVE_CSS * L.dpr)); L.wk = L.dpr;
+  WV.width = cv.width; WV.height = cv.height;
   L.LW = WV.width / L.wk; L.LH = WV.height / L.wk;
   weaveTileCv = weaveTile(L.cell); weavePat = cx.createPattern(weaveTileCv, 'repeat');
   L.wide = L.W > L.H;
@@ -1612,13 +1625,11 @@ function weaveTile(cell) {
   q.putImageData(im, 0, 0);
   return t;
 }
-// Blow the woven layer up onto the screen, thread by thread, and lay the cloth's texture over it.
+// Copy the world onto the screen and lay the cloth's texture over it, lightly, so the shading stays.
 function present() {
   cx.setTransform(1, 0, 0, 1, 0, 0);
-  cx.imageSmoothingEnabled = false;
-  cx.drawImage(WV, 0, 0, WV.width * L.cell, WV.height * L.cell);
-  cx.imageSmoothingEnabled = true;
-  if (weavePat) { cx.fillStyle = weavePat; cx.fillRect(0, 0, cv.width, cv.height); }
+  cx.drawImage(WV, 0, 0);
+  if (weavePat) { cx.globalAlpha = WEAVE_ALPHA; cx.fillStyle = weavePat; cx.fillRect(0, 0, cv.width, cv.height); cx.globalAlpha = 1; }
   cx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
 }
 
@@ -1628,7 +1639,7 @@ function buildBackground() {
   document.documentElement.style.setProperty('--tint', reg.sky[1]);
   document.documentElement.style.setProperty('--tint2', reg.sky[2]);
   bgCanvas = document.createElement('canvas');
-  bgCanvas.width = WV.width; bgCanvas.height = WV.height;          // painted a thread at a time
+  bgCanvas.width = WV.width; bgCanvas.height = WV.height;
   const c = bgCanvas.getContext('2d');
   c.scale(L.wk, L.wk);
   paintScene(c, reg, L.LW, L.LH, L.ground, L.S);
@@ -3019,29 +3030,27 @@ const brightPal = new Map();     // foes get a lifted, more colourful body tone
 // Every figure is woven alone into a buffer first, so it can be edged in dark thread like an
 // appliqué, and so that when it falls it can come apart a row of thread at a time.
 const FB = document.createElement('canvas'), fbx = FB.getContext('2d');
-const FO = document.createElement('canvas'), fox = FO.getContext('2d');
-const OUTLINE = 'rgba(14,10,16,.9)', UNRAVEL_MS = 1300;
-function wovenFigure(c, draw, unravel = 0, dir = 1) {
-  if (FB.width !== WV.width || FB.height !== WV.height) { FB.width = FO.width = WV.width; FB.height = FO.height = WV.height; }
+const UNRAVEL_MS = 1300;
+// Draw a figure. One that is dying unravels: it is drawn into a buffer around it, and each row of
+// thread slides away at its own pace, sags and fades.
+function wovenFigure(c, draw, unravel = 0, dir = 1, ax = 0, sc = 1) {
+  if (unravel <= 0) { draw(c); return; }
+  const m = c.getTransform(), S = L.S * sc;
+  const p0 = m.transformPoint({ x: ax - 210 * S, y: L.ground - 340 * S }), p1 = m.transformPoint({ x: ax + 210 * S, y: L.ground + 40 * L.S });
+  const bx = Math.max(0, Math.floor(Math.min(p0.x, p1.x))), by = Math.max(0, Math.floor(Math.min(p0.y, p1.y)));
+  const bw = Math.min(c.canvas.width, Math.ceil(Math.max(p0.x, p1.x))) - bx, bh = Math.min(c.canvas.height, Math.ceil(Math.max(p0.y, p1.y))) - by;
+  if (bw <= 0 || bh <= 0) return;
+  if (FB.width < bw || FB.height < bh) { FB.width = Math.max(FB.width, bw); FB.height = Math.max(FB.height, bh); }
   fbx.setTransform(1, 0, 0, 1, 0, 0); fbx.clearRect(0, 0, FB.width, FB.height); fbx.globalAlpha = 1;
-  fbx.setTransform(c.getTransform());
+  fbx.setTransform(m.a, m.b, m.c, m.d, m.e - bx, m.f - by);
   draw(fbx);
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
-  if (unravel > 0) {
-    // it comes apart: each row of thread slides away at its own pace, sags and fades
-    const k = unravel, W = FB.width;
-    for (let y = 0; y < FB.height; y++) {
-      const r = ((y * 7919) % 97) / 97, a = 1 - k * (0.5 + r * 0.9);
-      if (a <= 0) continue;
-      c.globalAlpha = a;
-      c.drawImage(FB, 0, y, W, 1, Math.round(dir * (k * k * (20 + 110 * r) + k * 4)), Math.round(y + k * k * r * 8), W, 1);
-    }
-  } else {
-    fox.setTransform(1, 0, 0, 1, 0, 0); fox.globalCompositeOperation = 'copy'; fox.drawImage(FB, 0, 0);
-    fox.globalCompositeOperation = 'source-in'; fox.fillStyle = OUTLINE; fox.fillRect(0, 0, FO.width, FO.height);
-    fox.globalCompositeOperation = 'source-over';
-    c.drawImage(FO, -1, 0); c.drawImage(FO, 1, 0); c.drawImage(FO, 0, -1); c.drawImage(FO, 0, 1);
-    c.drawImage(FB, 0, 0);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  const band = L.cell, k = unravel;
+  for (let y = 0, row = 0; y < bh; y += band, row++) {
+    const r = ((row * 7919) % 97) / 97, a = 1 - k * (0.5 + r * 0.9);
+    if (a <= 0) continue;
+    c.globalAlpha = a;
+    c.drawImage(FB, 0, y, bw, band, bx + Math.round(dir * (k * k * (20 + 110 * r) + k * 4) * band), by + y + Math.round(k * k * r * 8 * band), bw, band);
   }
   c.restore();
 }
@@ -3056,7 +3065,7 @@ function drawFoe(c, pose) {
   wovenFigure(c, q => {
     if (d.build === 'beast') drawBeast(q, L.bx, -1, d.scale, pose, pal, true, gear);
     else drawFigure(q, L.bx, -1, d.scale, pose, pal, d.build, d.weapon, { shield: d.shield, capture: true, gear, crown: d.crown });
-  }, un, 1);
+  }, un, 1, L.bx, d.scale);
 }
 function drawGhost(c, g) {
   const d = g.def, pal = { ...d.pal, body: mixHex(d.pal.body, d.pal.rim, 0.3) }, tt = G.time / 1000 + g.x;
@@ -3066,7 +3075,7 @@ function drawGhost(c, g) {
 }
 function drawHero(c, pose) {
   const un = P.state === 'dead' ? clamp((P.unr || 0) / UNRAVEL_MS, 0, 1) : 0;
-  wovenFigure(c, q => drawFigure(q, L.px, 1, 1, pose, P_PAL, 'player', P.w.vis), un, -1);
+  wovenFigure(c, q => drawFigure(q, L.px, 1, 1, pose, P_PAL, 'player', P.w.vis), un, -1, L.px, 1);
 }
 
 // What a foe throws: a gilded note, a ring of sound, a marsh wisp, a glass shard, a needle on its thread.
@@ -3160,7 +3169,7 @@ function drawHUDInner(c) {
   c.font = `${L.wide ? 15 : 14}px Georgia, serif`; c.textBaseline = 'bottom'; c.fillStyle = '#efe6d4';
   c.textAlign = L.wide ? 'center' : 'left';
   const label = d.name + (G.queue.length > 1 ? `  (${G.foeIdx + 1}/${G.queue.length})` : '');
-  c.fillText(label, L.wide ? bx0 + bw / 2 : bx0, by0 - 4);
+  threadText(c, label, L.wide ? bx0 + bw / 2 : bx0, by0 - 4, '#efe6d4', 14, false);
   if (B.phase >= 2) { c.fillStyle = d.pal.rim; c.textAlign = 'right'; c.font = '11px Georgia, serif'; c.fillText(B.phase >= 3 ? 'FINAL PHASE' : 'ENRAGED', bx0 + bw, by0 - 5); }
   drawBar(c, bx0, by0, bw, d.boss ? 8 : 6, B.hp / d.hp, B.dispHp / d.hp, '#9e2a2f');
   const pfrac = B.posture / d.posture;
@@ -3318,8 +3327,7 @@ function render() {
     const pop = 1 + 0.55 * Math.max(0, 1 - (t.max - t.life) / 140);
     m.globalAlpha = clamp(t.life / t.max * 1.6, 0, 1); m.font = `${Math.round(t.size * Math.max(0.85, L.S) * pop)}px Georgia, serif`;
     const half = m.measureText(t.text).width / 2, tx = clamp(t.x, half + 8, Math.max(half + 8, L.W - half - 8));   // stay on screen
-    m.lineWidth = 4; m.strokeStyle = 'rgba(0,0,0,.7)'; m.strokeText(t.text, tx, t.y);
-    m.fillStyle = t.col; m.fillText(t.text, tx, t.y);
+    threadText(m, t.text, tx, t.y, t.col, t.size * Math.max(0.85, L.S));
   }
   m.globalAlpha = 1;
   m.restore();
@@ -3358,7 +3366,8 @@ function render() {
     const sm = b.small ? wrapText(m, b.small, Math.min(L.W - 40, 560)) : [];
     m.globalAlpha = a; m.textAlign = 'center'; m.textBaseline = 'middle';
     m.fillStyle = 'rgba(0,0,0,.45)'; m.fillRect(0, y - 34, L.W, 56 + (sm.length ? 4 + 20 * sm.length : 0));
-    m.fillStyle = '#efe6d4'; m.font = `${Math.round(Math.min(30, L.W / 14))}px Georgia, serif`; m.fillText(b.big, L.W / 2, y - 6);
+    const bpx = Math.round(Math.min(30, L.W / 14));
+    m.font = `${bpx}px Georgia, serif`; threadText(m, b.big, L.W / 2, y - 6, '#efe6d4', bpx);
     m.fillStyle = '#b5a88f'; m.font = 'italic 14px Georgia, serif';
     sm.forEach((s, j) => m.fillText(s, L.W / 2, y + 24 + j * 20));
     m.globalAlpha = 1;
@@ -3366,6 +3375,35 @@ function render() {
   if (G.over) { m.fillStyle = `rgba(0,0,0,${0.55 * clamp(G.endTimer / 1600, 0, 1)})`; m.fillRect(0, 0, L.W, L.H); }
 }
 
+// Text as embroidery: a dark backing, a satin-stitch fill ribbed with light and shade, and on big
+// lettering a running stitch around each letter.
+const SATIN = new Map();
+function satinOf(c, col) {
+  let pat = SATIN.get(col);
+  if (!pat) {
+    const t = document.createElement('canvas'); t.width = t.height = 6;
+    const q = t.getContext('2d');
+    for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) {
+      const v = (x + y) % 6;
+      q.fillStyle = col; q.fillRect(x, y, 1, 1);
+      if (v < 2) { q.fillStyle = 'rgba(255,255,255,.3)'; q.fillRect(x, y, 1, 1); }
+      else if (v >= 4) { q.fillStyle = 'rgba(0,0,0,.22)'; q.fillRect(x, y, 1, 1); }
+    }
+    pat = c.createPattern(t, 'repeat'); SATIN.set(col, pat);
+  }
+  return pat;
+}
+function threadText(c, text, x, y, col, px, stitch = px >= 19) {
+  c.lineJoin = 'round';
+  c.lineWidth = Math.max(3, px * 0.2); c.strokeStyle = 'rgba(10,7,12,.78)'; c.strokeText(text, x, y);
+  c.fillStyle = satinOf(c, col); c.fillText(text, x, y);
+  if (stitch) {
+    const ga = c.globalAlpha;
+    c.globalAlpha = ga * 0.7; c.setLineDash([Math.max(2, px * 0.12), Math.max(1.6, px * 0.09)]);
+    c.lineWidth = Math.max(0.9, px * 0.045); c.strokeStyle = '#f4ead6'; c.strokeText(text, x, y);
+    c.setLineDash([]); c.globalAlpha = ga;
+  }
+}
 function wrapText(c, s, w) {
   return s.split(' ').reduce((ls, word) => {
     const t = ls.length ? ls[ls.length - 1] + ' ' + word : word;
@@ -3541,26 +3579,24 @@ function slotScene(el, d) {
   const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   if (!w || !h) return;
   el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
-  // painted a thread to a cell, then blown up and given the weave's texture, like the arena
-  const cell = Math.max(2, Math.round(WEAVE_CSS * dpr)), k = dpr / cell, lw = Math.ceil(el.width / cell), lh = Math.ceil(el.height / cell);
+  // painted like the arena, at full resolution, with the cloth's texture laid over it
+  const cell = Math.max(2, Math.round(WEAVE_CSS * dpr));
   const reg = slotRegion(d), ground = Math.round(h * 0.8), key = `${reg.id}:${w}x${h}@${dpr}`;
   let img = sceneCache.get(key);
   if (!img) {
-    img = document.createElement('canvas'); img.width = lw; img.height = lh;
-    const q = img.getContext('2d'); q.scale(k, k); paintScene(q, reg, w, h, ground, 0.5);
+    img = document.createElement('canvas'); img.width = el.width; img.height = el.height;
+    const q = img.getContext('2d'); q.scale(dpr, dpr); paintScene(q, reg, w, h, ground, 0.5);
     sceneCache.set(key, img);
   }
-  const lo = document.createElement('canvas'); lo.width = lw; lo.height = lh;
-  const q = lo.getContext('2d'); q.drawImage(img, 0, 0);
+  const c = el.getContext('2d'); c.drawImage(img, 0, 0);
   if (d) {                                       // the traveller on the road, in the colour they chose
     const keep = [L.ground, L.S], wv = WEAPONS[d.weapon] || WEAPONS.longsword;
-    q.setTransform(k, 0, 0, k, 0, 0); L.ground = ground; L.S = 1; dress(d);
-    drawFigure(q, w - 128, 1, 0.42, { wa: wv.post >= 12 ? 25 : GUARD_P, offX: 0, offY: 0, crouch: 0.05, lean: 0, arm: 0, alpha: 1, trail: null }, P_PAL, 'player', wv.vis);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); L.ground = ground; L.S = 1; dress(d);
+    drawFigure(c, w - 128, 1, 0.42, { wa: wv.post >= 12 ? 25 : GUARD_P, offX: 0, offY: 0, crouch: 0.05, lean: 0, arm: 0, alpha: 1, trail: null }, P_PAL, 'player', wv.vis);
     [L.ground, L.S] = keep; dress();
   }
-  const c = el.getContext('2d'); c.imageSmoothingEnabled = false;
-  c.drawImage(lo, 0, 0, lw * cell, lh * cell);
-  c.fillStyle = c.createPattern(tileFor(cell), 'repeat'); c.fillRect(0, 0, el.width, el.height);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = WEAVE_ALPHA;
+  c.fillStyle = c.createPattern(tileFor(cell), 'repeat'); c.fillRect(0, 0, el.width, el.height); c.globalAlpha = 1;
 }
 const paintSlots = () => document.querySelectorAll('#slots .slot').forEach(el => slotScene(el.querySelector('canvas'), slotData(+el.dataset.slot)));
 addEventListener('resize', () => { sceneCache.clear(); if (!$('#title').classList.contains('hidden')) paintSlots(); });   // keep only the current size

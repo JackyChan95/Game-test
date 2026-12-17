@@ -208,11 +208,14 @@ weave comes apart.
 
 ## Look
 
-Everything is **woven**. The world is drawn one thread crossing at a time (3 CSS px each) and then
-blown up with a plain-weave texture laid over it, so the scene, foes and hero read as tapestry.
-Figures are appliqué: each sits inside a dark outline like a stitched-on patch. The colours are
-natural dyes (madder, weld, woad, walnut and undyed wool), desaturated by `dye()`; foes and moods are
-dyed when the script loads.
+The world is painted at full resolution with all its light and shading, and a plain-weave **cloth
+texture** is laid lightly over everything, so the scene reads as tapestry without losing its depth.
+The colours are natural dyes (madder, weld, woad, walnut and undyed wool), desaturated by `dye()`;
+foes and moods are dyed when the script loads.
+
+**Lettering is embroidered**: titles, chapter names, foe names and combat text ("PERFECT",
+"RIPOSTE", damage numbers) have a satin-stitch fill ribbed with light and shade on a dark backing,
+and big lettering has a running stitch around each letter. The title is stitched the same way.
 
 - I: a golden-hour sunset with drifting petals.
 - II: a moonlit ball with gold motes rising.
@@ -316,7 +319,8 @@ and `REGIONS` (the chapters).
   string or one per colour (`{ red, blue, undyed }`), and `{ideal}` and `{thread}` are filled in.
   `ENDINGS` has one ending per colour plus `rest`.
 - `paintScene` paints a region's scene, both as the fight backdrop and small on the save cards.
-- `WEAVE_CSS` is the size of one thread crossing; `weaveTile` makes the cloth texture; `dye()`
+- `WEAVE_CSS` is the thread width of the cloth texture and `WEAVE_ALPHA` how strongly it shows;
+  `weaveTile` makes the texture; `threadText` draws embroidered lettering on the canvas; `dye()`
   sets how far colours are muted.
 - A foe can also carry:
   - `gear`: mask, veil, hat, lantern, hood, glass or threads.
